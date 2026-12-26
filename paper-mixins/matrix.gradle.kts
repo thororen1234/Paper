@@ -14,6 +14,10 @@ abstract class PrepareServer : DefaultTask() {
     abstract val templates: ListProperty<Directory>
 
     @get:Optional
+    @get:InputDirectory
+    abstract val sharedProject: DirectoryProperty
+
+    @get:Optional
     @get:InputFile
     abstract val accessRules: RegularFileProperty
 
@@ -76,7 +80,8 @@ abstract class PrepareServer : DefaultTask() {
         }
         if (archive) {
             for (module in listOf("Paper-API", "Paper-Server")) {
-                val modules = layers.map { it.dir(module).asFile }
+                val shared = sharedProject.dir(module).get().asFile
+                val modules = layers.map { it.dir(module).asFile } + shared
                 val destination = dir.resolve(module)
                 val snapshot = temporaryDir.resolve("$module.zip")
                 exec.exec {
@@ -86,8 +91,10 @@ abstract class PrepareServer : DefaultTask() {
                 }
                 val overrides = mutableMapOf<String, File?>()
                 for (layer in modules) {
-                    for (path in layer.resolve("exclude.txt").readLines()) {
-                        overrides[path.removePrefix("src/")] = null
+                    if (layer != shared) {
+                        for (path in layer.resolve("exclude.txt").readLines()) {
+                            overrides[path.removePrefix("src/")] = null
+                        }
                     }
                     val src = layer.resolve("src")
                     src.walkTopDown().filter { it.isFile }.forEach {
@@ -107,7 +114,7 @@ abstract class PrepareServer : DefaultTask() {
                     }
                 }
                 files.copy {
-                    from(modules.last().resolve("build.gradle.kts"))
+                    from(layers.last().file("$module/build.gradle.kts"))
                     into(destination)
                 }
             }
@@ -147,6 +154,8 @@ val previous = mapOf(
         revision.set(commit)
         extraImports.convention("")
         if (spigot) {
+            dependsOn(gradle.includedBuild("paper-mixins").task(":$minecraft:stonecutterGenerateLegacy"))
+            sharedProject.set(mixins.dir("versions/$minecraft/build/generated/stonecutter/legacy/project"))
             templates.set(spigotVersions.take(spigotVersions.indexOf(minecraft) + 1).map { mixins.dir("versions/$it/project") })
             accessRules.set(mixins.file("versions/$minecraft/paper.at"))
         }

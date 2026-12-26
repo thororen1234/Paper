@@ -32,7 +32,7 @@ The [1.21.4 archive](https://github.com/PaperMC/Paper-archive/tree/bb4cc9bd03d95
 
 The 1.21.3 through 1.17.1 builds use the [archive](https://github.com/PaperMC/Paper-archive) commits pinned in [matrix.gradle.kts](matrix.gradle.kts). They clone the archive for the root Gradle scripts, wrapper, mappings and Spigot submodule revisions. Git downloads the Paper patches but leaves them out of the working tree. The first build needs access to GitHub and the Spigot repositories. Paperweight prepares CraftBukkit and Spigot from their upstream patches and remaps the sources.
 
-The build starts with API and server files from `4ea25cd504`. It applies the directories under `versions/<version>/project` in order from 1.21.3 through the requested release. Each module's `exclude.txt` removes files from the previous snapshot. A file in the module's `src` replaces the inherited copy.
+The build starts with API and server files from `4ea25cd504`. It applies the directories under `versions/<version>/project` in order from 1.21.3 through the requested release. Each module's `exclude.txt` removes files from the previous snapshot. A file in the module's `src` replaces the inherited copy. After those layers, Stonecutter's selected `legacy/project/Paper-API/src` and `legacy/project/Paper-Server/src` files override the result for that release. List each shared override in every release that uses it.
 
 Each archive version's `shared.txt` selects files from `src/main`. Entries starting with `legacy/` select files from `src/legacy`. The 1.21.4 through 1.17.1 builds use the bubble column and coral mixins. Their APIs predate `EntityEffectTickEvent`.
 
@@ -46,7 +46,7 @@ The build compiles [Paperclip](https://github.com/PaperMC/Paperclip/tree/1192bbc
 
 ## Version guards
 
-Keep 26.4.1 active in Git. Use Stonecutter guards for small differences in server classes, mixins and structural transformations. For example, [WireNode](src/main/server/alternate/current/wire/WireNode.java) selects the clamp method at build time.
+Keep 26.4.1 active in Git. Use Stonecutter guards for small differences in server classes, mixins and structural transformations. When only the target changes, guard the selector arguments as in [SimpleContainer](src/legacy/transforms/net/minecraft/world/SimpleContainer.java). Keep directives outside Java text blocks and block comments. For example, [WireNode](src/main/server/alternate/current/wire/WireNode.java) selects the clamp method at build time.
 
 ```java
 //? if >= 26.4.1 {
