@@ -80,8 +80,8 @@ abstract class PrepareServer : DefaultTask() {
         }
         if (archive) {
             for (module in listOf("Paper-API", "Paper-Server")) {
-                val shared = sharedProject.dir(module).get().asFile
-                val modules = layers.map { it.dir(module).asFile } + shared
+                val shared = sharedProject.dir(module.removePrefix("Paper-").lowercase()).get().asFile
+                val modules = layers.map { it.dir(module).asFile }
                 val destination = dir.resolve(module)
                 val snapshot = temporaryDir.resolve("$module.zip")
                 exec.exec {
@@ -91,18 +91,20 @@ abstract class PrepareServer : DefaultTask() {
                 }
                 val overrides = mutableMapOf<String, File?>()
                 for (layer in modules) {
-                    if (layer != shared) {
-                        for (path in layer.resolve("exclude.txt").readLines()) {
-                            overrides[path.removePrefix("src/")] = null
-                        }
+                    for (path in layer.resolve("exclude.txt").readLines()) {
+                        overrides[path.removePrefix("src/")] = null
                     }
                     val src = layer.resolve("src")
                     src.walkTopDown().filter { it.isFile }.forEach {
                         overrides[it.relativeTo(src).invariantSeparatorsPath] = it
                     }
                 }
+                shared.walkTopDown().filter { it.isFile }.forEach {
+                    overrides["main/java/" + it.relativeTo(shared).invariantSeparatorsPath] = it
+                }
                 files.sync {
                     into(destination.resolve("src"))
+                    from(shared) { into("main/java") }
                     from(archives.zipTree(snapshot)) {
                         exclude("main/java/ca/**")
                         exclude { !it.isDirectory && it.path in overrides }
@@ -155,7 +157,7 @@ val previous = mapOf(
         extraImports.convention("")
         if (spigot) {
             dependsOn(gradle.includedBuild("paper-mixins").task(":$minecraft:stonecutterGenerateLegacy"))
-            sharedProject.set(mixins.dir("versions/$minecraft/build/generated/stonecutter/legacy/project"))
+            sharedProject.set(mixins.dir("versions/$minecraft/build/generated/stonecutter/legacy"))
             templates.set(spigotVersions.take(spigotVersions.indexOf(minecraft) + 1).map { mixins.dir("versions/$it/project") })
             accessRules.set(mixins.file("versions/$minecraft/paper.at"))
         }

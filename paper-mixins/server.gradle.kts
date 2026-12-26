@@ -25,7 +25,7 @@ fun sharedSources(name: String) = files(shared.resolve(name)).apply {
 }
 val structural = sources.create("structural") {
     java.setSrcDirs(listOf(sharedSources("transforms"), local.resolve("transforms"), root.resolve("src/structural/java")))
-    if (archive) java.srcDir(legacy.resolve("transforms"))
+    java.srcDir(legacy.resolve("transforms"))
 }
 dependencies.add(structural.compileOnlyConfigurationName, "org.jspecify:jspecify:1.0.0")
 
@@ -41,17 +41,14 @@ val compiler = tasks.named<JavaCompile>(structural.compileJavaTaskName) {
         options.release.set(21)
     }
 }
-val included = version.resolve("shared.txt").takeIf { it.exists() }
+val included = version.resolve("shared.txt").takeIf { it.exists() }?.readLines() ?: listOf("**/*")
 val paths = mutableSetOf<String>().apply {
     val dirs = mutableListOf(local.resolve("transforms"))
-    if (included == null) {
-        dirs.add(root.resolve("src/main/transforms"))
-    } else {
-        for (path in included.readLines()) {
-            val relative = path.removePrefix("legacy/")
-            val source = if (relative.startsWith("1.")) relative.substringAfter('/') else relative
-            if (source.startsWith("transforms/")) add(source.removePrefix("transforms/"))
-        }
+    if ("**/*" in included) dirs.add(root.resolve("src/main/transforms"))
+    for (path in included) {
+        val relative = path.removePrefix("legacy/")
+        val source = if (relative.startsWith("1.")) relative.substringAfter('/') else relative
+        if (source.startsWith("transforms/")) add(source.removePrefix("transforms/"))
     }
     for (dir in dirs) {
         fileTree(dir).matching { include("**/*.java") }.files.mapTo(this) { it.relativeTo(dir).invariantSeparatorsPath }
@@ -106,7 +103,7 @@ gradle.projectsEvaluated {
     main.java.srcDir(generate)
     main.java.srcDir(sharedSources("server"))
     main.java.srcDir(local.resolve("server"))
-    if (archive) main.java.srcDir(legacy.resolve("server"))
+    if (archive && !spigot) main.java.srcDir(legacy.resolve("server"))
     val result = generated.get().asFile
     val extracted = version
     server.tasks.withType<Checkstyle>().matching { it.name == "checkstyleMain" }.configureEach {

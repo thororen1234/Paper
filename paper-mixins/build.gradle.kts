@@ -7,7 +7,7 @@ if (shared.exists()) {
     sourceSets.create("legacy")
     val (legacy, paths) = shared.readLines().partition { it.startsWith("legacy/") }
     val outputs = mutableSetOf<String>()
-    for (path in legacy + paths.map { "main/$it" }) {
+    for (path in legacy + paths.filterNot { it == "**/*" }.map { "main/$it" }) {
         check(rootProject.file("src/$path").isFile) { "Missing shared source $path for $name" }
         val relative = path.substringAfter('/')
         val target = if (relative.startsWith("1.")) relative.substringAfter('/') else relative

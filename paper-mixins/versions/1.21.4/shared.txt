@@ -312,6 +312,9 @@ legacy/server/ca/spottedleaf/moonrise/patches/starlight/light/SkyStarLightEngine
 legacy/server/ca/spottedleaf/moonrise/patches/starlight/light/StarLightEngine.java
 legacy/server/ca/spottedleaf/moonrise/patches/starlight/light/StarLightInterface.java
 legacy/server/ca/spottedleaf/moonrise/patches/starlight/util/SaveUtil.java
+legacy/server/io/papermc/paper/command/subcommands/ChunkDebugCommand.java
+legacy/server/io/papermc/paper/command/subcommands/FixLightCommand.java
+legacy/server/io/papermc/paper/util/PoiAccess.java
 legacy/transforms/com/mojang/authlib/yggdrasil/YggdrasilGameProfileRepository.java
 legacy/transforms/com/mojang/brigadier/CommandDispatcher.java
 legacy/transforms/com/mojang/brigadier/exceptions/CommandSyntaxException.java

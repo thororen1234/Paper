@@ -1,0 +1,2 @@
+src/main/java/org/bukkit/craftbukkit/command/ColouredConsoleSender.java
+src/main/java/org/bukkit/craftbukkit/util/TerminalConsoleWriterThread.java

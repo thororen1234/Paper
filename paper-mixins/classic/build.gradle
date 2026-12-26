@@ -65,21 +65,21 @@ sourceSets {
         resources.srcDirs = [file('../src/transformer/resources')]
     }
     main {
-        java.srcDirs = [generated, new File(base, 'src/main/server'), new File(base, 'project/MojangAPI/java'),
+        java.srcDirs = [generated, new File(base, 'src/main/server'), new File(base, 'project/Paper-MojangAPI/src/main/java'),
             new File(shared, 'api'), new File(shared, 'server'), new File(shared, 'mojangapi')]
-        resources.srcDirs = [new File(base, 'project/MojangAPI/resources')]
+        resources.srcDirs = [new File(base, 'project/Paper-MojangAPI/src/main/resources')]
         [API: 'Bukkit', Server: 'CraftBukkit'].each { name, repo ->
             def inherited = new File(cache, "$repo/src/main")
-            def projectFiles = new File(base, "project/$name")
+            def projectFiles = new File(base, "project/Paper-$name")
             def sharedJava = new File(shared, name.toLowerCase(Locale.ROOT))
             def removed = new File(projectFiles, 'exclude.txt')
             def excludes = removed.exists() ? removed.readLines().toSet() : []
             [java: java, resources: resources].each { kind, set ->
                 def source = new File(inherited, kind)
                 set.srcDir(source)
-                set.srcDir(new File(projectFiles, kind))
+                set.srcDir(new File(projectFiles, "src/main/$kind"))
                 set.exclude { item ->
-                    def path = "$kind/$item.path".toString()
+                    def path = "src/main/$kind/$item.path".toString()
                     !item.directory && item.file.toPath().startsWith(source.toPath()) &&
                         (path in excludes || new File(projectFiles, path).exists() ||
                             (kind == 'java' && (new File(base, "src/main/server/$item.path").exists() ||
