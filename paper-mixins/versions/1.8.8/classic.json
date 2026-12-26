@@ -1,0 +1,81 @@
+{
+  "revision": "2894af04dc378d6a61e55e37a8c0b1a478c09c3d",
+  "url": "https://launcher.mojang.com/v1/objects/5fafba3f58c40dc51b5c3ca72a98f62dfdae1db7/server.jar",
+  "sha1": "5fafba3f58c40dc51b5c3ca72a98f62dfdae1db7",
+  "BuildData": "838b40587fa7a68a130b75252959bc8a3481d94f",
+  "Bukkit": "01d1820664a5f881665b84b28871dadd132deaef",
+  "CraftBukkit": "741a1bdf3db8c4d5237407df2872d9857427bfaf",
+  "package": "1_8_R3",
+  "relocations": [
+    [
+      "joptsimple",
+      "org.bukkit.craftbukkit.libs.joptsimple",
+      []
+    ],
+    [
+      "jline",
+      "org.bukkit.craftbukkit.libs.jline",
+      []
+    ],
+    [
+      "org.ibex",
+      "org.bukkit.craftbukkit.libs.org.ibex",
+      []
+    ],
+    [
+      "org.gjt",
+      "org.bukkit.craftbukkit.libs.org.gjt",
+      []
+    ],
+    [
+      "org.bukkit.craftbukkit",
+      "org.bukkit.craftbukkit.v1_8_R3",
+      [
+        "org.bukkit.craftbukkit.Main*"
+      ]
+    ],
+    [
+      "net.minecraft.server",
+      "net.minecraft.server.v1_8_R3",
+      []
+    ]
+  ],
+  "filters": {
+    "org.spigotmc:minecraft-server:**": [
+      "org/apache/logging/log4j/**"
+    ]
+  },
+  "dependencies": {
+    "Server": [
+      "net.sf.trove4j:trove4j:3.0.3",
+      "org.apache.logging.log4j:log4j-core:2.17.0",
+      "net.sf.jopt-simple:jopt-simple:3.2",
+      "jline:jline:2.12.1",
+      "org.xerial:sqlite-jdbc:3.7.2",
+      "mysql:mysql-connector-java:5.1.14"
+    ],
+    "API": [
+      "net.sf.trove4j:trove4j:3.0.3",
+      "commons-lang:commons-lang:2.6",
+      "com.googlecode.json-simple:json-simple:1.1.1",
+      "com.google.guava:guava:17.0",
+      "com.google.code.gson:gson:2.2.4",
+      "org.avaje:ebean:2.8.1",
+      "org.yaml:snakeyaml:1.15",
+      "net.md-5:bungeecord-chat:1.8-SNAPSHOT"
+    ]
+  },
+  "unmodified": [
+    "net/minecraft/server/BlockAnvil.java",
+    "net/minecraft/server/BlockBrewingStand.java",
+    "net/minecraft/server/BlockHopper.java",
+    "net/minecraft/server/EnchantmentManager.java",
+    "net/minecraft/server/NBTBase.java",
+    "net/minecraft/server/NibbleArray.java",
+    "net/minecraft/server/OldChunkLoader.java",
+    "net/minecraft/server/PathfinderGoalSwell.java",
+    "net/minecraft/server/TileEntityLightDetector.java",
+    "net/minecraft/server/WorldGenForestTree.java"
+  ],
+  "imports": []
+}

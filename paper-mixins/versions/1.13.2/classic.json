@@ -1,0 +1,66 @@
+{
+  "revision": "e5dbeaf24878287ac8310629c84f037d3684ab71",
+  "url": "https://piston-data.mojang.com/v1/objects/3737db93722a9e39eeada7c27e7aca28b144ffa7/server.jar",
+  "sha1": "3737db93722a9e39eeada7c27e7aca28b144ffa7",
+  "BuildData": "7886694452c8a42e0f708be0bb846c118bb7180a",
+  "Bukkit": "da08d02251823cbf94d5f896fcbb33c2e7a871f3",
+  "CraftBukkit": "84f3da353f467a940c6f889b5516a73c62da1f9e",
+  "package": "1_13_R2",
+  "relocations": [
+    [
+      "jline",
+      "org.bukkit.craftbukkit.libs.jline",
+      []
+    ],
+    [
+      "org.bukkit.craftbukkit",
+      "org.bukkit.craftbukkit.v1_13_R2",
+      [
+        "org.bukkit.craftbukkit.Main*"
+      ]
+    ],
+    [
+      "net.minecraft.server",
+      "net.minecraft.server.v1_13_R2",
+      []
+    ]
+  ],
+  "filters": {
+    "org.spigotmc:minecraft-server:**": [
+      "org/apache/logging/log4j/**"
+    ]
+  },
+  "dependencies": {
+    "Server": [
+      "net.minecrell:terminalconsoleappender:1.1.1",
+      "net.java.dev.jna:jna:4.5.2",
+      "org.apache.logging.log4j:log4j-core:2.17.0",
+      "org.apache.logging.log4j:log4j-slf4j-impl:2.17.0",
+      "org.apache.logging.log4j:log4j-iostreams:2.17.0",
+      "com.lmax:disruptor:3.4.4",
+      "org.ow2.asm:asm:7.1",
+      "org.xerial:sqlite-jdbc:3.25.2",
+      "mysql:mysql-connector-java:5.1.47"
+    ],
+    "API": [
+      "it.unimi.dsi:fastutil:8.2.2",
+      "commons-lang:commons-lang:2.6",
+      "com.googlecode.json-simple:json-simple:1.1.1",
+      "com.google.code.findbugs:jsr305:1.3.9",
+      "com.google.guava:guava:21.0",
+      "com.google.code.gson:gson:2.8.0",
+      "net.md-5:bungeecord-chat:1.13-SNAPSHOT",
+      "org.yaml:snakeyaml:1.23",
+      "org.jetbrains:annotations-java5:17.0.0",
+      "org.slf4j:slf4j-api:1.7.25",
+      "org.ow2.asm:asm:7.1",
+      "org.ow2.asm:asm-commons:7.1"
+    ]
+  },
+  "imports": [
+    [
+      "com.mojang/authlib/1.5.25",
+      "com/mojang/authlib/yggdrasil/YggdrasilGameProfileRepository.java"
+    ]
+  ]
+}

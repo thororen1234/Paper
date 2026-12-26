@@ -1,0 +1,33 @@
+package io.papermc.paper.transforms.net.minecraft.server;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class IInventory implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("after package", """
+
+        import org.bukkit.craftbukkit.entity.CraftHumanEntity; // CraftBukkit
+        """);
+        source.insert("tail IInventory", """
+
+            // CraftBukkit start
+            ItemStack[] getContents();
+
+            void onOpen(CraftHumanEntity who);
+
+            void onClose(CraftHumanEntity who);
+
+            java.util.List<org.bukkit.entity.HumanEntity> getViewers();
+
+            org.bukkit.inventory.InventoryHolder getOwner();
+
+            void setMaxStackSize(int size);
+
+            int MAX_STACK = 64;
+            // CraftBukkit end
+        """);
+    }
+}

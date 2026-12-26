@@ -1,0 +1,136 @@
+package io.papermc.paper.transforms.net.minecraft.server;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class EntityMinecartContainer implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("after use javax", """
+        // CraftBukkit start
+        import java.util.List;
+        import org.bukkit.Location;
+        """);
+        source.replace("before EntityMinecartContainer", "head EntityMinecartContainer", """
+        import com.destroystokyo.paper.loottable.CraftLootableInventoryData; // Paper
+        import com.destroystokyo.paper.loottable.CraftLootableInventory; // Paper
+        import com.destroystokyo.paper.loottable.LootableInventory; // Paper
+        import org.bukkit.craftbukkit.entity.CraftHumanEntity;
+        import org.bukkit.entity.HumanEntity;
+        import org.bukkit.inventory.InventoryHolder;
+        // CraftBukkit end
+        """);
+        source.replace("before EntityMinecartContainer/items", "before EntityMinecartContainer/b", """
+        public abstract class EntityMinecartContainer extends EntityMinecartAbstract implements ITileInventory, ILootable, CraftLootableInventory { // Paper
+
+            private ItemStack[] items = new ItemStack[27]; // CraftBukkit - 36 -> 27
+        """);
+        source.replace("after EntityMinecartContainer/c", "after EntityMinecartContainer/d", """
+            private long d;public long getLootTableSeed() { return d; } // Paper // OBFHELPER
+
+            // CraftBukkit start
+            public List<HumanEntity> transaction = new java.util.ArrayList<HumanEntity>();
+            private int maxStack = MAX_STACK;
+
+            public ItemStack[] getContents() {
+                return this.items;
+            }
+
+            public void onOpen(CraftHumanEntity who) {
+                transaction.add(who);
+            }
+
+            public void onClose(CraftHumanEntity who) {
+                transaction.remove(who);
+            }
+
+            public List<HumanEntity> getViewers() {
+                return transaction;
+            }
+
+            public InventoryHolder getOwner() {
+                org.bukkit.entity.Entity cart = getBukkitEntity();
+                if(cart instanceof InventoryHolder) return (InventoryHolder) cart;
+                return null;
+            }
+
+            public void setMaxStackSize(int size) {
+                maxStack = size;
+            }
+
+            @Override
+            public Location getLocation() {
+                return getBukkitEntity().getLocation();
+            }
+            // CraftBukkit end
+        """);
+        source.replace("head EntityMinecartContainer/getMaxStackSize()", "tail EntityMinecartContainer/getMaxStackSize()", """
+                return maxStack; // CraftBukkit
+        """);
+        source.insert("after EntityMinecartContainer/b(NBTTagCompound)/call b", """
+                lootableData.saveNbt(nbttagcompound); // Paper
+        """);
+        source.replace("after EntityMinecartContainer/b(NBTTagCompound)/if [2/3]", "before EntityMinecartContainer/b(NBTTagCompound)/nbttaglist", """
+                } if (true) { // Paper - Always save the items, Table may stick around
+        """);
+        source.insert("after EntityMinecartContainer/a(NBTTagCompound)/new_array", """
+                lootableData.loadNbt(nbttagcompound); // Paper
+        """);
+        source.replace("after EntityMinecartContainer/a(NBTTagCompound)/call getLong", "before EntityMinecartContainer/a(NBTTagCompound)/nbttaglist", """
+                } if (true) { // Paper - always load the items, table may still remain
+        """);
+        source.replace("head EntityMinecartContainer/f(EntityHuman)", "before EntityMinecartContainer/f(EntityHuman)/call ak", """
+                if (lootableData.shouldReplenish(entityhuman)) { // Paper
+        """);
+        source.replace("before EntityMinecartContainer/f(EntityHuman)/assignment [1/3]", "before EntityMinecartContainer/f(EntityHuman)/random", """
+                    lootableData.processRefill(entityhuman); // Paper
+        """);
+        source.insert("before EntityMinecartContainer/a(MinecraftKey, long)", """
+            public void setLootTable(MinecraftKey key, long seed) { a(key, seed);} // Paper // OBFHELPER
+        """);
+        source.insert("before EntityMinecartContainer/b()", """
+
+            public MinecraftKey getLootTableKey() { return b(); } // Paper // OBFHELPER
+        """);
+        source.insert("tail EntityMinecartContainer", """
+
+            // Paper start
+            private final CraftLootableInventoryData lootableData = new CraftLootableInventoryData(this);
+
+            @Override
+            public CraftLootableInventoryData getLootableData() {
+                return lootableData;
+            }
+
+            @Override
+            public LootableInventory getAPILootableInventory() {
+                return (LootableInventory) this.getBukkitEntity();
+            }
+
+            @Override
+            public World getNMSWorld() {
+                return this.world;
+            }
+
+            public String getLootTableName() {
+                final MinecraftKey key = getLootTableKey();
+                return key != null ? key.toString() : null;
+            }
+
+            @Override
+            public String setLootTable(String name, long seed) {
+                String prev = getLootTableName();
+                setLootTable(new MinecraftKey(name), seed);
+                return prev;
+            }
+
+            @Override
+            public void clearLootTable() {
+                //noinspection RedundantCast
+                this.c = (MinecraftKey) null;
+            }
+            // Paper end
+        """);
+    }
+}

@@ -1,0 +1,129 @@
+package io.papermc.paper.transforms.net.minecraft.server;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class MobSpawnerAbstract implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("after MobSpawnerAbstract/spawnRange", """
+            private int tickDelay = 0; // Paper
+        """);
+        source.insert("tail MobSpawnerAbstract/setMobName(EntityTypes<?>)", """
+                this.mobs.clear(); // CraftBukkit - SPIGOT-3496, MC-92282
+        """);
+        source.insert("before MobSpawnerAbstract/h()", """
+            public boolean isActivated() { return h(); } // Paper - OBFHELPER
+        """);
+        source.insert("head MobSpawnerAbstract/c()", """
+                // Paper start - Configurable mob spawner tick rate
+                if (spawnDelay > 0 && --tickDelay > 0) return;
+                tickDelay = this.a().paperConfig.mobSpawnerTickRate;
+                // Paper end
+        """);
+        source.replace("head MobSpawnerAbstract/c()/block [5/19]", "tail MobSpawnerAbstract/c()/block [5/19]", """
+                            this.spawnDelay -= tickDelay; // Paper
+        """);
+        source.replace("before MobSpawnerAbstract/c()/if [4/14]", "head MobSpawnerAbstract/c()/block [7/19]", """
+                        if (this.spawnDelay < -tickDelay) { // Paper
+        """);
+        source.replace("head MobSpawnerAbstract/c()/block [8/19]", "before MobSpawnerAbstract/c()/return [1/5]", """
+                            this.spawnDelay -= tickDelay; // Paper
+        """);
+        source.insert("after MobSpawnerAbstract/c()/call c", """
+                            // Paper start
+                            EntityTypes entityType = optional.get();
+                            String key = EntityTypes.getName(entityType).getKey();
+
+                            org.bukkit.entity.EntityType type = org.bukkit.entity.EntityType.fromName(key);
+                            if (type != null) {
+                                com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent event;
+                                event = new com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent(
+                                    MCUtil.toLocation(world, d3, d4, d5),
+                                    type,
+                                    MCUtil.toLocation(world, blockposition)
+                                );
+                                if (!event.callEvent()) {
+                                    flag = true;
+                                    if (event.shouldAbortSpawn()) {
+                                        break;
+                                    }
+                                    continue;
+                                }
+                            }
+                            // Paper end
+
+        """);
+        source.insert("after MobSpawnerAbstract/c()/if [10/14]", """
+                                entity.spawnedViaMobSpawner = true; // Paper
+                                // Spigot Start
+                                if ( entity.world.spigotConfig.nerfSpawnerMobs )
+                                {
+                                    entity.fromMobSpawner = true;
+                                }
+        """);
+        source.insert("before MobSpawnerAbstract/c()/call a [7/7]", """
+                                flag = true; // Paper
+
+                                if (org.bukkit.craftbukkit.event.CraftEventFactory.callSpawnerSpawnEvent(entity, blockposition).isCancelled()) {
+                                    Entity vehicle = entity.getVehicle();
+                                    if (vehicle != null) {
+                                        vehicle.dead = true;
+                                    }
+                                    for (Entity passenger : entity.getAllPassengers()) {
+                                        passenger.dead = true;
+                                    }
+                                    continue;
+                                }
+                                // Spigot End
+        """);
+        source.replace("before MobSpawnerAbstract/c()/assignment [4/4]", "tail MobSpawnerAbstract/c()/block [11/19]", """
+                                /*flag = true;*/ // Paper - moved up above cancellable event
+        """);
+        source.replace("head MobSpawnerAbstract/a(Entity)", "before MobSpawnerAbstract/a(Entity)/iterator", """
+                if (entity.valid || this.a().addEntity(entity, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER)) { // CraftBukkit // Paper
+        """);
+        source.insert("before MobSpawnerAbstract/i()", """
+            public void resetTimer() { i(); } // Paper - OBFHELPER
+        """);
+        source.insert("head MobSpawnerAbstract/a(NBTTagCompound)", """
+                // Paper start - use larger int if set
+                if (nbttagcompound.hasKey("Paper.Delay")) {
+                    this.spawnDelay = nbttagcompound.getInt("Paper.Delay");
+                } else {
+        """);
+        source.insert("before MobSpawnerAbstract/a(NBTTagCompound)/call clear", """
+                }
+                // Paper end
+        """);
+        source.replace("after MobSpawnerAbstract/a(NBTTagCompound)/if [2/6]", "before MobSpawnerAbstract/a(NBTTagCompound)/if [4/7]", """
+                // Paper start - use ints if set
+                if (nbttagcompound.hasKeyOfType("Paper.MinSpawnDelay", 99)) {
+                    this.minSpawnDelay = nbttagcompound.getInt("Paper.MinSpawnDelay");
+                    this.maxSpawnDelay = nbttagcompound.getInt("Paper.MaxSpawnDelay");
+                    this.spawnCount = nbttagcompound.getShort("SpawnCount");
+                } else // Paper end
+        """);
+        source.replace("before MobSpawnerAbstract/a(NBTTagCompound)/access minSpawnDelay", "before MobSpawnerAbstract/a(NBTTagCompound)/access spawnCount", """
+                    this.minSpawnDelay = nbttagcompound.getInt("MinSpawnDelay");
+                    this.maxSpawnDelay = nbttagcompound.getInt("MaxSpawnDelay");
+        """);
+        source.replace("before MobSpawnerAbstract/b(NBTTagCompound)/access spawnDelay", "before MobSpawnerAbstract/b(NBTTagCompound)/access spawnCount", """
+                    // Paper start
+                    if (spawnDelay > Short.MAX_VALUE) {
+                        nbttagcompound.setInt("Paper.Delay", this.spawnDelay);
+                    }
+                    nbttagcompound.setShort("Delay", (short) Math.min(Short.MAX_VALUE, this.spawnDelay));
+
+                    if (minSpawnDelay > Short.MAX_VALUE || maxSpawnDelay > Short.MAX_VALUE) {
+                        nbttagcompound.setInt("Paper.MinSpawnDelay", this.minSpawnDelay);
+                        nbttagcompound.setInt("Paper.MaxSpawnDelay", this.maxSpawnDelay);
+                    }
+
+                    nbttagcompound.setShort("MinSpawnDelay", (short) Math.min(Short.MAX_VALUE, this.minSpawnDelay));
+                    nbttagcompound.setShort("MaxSpawnDelay", (short) Math.min(Short.MAX_VALUE, this.maxSpawnDelay));
+                    // Paper end
+        """);
+    }
+}

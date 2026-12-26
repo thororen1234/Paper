@@ -1,0 +1,87 @@
+{
+  "revision": "6f03c0a52975b02b1805702348f9744c6b19e243",
+  "url": "https://piston-data.mojang.com/v1/objects/3dc3d84a581f14691199cf6831b71ed1296a9fdf/server.jar",
+  "sha1": "3dc3d84a581f14691199cf6831b71ed1296a9fdf",
+  "BuildData": "2dbde4c18d3b3e34142da21d42cea4b1beb33d7d",
+  "Bukkit": "8b6dd103832def3e8d1a7c3cdb98cde9826d543c",
+  "CraftBukkit": "656701746abf477beb78cb6108298b20dc053cf1",
+  "package": "1_14_R1",
+  "relocations": [
+    [
+      "jline",
+      "org.bukkit.craftbukkit.libs.jline",
+      []
+    ],
+    [
+      "org.apache.commons.codec",
+      "org.bukkit.craftbukkit.libs.org.apache.commons.codec",
+      []
+    ],
+    [
+      "org.apache.commons.io",
+      "org.bukkit.craftbukkit.libs.org.apache.commons.io",
+      []
+    ],
+    [
+      "org.apache.commons.lang3",
+      "org.bukkit.craftbukkit.libs.org.apache.commons.lang3",
+      []
+    ],
+    [
+      "org.objectweb.asm",
+      "org.bukkit.craftbukkit.libs.org.objectweb.asm",
+      []
+    ],
+    [
+      "org.bukkit.craftbukkit",
+      "org.bukkit.craftbukkit.v1_14_R1",
+      [
+        "org.bukkit.craftbukkit.Main*"
+      ]
+    ],
+    [
+      "net.minecraft.server",
+      "net.minecraft.server.v1_14_R1",
+      []
+    ]
+  ],
+  "filters": {
+    "org.spigotmc:minecraft-server:**": [
+      "org/apache/logging/log4j/**"
+    ]
+  },
+  "dependencies": {
+    "Server": [
+      "net.minecrell:terminalconsoleappender:1.2.0",
+      "org.jline:jline-terminal-jansi:3.12.1",
+      "org.apache.logging.log4j:log4j-core:2.17.0",
+      "org.apache.logging.log4j:log4j-slf4j-impl:2.17.0",
+      "org.apache.logging.log4j:log4j-iostreams:2.17.0",
+      "com.lmax:disruptor:3.4.4",
+      "org.ow2.asm:asm:7.1",
+      "com.googlecode.json-simple:json-simple:1.1.1",
+      "org.xerial:sqlite-jdbc:3.28.0",
+      "mysql:mysql-connector-java:5.1.47"
+    ],
+    "API": [
+      "it.unimi.dsi:fastutil:8.2.2",
+      "commons-lang:commons-lang:2.6",
+      "com.google.code.findbugs:jsr305:1.3.9",
+      "com.googlecode.json-simple:json-simple:1.1.1",
+      "com.google.guava:guava:21.0",
+      "com.google.code.gson:gson:2.8.0",
+      "net.md-5:bungeecord-chat:1.13-SNAPSHOT",
+      "org.yaml:snakeyaml:1.23",
+      "org.jetbrains:annotations-java5:17.0.0",
+      "org.slf4j:slf4j-api:1.7.25",
+      "org.ow2.asm:asm:7.1",
+      "org.ow2.asm:asm-commons:7.1"
+    ]
+  },
+  "imports": [
+    [
+      "com.mojang/authlib/1.5.25",
+      "com/mojang/authlib/yggdrasil/YggdrasilGameProfileRepository.java"
+    ]
+  ]
+}

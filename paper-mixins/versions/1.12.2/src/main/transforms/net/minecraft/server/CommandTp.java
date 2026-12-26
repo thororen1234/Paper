@@ -1,0 +1,31 @@
+package io.papermc.paper.transforms.net.minecraft.server;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class CommandTp implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("before CommandTp/execute(MinecraftServer, ICommandListener, String[])/if [6/7]", "before CommandTp/execute(MinecraftServer, ICommandListener, String[])/call a [10/10]", """
+                        // CraftBukkit Start
+                        // Use Bukkit teleport method in all cases. It has cross dimensional handling, events
+                        if (((Entity) object).getBukkitEntity().teleport(entity.getBukkitEntity(), org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.COMMAND)) {
+        """);
+        source.insert("tail CommandTp/execute(MinecraftServer, ICommandListener, String[])/block [11/13]", """
+                            // CraftBukkit End
+        """);
+        source.replace("after CommandTp/a(Entity, CommandAbstract.CommandNumber, CommandAbstract.CommandNumber, CommandAbstract.CommandNumber, CommandAbstract.CommandNumber, CommandAbstract.CommandNumber)/call stopRiding", "after CommandTp/a(Entity, CommandAbstract.CommandNumber, CommandAbstract.CommandNumber, CommandAbstract.CommandNumber, CommandAbstract.CommandNumber, CommandAbstract.CommandNumber)/access playerConnection", """
+                    ((EntityPlayer) entity).playerConnection.a(commandabstract_commandnumber.b(), commandabstract_commandnumber1.b(), commandabstract_commandnumber2.b(), f, f1, enumset, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.COMMAND); // CraftBukkit
+        """);
+        source.insert("tail CommandTp", """
+
+            // CraftBukkit start - fix decompile error
+            @Override
+            public int compareTo(ICommand o) {
+                return a((ICommand) o);
+            }
+            // CraftBukkit end
+        """);
+    }
+}

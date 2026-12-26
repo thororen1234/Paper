@@ -1,0 +1,71 @@
+{
+  "revision": "fddeb5759c71933e354cf735a3dae6fc9a492da9",
+  "url": "https://piston-data.mojang.com/v1/objects/f00c294a1576e03fddcac777c3cf4c7d404c4ba4/server.jar",
+  "sha1": "f00c294a1576e03fddcac777c3cf4c7d404c4ba4",
+  "BuildData": "c7f29d05017084c03eb1424919ba41ed622442d8",
+  "Bukkit": "7450a0255b79a2a4675d31946ebda8716394bbed",
+  "CraftBukkit": "34612b072e8e77f144aabe013a080f32060eddfe",
+  "package": "1_11_R1",
+  "relocations": [
+    [
+      "jline",
+      "org.bukkit.craftbukkit.libs.jline",
+      []
+    ],
+    [
+      "org.ibex",
+      "org.bukkit.craftbukkit.libs.org.ibex",
+      []
+    ],
+    [
+      "org.gjt",
+      "org.bukkit.craftbukkit.libs.org.gjt",
+      []
+    ],
+    [
+      "org.bukkit.craftbukkit",
+      "org.bukkit.craftbukkit.v1_11_R1",
+      [
+        "org.bukkit.craftbukkit.Main*"
+      ]
+    ],
+    [
+      "net.minecraft.server",
+      "net.minecraft.server.v1_11_R1",
+      []
+    ]
+  ],
+  "filters": {
+    "org.spigotmc:minecraft-server:**": [
+      "org/apache/logging/log4j/**"
+    ]
+  },
+  "dependencies": {
+    "Server": [
+      "org.apache.logging.log4j:log4j-core:2.17.0",
+      "net.sf.jopt-simple:jopt-simple:4.9",
+      "jline:jline:2.12.1",
+      "org.xerial:sqlite-jdbc:3.16.1",
+      "mysql:mysql-connector-java:5.1.40",
+      "co.aikar:fastutil-lite:1.0",
+      "net.sf.trove4j:trove4j:3.0.3"
+    ],
+    "API": [
+      "net.sf.trove4j:trove4j:3.0.3",
+      "co.aikar:fastutil-lite:1.0",
+      "commons-lang:commons-lang:2.6",
+      "com.googlecode.json-simple:json-simple:1.1.1",
+      "com.google.code.findbugs:jsr305:1.3.9",
+      "com.google.guava:guava:17.0",
+      "com.google.code.gson:gson:2.2.4",
+      "org.avaje:ebean:2.8.1",
+      "org.yaml:snakeyaml:1.17",
+      "net.md-5:bungeecord-chat:1.10-SNAPSHOT",
+      "org.ow2.asm:asm-all:5.0.4"
+    ]
+  },
+  "unmodified": [
+    "net/minecraft/server/PacketPlayInArmAnimation.java"
+  ],
+  "imports": []
+}

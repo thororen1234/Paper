@@ -1,0 +1,16 @@
+package io.papermc.paper.transforms.net.minecraft.server;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class EntityGhast implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("EntityGhast/PathfinderGoalGhastAttackTarget/e()/call cf", """
+
+                            // CraftBukkit - set bukkitYield when setting explosionpower
+                            entitylargefireball.bukkitYield = entitylargefireball.yield = this.b.cf();
+        """);
+    }
+}

@@ -1,0 +1,2 @@
+legacy/java/io/papermc/paper/mixin/ServerBrandMixin.java
+legacy/resources/classic.mixins.json

@@ -1,0 +1,26 @@
+package io.papermc.paper.transforms.net.minecraft.server;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class RecipeFireworksStar implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("before RecipeFireworksStar", "head RecipeFireworksStar", """
+        public class RecipeFireworksStar extends ShapelessRecipes { // CraftBukkit - added extends
+        """);
+        source.replace("after RecipeFireworksStar/c", "head RecipeFireworksStar/block", """
+            private static final Map<Item, ItemFireworks.EffectType> d = (Map) SystemUtils.a(Maps.newHashMap(), (hashmap) -> { // CraftBukkit - decompile error
+        """);
+        source.insert("before RecipeFireworksStar/<init>(MinecraftKey)", """
+            // CraftBukkit start - Delegate to new parent class with bogus info
+        """);
+        source.replace("head RecipeFireworksStar/<init>(MinecraftKey)", "tail RecipeFireworksStar/<init>(MinecraftKey)", """
+                super(minecraftkey, "", new ItemStack(Items.FIREWORK_STAR), NonNullList.a(RecipeItemStack.a, RecipeItemStack.a(Items.GUNPOWDER)));
+        """);
+        source.insert("after RecipeFireworksStar/<init>(MinecraftKey)", """
+            // CraftBukkit end
+        """);
+    }
+}

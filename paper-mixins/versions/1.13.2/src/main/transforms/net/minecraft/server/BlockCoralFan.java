@@ -1,0 +1,18 @@
+package io.papermc.paper.transforms.net.minecraft.server;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class BlockCoralFan implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("after BlockCoralFan/a(IBlockData, World, BlockPosition, Random)/call b_", """
+                    // CraftBukkit start
+                    if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(world, blockposition, this.a.getBlockData().set(BlockCoralFan.b, false)).isCancelled()) {
+                        return;
+                    }
+                    // CraftBukkit end
+        """);
+    }
+}

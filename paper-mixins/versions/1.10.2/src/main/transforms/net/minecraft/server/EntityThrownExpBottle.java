@@ -1,0 +1,25 @@
+package io.papermc.paper.transforms.net.minecraft.server;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class EntityThrownExpBottle implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("after EntityThrownExpBottle/a(MovingObjectPosition)/logical_complement", "before EntityThrownExpBottle/a(MovingObjectPosition)/i", """
+                    // CraftBukkit - moved to after event
+                    // this.world.triggerEffect(2002, new BlockPosition(this), 0);
+        """);
+        source.insert("after EntityThrownExpBottle/a(MovingObjectPosition)/i", """
+
+                    // CraftBukkit start
+                    org.bukkit.event.entity.ExpBottleEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callExpBottleEvent(this, i);
+                    i = event.getExperience();
+                    if (event.getShowEffect()) {
+                        this.world.triggerEffect(2002, new BlockPosition(this), 0);
+                    }
+                    // CraftBukkit end
+        """);
+    }
+}

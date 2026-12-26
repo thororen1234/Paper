@@ -1,0 +1,171 @@
+package io.papermc.paper.transforms.net.minecraft.server;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class ChunkRegionLoader implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("after use javax", """
+        import java.util.concurrent.ConcurrentLinkedQueue; // Paper
+        """);
+        source.insert("before ChunkRegionLoader/a", """
+            private ConcurrentLinkedQueue<QueuedChunk> queue = new ConcurrentLinkedQueue<>(); // Paper - Chunk queue improvements
+            private final Object lock = new Object(); // Paper - Chunk queue improvements
+        """);
+        source.replace("after ChunkRegionLoader/b", "after ChunkRegionLoader/c", """
+            //private Set<ChunkCoordIntPair> c = Collections.newSetFromMap(new ConcurrentHashMap()); // Paper - Chunk queue improvements
+        """);
+        source.insert("before ChunkRegionLoader/a(World, int, int)", """
+            // CraftBukkit start
+            public boolean chunkExists(World world, int i, int j) {
+                ChunkCoordIntPair chunkcoordintpair = new ChunkCoordIntPair(i, j);
+
+                //if (this.c.contains(chunkcoordintpair)) { // Paper - Chunk queue improvements
+                    if (this.b.containsKey(chunkcoordintpair)) {
+                        return true;
+                    }
+                //} // Paper - Chunk queue improvements
+
+                // Paper start - Don't create region files when checking that they exist
+                final RegionFile region = RegionFileCache.a(this.d, i, j, false);
+                return region != null && region.chunkExists(i & 31, j & 31);
+                // Paper end
+            }
+            // CraftBukkit end
+
+            // CraftBukkit start - Add async variant, provide compatibility
+        """);
+        source.insert("after ChunkRegionLoader/a(World, int, int)/i", """
+                world.timings.syncChunkLoadDataTimer.startTiming(); // Spigot
+                Object[] data = loadChunk(world, i, j);
+                world.timings.syncChunkLoadDataTimer.stopTiming(); // Spigot
+                if (data != null) {
+                    Chunk chunk = (Chunk) data[0];
+                    NBTTagCompound nbttagcompound = (NBTTagCompound) data[1];
+                    loadEntities(chunk, nbttagcompound.getCompound("Level"), world);
+                    return chunk;
+                }
+
+                return null;
+            }
+
+            public Object[] loadChunk(World world, int i, int j) throws IOException {
+                // CraftBukkit end
+        """);
+        source.replace("before ChunkRegionLoader/a(World, int, int, NBTTagCompound)", "head ChunkRegionLoader/a(World, int, int, NBTTagCompound)", """
+            protected Object[] a(World world, int i, int j, NBTTagCompound nbttagcompound) { // CraftBukkit - return Chunk -> Object[]
+        """);
+        source.insert("before ChunkRegionLoader/a(World, int, int, NBTTagCompound)/assignment", """
+
+                            // CraftBukkit start - Have to move tile entities since we don't load them at this stage
+                            NBTTagList tileEntities = nbttagcompound.getCompound("Level").getList("TileEntities", 10);
+                            if (tileEntities != null) {
+                                for (int te = 0; te < tileEntities.size(); te++) {
+                                    NBTTagCompound tileEntity = (NBTTagCompound) tileEntities.get(te);
+                                    int x = tileEntity.getInt("x") - chunk.locX * 16;
+                                    int z = tileEntity.getInt("z") - chunk.locZ * 16;
+                                    tileEntity.setInt("x", i * 16 + x);
+                                    tileEntity.setInt("z", j * 16 + z);
+                                }
+                            }
+                            // CraftBukkit end
+        """);
+        source.replace("before ChunkRegionLoader/a(World, int, int, NBTTagCompound)/return [3/3]", "tail ChunkRegionLoader/a(World, int, int, NBTTagCompound)/block [5/6]", """
+                        // CraftBukkit start
+                        Object[] data = new Object[2];
+                        data[0] = chunk;
+                        data[1] = nbttagcompound;
+                        return data;
+                        // CraftBukkit end
+        """);
+        source.replace("head ChunkRegionLoader/a(ChunkCoordIntPair, NBTTagCompound)", "before ChunkRegionLoader/a(ChunkCoordIntPair, NBTTagCompound)/call put", """
+                synchronized (lock) {  // Paper - Chunk queue improvements
+        """);
+        source.insert("after ChunkRegionLoader/a(ChunkCoordIntPair, NBTTagCompound)/if", """
+                queue.add(new QueuedChunk(chunkcoordintpair, nbttagcompound)); // Paper - Chunk queue improvements
+        """);
+        source.replace("head ChunkRegionLoader/c()", "after ChunkRegionLoader/c()/call isEmpty", """
+                // Paper start - Chunk queue improvements
+                QueuedChunk chunk = queue.poll();
+                if (chunk == null) {
+                    // Paper - end
+        """);
+        source.replace("ChunkRegionLoader/c()/call next", """
+                    ChunkCoordIntPair chunkcoordintpair = chunk.coords; // Paper - Chunk queue improvements
+        """);
+        source.replace("before ChunkRegionLoader/c()/call add", "after ChunkRegionLoader/c()/nbttagcompound", """
+                        //this.c.add(chunkcoordintpair);
+                        NBTTagCompound nbttagcompound = chunk.compound; // Paper - Chunk queue improvements
+        """);
+        source.insert("after ChunkRegionLoader/c()/not_equal_to", """
+                            int attempts = 0; Exception laste = null; while (attempts++ < 5) { // Paper
+        """);
+        source.insert("after ChunkRegionLoader/c()/call b", """
+                                laste = null; break; // Paper
+        """);
+        source.replace("after ChunkRegionLoader/c()/exception", "after ChunkRegionLoader/c()/call error", """
+                                //ChunkRegionLoader.a.error("Failed to save chunk", exception); // Paper
+                                laste = exception; // Paper
+        """);
+        source.insert("after ChunkRegionLoader/c()/catch", """
+                            try {Thread.sleep(10);} catch (InterruptedException e) {e.printStackTrace();} } // Paper
+                            if (laste != null) { com.destroystokyo.paper.exception.ServerInternalException.reportInternalException(laste); laste.printStackTrace(); } // Paper
+        """);
+        source.insert("after ChunkRegionLoader/c()/if [3/3]", """
+                        synchronized (lock) { if (this.b.get(chunkcoordintpair) == nbttagcompound) { this.b.remove(chunkcoordintpair); } }// Paper - This will not equal if a newer version is still pending
+        """);
+        source.replace("head ChunkRegionLoader/c()/block [9/9]", "tail ChunkRegionLoader/c()/block [9/9]", """
+                        //this.c.remove(chunkcoordintpair); // Paper
+        """);
+        source.insert("before ChunkRegionLoader/a(World, NBTTagCompound)/nbttaglist1", """
+                // CraftBukkit start - End this method here and split off entity loading to another method
+                return chunk;
+            }
+
+            public void loadEntities(Chunk chunk, NBTTagCompound nbttagcompound, World world) {
+                // CraftBukkit end
+                world.timings.syncChunkLoadEntitiesTimer.startTiming(); // Spigot
+        """);
+        source.replace("after ChunkRegionLoader/a(World, NBTTagCompound)/if [3/8]", "before ChunkRegionLoader/a(World, NBTTagCompound)/nbttaglist2", """
+                world.timings.syncChunkLoadEntitiesTimer.stopTiming(); // Spigot
+                world.timings.syncChunkLoadTileEntitiesTimer.startTiming(); // Spigot
+        """);
+        source.insert("after ChunkRegionLoader/a(World, NBTTagCompound)/if [4/8]", """
+                world.timings.syncChunkLoadTileEntitiesTimer.stopTiming(); // Spigot
+                world.timings.syncChunkLoadTileTicksTimer.startTiming(); // Spigot
+        """);
+        source.insert("after ChunkRegionLoader/a(World, NBTTagCompound)/if [6/8]", """
+                world.timings.syncChunkLoadTileTicksTimer.stopTiming(); // Spigot
+        """);
+        source.replace("before ChunkRegionLoader/a(World, NBTTagCompound)/return", "tail ChunkRegionLoader/a(World, NBTTagCompound)", """
+                // return chunk; // CraftBukkit
+        """);
+        source.insert("before ChunkRegionLoader/a(Entity, World)", """
+            // CraftBukkit start
+        """);
+        source.replace("head ChunkRegionLoader/a(Entity, World)", "before ChunkRegionLoader/a(Entity, World)/call bv", """
+                a(entity, world, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT);
+            }
+
+            public static void a(Entity entity, World world, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
+                if (world.addEntity(entity, reason) && entity.isVehicle()) {
+                    // CraftBukkit end
+        """);
+        source.insert("tail ChunkRegionLoader", """
+
+            // Paper start - Chunk queue improvements
+            private static class QueuedChunk {
+                public ChunkCoordIntPair coords;
+                public NBTTagCompound compound;
+
+                public QueuedChunk(ChunkCoordIntPair coords, NBTTagCompound compound) {
+                    this.coords = coords;
+                    this.compound = compound;
+                }
+            }
+            // Paper end
+        """);
+    }
+}

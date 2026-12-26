@@ -1,0 +1,482 @@
+package io.papermc.paper.transforms.net.minecraft.server.level;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class ChunkMapDistance implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("after use javax", """
+        import net.minecraft.core.BlockPosition;
+        """);
+        source.insert("after access core", """
+        import net.minecraft.server.MCUtil;
+        import net.minecraft.server.MinecraftServer;
+        """);
+        source.insert("after access Logger", """
+        import org.spigotmc.AsyncCatcher; // Paper
+        """);
+        source.replace("ChunkMapDistance/f", """
+            public static final int MOB_SPAWN_RANGE = 8; // private final ChunkMapDistance.b f = new ChunkMapDistance.b(8); // Paper - no longer used
+        """);
+        source.replace("after ChunkMapDistance/g", "before ChunkMapDistance/i", """
+            // Paper start use a queue, but still keep unique requirement
+            public final java.util.Queue<PlayerChunk> pendingChunkUpdates = new java.util.ArrayDeque<PlayerChunk>() {
+                @Override
+                public boolean add(PlayerChunk o) {
+                    if (o.isUpdateQueued) return true;
+                    o.isUpdateQueued = true;
+                    return super.add(o);
+                }
+            };
+            // Paper end
+        """);
+        source.replace("after ChunkMapDistance/k", "after ChunkMapDistance/l", """
+            private final LongSet l = new LongOpenHashSet(); public final LongSet getOnPlayerTicketAddQueue() { return l; } // Paper - OBFHELPER
+        """);
+        source.insert("after ChunkMapDistance/currentTick", """
+
+            PlayerChunkMap chunkMap; // Paper
+        """);
+        source.replace("ChunkMapDistance/purgeTickets()/ticket", """
+                    if ((entry.getValue()).removeIf((ticket) -> { // CraftBukkit - decompile error
+        """);
+        source.insert("head ChunkMapDistance/getLowestTicketLevel(ArraySetSorted<Ticket<?>>)", """
+                AsyncCatcher.catchOp("ChunkMapDistance::getLowestTicketLevel"); // Paper
+        """);
+        source.replace("head ChunkMapDistance/a(PlayerChunkMap)", "after ChunkMapDistance/a(PlayerChunkMap)/access f", """
+                //this.f.a(); // Paper - no longer used
+                AsyncCatcher.catchOp("DistanceManagerTick"); // Paper
+        """);
+        source.insert("before ChunkMapDistance/a(PlayerChunkMap)/if [2/5]", """
+                // Paper start
+        """);
+        source.replace("before ChunkMapDistance/a(PlayerChunkMap)/call forEach", "before ChunkMapDistance/a(PlayerChunkMap)/return [1/3]", """
+                    this.pollingPendingChunkUpdates = true; try {
+                    while(!this.pendingChunkUpdates.isEmpty()) {
+                        PlayerChunk remove = this.pendingChunkUpdates.remove();
+                        remove.isUpdateQueued = false;
+                        remove.a(playerchunkmap);
+                    }
+                    } finally { this.pollingPendingChunkUpdates = false; }
+                    // Paper end
+        """);
+        source.insert("after ChunkMapDistance/a(PlayerChunkMap)", """
+            boolean pollingPendingChunkUpdates = false; // Paper
+        """);
+        source.replace("before ChunkMapDistance/addTicket(long, Ticket<?>)", "head ChunkMapDistance/addTicket(long, Ticket<?>)", """
+            private boolean addTicket(long i, Ticket<?> ticket) { // CraftBukkit - void -> boolean
+                AsyncCatcher.catchOp("ChunkMapDistance::addTicket"); // Paper
+        """);
+        source.replace("after ChunkMapDistance/addTicket(long, Ticket<?>)/j", "after ChunkMapDistance/addTicket(long, Ticket<?>)/ticket1", """
+                Ticket<?> ticket1 = (Ticket) arraysetsorted.a(ticket); // CraftBukkit - decompile error
+        """);
+        source.insert("tail ChunkMapDistance/addTicket(long, Ticket<?>)", """
+                return ticket == ticket1; // CraftBukkit
+        """);
+        source.replace("before ChunkMapDistance/removeTicket(long, Ticket<?>)", "head ChunkMapDistance/removeTicket(long, Ticket<?>)", """
+            private boolean removeTicket(long i, Ticket<?> ticket) { // CraftBukkit - void -> boolean
+                AsyncCatcher.catchOp("ChunkMapDistance::removeTicket"); // Paper
+        """);
+        source.insert("after ChunkMapDistance/removeTicket(long, Ticket<?>)/call e", """
+                int oldLevel = getLowestTicketLevel(arraysetsorted); // Paper
+        """);
+        source.insert("before ChunkMapDistance/removeTicket(long, Ticket<?>)/use ticket", """
+                boolean removed = false; // CraftBukkit
+        """);
+        source.replace("ChunkMapDistance/removeTicket(long, Ticket<?>)/empty_statement", """
+                    removed = true; // CraftBukkit
+                    // Paper start - delay chunk unloads for player tickets
+                    long delayChunkUnloadsBy = chunkMap.world.paperConfig.delayChunkUnloadsBy;
+                    if (ticket.getTicketType() == TicketType.PLAYER && delayChunkUnloadsBy > 0) {
+                        boolean hasPlayer = false;
+                        for (Ticket<?> ticket1 : arraysetsorted) {
+                            if (ticket1.getTicketType() == TicketType.PLAYER) {
+                                hasPlayer = true;
+                                break;
+                            }
+                        }
+                        PlayerChunk playerChunk = chunkMap.getUpdatingChunk(i);
+                        if (!hasPlayer && playerChunk != null && playerChunk.isFullChunkReady()) {
+                            Ticket<Long> delayUnload = new Ticket<Long>(TicketType.DELAY_UNLOAD, 33, i);
+                            delayUnload.delayUnloadBy = delayChunkUnloadsBy;
+                            delayUnload.setCurrentTick(this.currentTick);
+                            arraysetsorted.remove(delayUnload);
+                            // refresh ticket
+                            arraysetsorted.add(delayUnload);
+                        }
+                    }
+                    // Paper end
+        """);
+        source.replace("before ChunkMapDistance/removeTicket(long, Ticket<?>)/call update", "tail ChunkMapDistance/removeTicket(long, Ticket<?>)", """
+                int newLevel = getLowestTicketLevel(arraysetsorted); // Paper
+                if (newLevel > oldLevel) this.ticketLevelTracker.update(i, newLevel, false); // Paper
+                return removed; // CraftBukkit
+        """);
+        source.replace("head ChunkMapDistance/a(TicketType<T>, ChunkCoordIntPair, int, T)", "tail ChunkMapDistance/a(TicketType<T>, ChunkCoordIntPair, int, T)", """
+                // CraftBukkit start
+                this.addTicketAtLevel(tickettype, chunkcoordintpair, i, t0);
+            }
+
+            // Paper start
+            public static final int PRIORITY_TICKET_LEVEL = PlayerChunkMap.GOLDEN_TICKET;
+            public static final int URGENT_PRIORITY = 29;
+            public boolean delayDistanceManagerTick = false;
+            public boolean markUrgent(ChunkCoordIntPair coords) {
+                return addPriorityTicket(coords, TicketType.URGENT, URGENT_PRIORITY);
+            }
+            public boolean markHighPriority(ChunkCoordIntPair coords, int priority) {
+                priority = Math.min(URGENT_PRIORITY - 1, Math.max(1, priority));
+                return addPriorityTicket(coords, TicketType.PRIORITY, priority);
+            }
+
+            public void markAreaHighPriority(ChunkCoordIntPair center, int priority, int radius) {
+                delayDistanceManagerTick = true;
+                priority = Math.min(URGENT_PRIORITY - 1, Math.max(1, priority));
+                int finalPriority = priority;
+                MCUtil.getSpiralOutChunks(center.asPosition(), radius).forEach(coords -> {
+                    addPriorityTicket(coords, TicketType.PRIORITY, finalPriority);
+                });
+                delayDistanceManagerTick = false;
+                chunkMap.world.getChunkProvider().tickDistanceManager();
+            }
+
+            public void clearAreaPriorityTickets(ChunkCoordIntPair center, int radius) {
+                delayDistanceManagerTick = true;
+                MCUtil.getSpiralOutChunks(center.asPosition(), radius).forEach(coords -> {
+                    this.removeTicket(coords.pair(), new Ticket<ChunkCoordIntPair>(TicketType.PRIORITY, PRIORITY_TICKET_LEVEL, coords));
+                });
+                delayDistanceManagerTick = false;
+                chunkMap.world.getChunkProvider().tickDistanceManager();
+            }
+
+            private boolean hasPlayerTicket(ChunkCoordIntPair coords, int level) {
+                ArraySetSorted<Ticket<?>> tickets = this.tickets.get(coords.pair());
+                if (tickets == null || tickets.isEmpty()) {
+                    return false;
+                }
+                for (Ticket<?> ticket : tickets) {
+                    if (ticket.getTicketType() == TicketType.PLAYER && ticket.getTicketLevel() == level) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            private boolean addPriorityTicket(ChunkCoordIntPair coords, TicketType<ChunkCoordIntPair> ticketType, int priority) {
+                AsyncCatcher.catchOp("ChunkMapDistance::addPriorityTicket");
+                long pair = coords.pair();
+                PlayerChunk chunk = chunkMap.getUpdatingChunk(pair);
+                boolean needsTicket = chunkMap.playerViewDistanceNoTickMap.getObjectsInRange(pair) != null && !hasPlayerTicket(coords, 33);
+
+                if (needsTicket) {
+                    Ticket<?> ticket = new Ticket<>(TicketType.PLAYER, 33, coords);
+                    getOnPlayerTicketAddQueue().add(pair);
+                    addTicket(pair, ticket);
+                }
+                if ((chunk != null && chunk.isFullChunkReady())) {
+                    if (needsTicket) {
+                        chunkMap.world.getChunkProvider().tickDistanceManager();
+                    }
+                    return needsTicket;
+                }
+
+                boolean success;
+                if (!(success = updatePriorityTicket(coords, ticketType, priority))) {
+                    Ticket<ChunkCoordIntPair> ticket = new Ticket<ChunkCoordIntPair>(ticketType, PRIORITY_TICKET_LEVEL, coords);
+                    ticket.priority = priority;
+                    success = this.addTicket(pair, ticket);
+                } else {
+                    if (chunk == null) {
+                        chunk = chunkMap.getUpdatingChunk(pair);
+                    }
+                    chunkMap.queueHolderUpdate(chunk);
+                }
+
+                //chunkMap.world.getWorld().spawnParticle(priority <= 15 ? org.bukkit.Particle.EXPLOSION_HUGE : org.bukkit.Particle.EXPLOSION_NORMAL, chunkMap.world.getWorld().getPlayers(), null, coords.x << 4, 70, coords.z << 4, 2, 0, 0, 0, 1, null, true);
+
+                chunkMap.world.getChunkProvider().tickDistanceManager();
+
+                return success;
+            }
+
+            private boolean updatePriorityTicket(ChunkCoordIntPair coords, TicketType<ChunkCoordIntPair> type, int priority) {
+                ArraySetSorted<Ticket<?>> tickets = this.tickets.get(coords.pair());
+                if (tickets == null) {
+                    return false;
+                }
+                for (Ticket<?> ticket : tickets) {
+                    if (ticket.getTicketType() == type) {
+                        // We only support increasing, not decreasing, too complicated
+                        ticket.setCurrentTick(this.currentTick);
+                        ticket.priority = Math.max(ticket.priority, priority);
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            public int getChunkPriority(ChunkCoordIntPair coords) {
+                AsyncCatcher.catchOp("ChunkMapDistance::getChunkPriority");
+                ArraySetSorted<Ticket<?>> tickets = this.tickets.get(coords.pair());
+                if (tickets == null) {
+                    return 0;
+                }
+                for (Ticket<?> ticket : tickets) {
+                    if (ticket.getTicketType() == TicketType.URGENT) {
+                        return URGENT_PRIORITY;
+                    }
+                }
+                for (Ticket<?> ticket : tickets) {
+                    if (ticket.getTicketType() == TicketType.PRIORITY && ticket.priority > 0) {
+                        return ticket.priority;
+                    }
+                }
+                return 0;
+            }
+
+            public void clearPriorityTickets(ChunkCoordIntPair coords) {
+                AsyncCatcher.catchOp("ChunkMapDistance::clearPriority");
+                this.removeTicket(coords.pair(), new Ticket<ChunkCoordIntPair>(TicketType.PRIORITY, PRIORITY_TICKET_LEVEL, coords));
+            }
+
+            public void clearUrgent(ChunkCoordIntPair coords) {
+                AsyncCatcher.catchOp("ChunkMapDistance::clearUrgent");
+                this.removeTicket(coords.pair(), new Ticket<ChunkCoordIntPair>(TicketType.URGENT, PRIORITY_TICKET_LEVEL, coords));
+            }
+            // Paper end
+            public <T> boolean addTicketAtLevel(TicketType<T> ticketType, ChunkCoordIntPair chunkcoordintpair, int level, T identifier) {
+                return this.addTicket(chunkcoordintpair.pair(), new Ticket<>(ticketType, level, identifier));
+                // CraftBukkit end
+        """);
+        source.replace("head ChunkMapDistance/b(TicketType<T>, ChunkCoordIntPair, int, T)", "after ChunkMapDistance/b(TicketType<T>, ChunkCoordIntPair, int, T)/ticket", """
+                // CraftBukkit start
+                this.removeTicketAtLevel(tickettype, chunkcoordintpair, i, t0);
+            }
+        """);
+        source.replace("before ChunkMapDistance/b(TicketType<T>, ChunkCoordIntPair, int, T)/call pair", "tail ChunkMapDistance/b(TicketType<T>, ChunkCoordIntPair, int, T)", """
+            public <T> boolean removeTicketAtLevel(TicketType<T> ticketType, ChunkCoordIntPair chunkcoordintpair, int level, T identifier) {
+                Ticket<T> ticket = new Ticket<>(ticketType, level, identifier);
+
+                return this.removeTicket(chunkcoordintpair.pair(), ticket);
+                // CraftBukkit end
+        """);
+        source.replace("after ChunkMapDistance/a(SectionPosition, EntityPlayer)/call add", "after ChunkMapDistance/a(SectionPosition, EntityPlayer)/access f", """
+                //this.f.update(i, 0, true); // Paper - no longer used
+        """);
+        source.insert("after ChunkMapDistance/b(SectionPosition, EntityPlayer)/call get", """
+                if (objectset == null) return; // CraftBukkit - SPIGOT-6208
+        """);
+        source.replace("before ChunkMapDistance/b(SectionPosition, EntityPlayer)/use entityplayer", "after ChunkMapDistance/b(SectionPosition, EntityPlayer)/call isEmpty", """
+                if (objectset != null) objectset.remove(entityplayer); // Paper - some state corruption happens here, don't crash, clean up gracefully.
+                if (objectset == null || objectset.isEmpty()) { // Paper
+        """);
+        source.replace("ChunkMapDistance/b(SectionPosition, EntityPlayer)/access f", """
+                    //this.f.update(i, Integer.MAX_VALUE, false); // Paper - no longer used
+        """);
+        source.replace("before ChunkMapDistance/a(int)", "head ChunkMapDistance/a(int)", """
+            protected void setNoTickViewDistance(int i) { // Paper - force abi breakage on usage change
+        """);
+        source.replace("head ChunkMapDistance/b()", "tail ChunkMapDistance/b()", """
+                // Paper start - use distance map to implement
+                // note: this is the spawn chunk count
+                return this.chunkMap.playerChunkTickRangeMap.size();
+                // Paper end - use distance map to implement
+        """);
+        source.replace("head ChunkMapDistance/d(long)", "tail ChunkMapDistance/d(long)", """
+                // Paper start - use distance map to implement
+                // note: this is the is spawn chunk method
+                return this.chunkMap.playerChunkTickRangeMap.getObjectsInRange(i) != null;
+                // Paper end - use distance map to implement
+        """);
+        source.insert("after ChunkMapDistance/c()", """
+
+            // CraftBukkit start
+            public <T> void removeAllTicketsFor(TicketType<T> ticketType, int ticketLevel, T ticketIdentifier) {
+                Ticket<T> target = new Ticket<>(ticketType, ticketLevel, ticketIdentifier);
+
+                for (java.util.Iterator<Entry<ArraySetSorted<Ticket<?>>>> iterator = this.tickets.long2ObjectEntrySet().fastIterator(); iterator.hasNext();) {
+                    Entry<ArraySetSorted<Ticket<?>>> entry = iterator.next();
+                    ArraySetSorted<Ticket<?>> tickets = entry.getValue();
+                    if (tickets.remove(target)) {
+                        // copied from removeTicket
+                        this.ticketLevelTracker.update(entry.getLongKey(), getLowestTicketLevel(tickets), false);
+
+                        // can't use entry after it's removed
+                        if (tickets.isEmpty()) {
+                            iterator.remove();
+                        }
+                    }
+                }
+            }
+            // CraftBukkit end
+        """);
+        source.replace("ChunkMapDistance/c/e", """
+                private int e = 0; private int getViewDistance() { return e; } private void setViewDistance(int value) { this.e = value; } // Paper - OBFHELPER
+        """);
+        source.insert("after ChunkMapDistance/c/a(int)/call iterator", """
+                    // Paper start - set the view distance before scheduling chunk loads/unloads
+                    int lastViewDistance = getViewDistance();
+                    setViewDistance(i);
+                    // Paper end
+        """);
+        source.replace("before ChunkMapDistance/c/a(int)/type_cast", "before ChunkMapDistance/c/a(int)/b0", """
+                        Long2ByteMap.Entry it_unimi_dsi_fastutil_longs_long2bytemap_entry = (Long2ByteMap.Entry) objectiterator.next(); // Paper - decompile fix
+        """);
+        source.replace("ChunkMapDistance/c/a(int)/minus", """
+                        this.a(j, b0, b0 <= lastViewDistance - 2, this.c(b0)); // Paper
+        """);
+        source.replace("before ChunkMapDistance/c/a(int)/assignment", "tail ChunkMapDistance/c/a(int)", """
+                    //this.e = i; // Paper - view distance is now set further up
+        """);
+        source.replace("ChunkMapDistance/c/a(long, int, boolean, boolean)/ticket", """
+                        ChunkCoordIntPair coords = new ChunkCoordIntPair(i); // Paper
+                        Ticket<?> ticket = new Ticket<>(TicketType.PLAYER, 33, coords); // Paper - no-tick view distance
+        """);
+        source.replace("ChunkMapDistance/c/a(long, int, boolean, boolean)/access j", """
+                            scheduleChunkLoad(i, MinecraftServer.currentTick, j, (priority) -> { // Paper - smarter ticket delay based on frustum and distance
+                            // Paper start - recheck its still valid if not cancel
+                            if (!isChunkInRange(i)) {
+                                ChunkMapDistance.this.k.a(ChunkTaskQueueSorter.a(() -> {
+                                    ChunkMapDistance.this.m.execute(() -> {
+                                        ChunkMapDistance.this.removeTicket(i, ticket);
+                                        ChunkMapDistance.this.clearPriorityTickets(coords);
+                                    });
+                                }, i, false));
+                                return;
+                            }
+                            // abort early if we got a ticket already
+                            if (hasPlayerTicket(coords, 33)) return;
+                            // skip player ticket throttle for near chunks
+                            if (priority <= 3) {
+                                ChunkMapDistance.this.addTicket(i, ticket);
+                                ChunkMapDistance.this.l.add(i);
+                                return;
+                            }
+                            // Paper end
+                            ChunkMapDistance.this.j.a(ChunkTaskQueueSorter.a(() -> { // CraftBukkit - decompile error
+        """);
+        source.replace("ChunkMapDistance/c/a(long, int, boolean, boolean)/call c", """
+                                    if (isChunkInRange(i)) { if (!hasPlayerTicket(coords, 33)) { // Paper - high priority might of already added it
+        """);
+        source.replace("after ChunkMapDistance/c/a(long, int, boolean, boolean)/call add", "head ChunkMapDistance/c/a(long, int, boolean, boolean)/block [8/12]", """
+                                    }} else { // Paper
+                                        ChunkMapDistance.this.k.a(ChunkTaskQueueSorter.a(() -> { // CraftBukkit - decompile error
+        """);
+        source.replace("ChunkMapDistance/c/a(long, int, boolean, boolean)/return", """
+                                return Math.min(PlayerChunkMap.GOLDEN_TICKET, priority); // Paper
+        """);
+        source.insert("tail ChunkMapDistance/c/a(long, int, boolean, boolean)/block [3/12]", """
+                            }); // Paper
+        """);
+        source.insert("after ChunkMapDistance/c/a(long, int, boolean, boolean)/call removeTicket", """
+                                    ChunkMapDistance.this.clearPriorityTickets(coords); // Paper
+        """);
+        source.insert("after ChunkMapDistance/c/a(long, int, boolean, boolean)", """
+
+                // Paper start - smart scheduling of player tickets
+                private boolean isChunkInRange(long i) {
+                    return this.isLoadedChunkLevel(this.getChunkLevel(i));
+                }
+                public void scheduleChunkLoad(long i, long startTick, int initialDistance, java.util.function.Consumer<Integer> task) {
+                    long elapsed = MinecraftServer.currentTick - startTick;
+                    ChunkCoordIntPair chunkPos = new ChunkCoordIntPair(i);
+                    PlayerChunk updatingChunk = chunkMap.getUpdatingChunk(i);
+                    if ((updatingChunk != null && updatingChunk.isFullChunkReady()) || !isChunkInRange(i) || getChunkPriority(chunkPos) > 0) { // Copied from above
+                        // no longer needed
+                        task.accept(1);
+                        return;
+                    }
+
+                    int desireDelay = 0;
+                    double minDist = Double.MAX_VALUE;
+                    com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<EntityPlayer> players = chunkMap.playerViewDistanceNoTickMap.getObjectsInRange(i);
+                    if (elapsed == 0 && initialDistance <= 4) {
+                        // Aim for no delay on initial 6 chunk radius tickets save on performance of the below code to only > 6
+                        minDist = initialDistance;
+                    } else if (players != null) {
+                        Object[] backingSet = players.getBackingSet();
+
+                        BlockPosition blockPos = chunkPos.asPosition();
+
+                        boolean isFront = false;
+                        BlockPosition.MutableBlockPosition pos = new BlockPosition.MutableBlockPosition();
+                        for (int index = 0, len = backingSet.length; index < len; ++index) {
+                            if (!(backingSet[index] instanceof EntityPlayer)) {
+                                continue;
+                            }
+                            EntityPlayer player = (EntityPlayer) backingSet[index];
+
+                            ChunkCoordIntPair pointInFront = player.getChunkInFront(5);
+                            pos.setValues(pointInFront.x << 4, 0, pointInFront.z << 4);
+                            double frontDist = MCUtil.distanceSq(pos, blockPos);
+
+                            pos.setValues(player.locX(), 0, player.locZ());
+                            double center = MCUtil.distanceSq(pos, blockPos);
+
+                            double dist = Math.min(frontDist, center);
+                            if (!isFront) {
+                                ChunkCoordIntPair pointInBack = player.getChunkInFront(-7);
+                                pos.setValues(pointInBack.x << 4, 0, pointInBack.z << 4);
+                                double backDist = MCUtil.distanceSq(pos, blockPos);
+                                if (frontDist < backDist) {
+                                    isFront = true;
+                                }
+                            }
+                            if (dist < minDist) {
+                                minDist = dist;
+                            }
+                        }
+                        if (minDist == Double.MAX_VALUE) {
+                            minDist = 15;
+                        } else {
+                            minDist = Math.sqrt(minDist) / 16;
+                        }
+                        if (minDist > 4) {
+                            int desiredTimeDelayMax = isFront ?
+                                (minDist < 10 ? 7 : 15) : // Front
+                                (minDist < 10 ? 15 : 45); // Back
+                            desireDelay += (desiredTimeDelayMax * 20) * (minDist / 32);
+                        }
+                    } else {
+                        minDist = initialDistance;
+                        desireDelay = 1;
+                    }
+                    long delay = desireDelay - elapsed;
+                    if (delay <= 0 && minDist > 4 && minDist < Double.MAX_VALUE) {
+                        boolean hasAnyNeighbor = false;
+                        for (int x = -1; x <= 1; x++) {
+                            for (int z = -1; z <= 1; z++) {
+                                if (x == 0 && z == 0) continue;
+                                long pair = ChunkCoordIntPair.pair(chunkPos.x + x, chunkPos.z + z);
+                                PlayerChunk neighbor = chunkMap.getUpdatingChunk(pair);
+                                ChunkStatus current = neighbor != null ? neighbor.getChunkHolderStatus() : null;
+                                if (current != null && current.isAtLeastStatus(ChunkStatus.LIGHT)) {
+                                    hasAnyNeighbor = true;
+                                }
+                            }
+                        }
+                        if (!hasAnyNeighbor) {
+                            delay += 20;
+                        }
+                    }
+                    if (delay <= 0) {
+                        task.accept((int) minDist);
+                    } else {
+                        int taskDelay = (int) Math.min(delay, minDist >= 10 ? 40 : (minDist < 6 ? 5 : 20));
+                        MCUtil.scheduleTask(taskDelay, () -> scheduleChunkLoad(i, startTick, initialDistance, task), "Player Ticket Delayer");
+                    }
+                }
+                // Paper end
+        """);
+        source.insert("before ChunkMapDistance/c/c(int)", """
+                private boolean isLoadedChunkLevel(int i) { return c(i); } // Paper - OBFHELPER
+        """);
+        source.insert("before ChunkMapDistance/b/c(long)", """
+                protected final int getChunkLevel(long i) { return c(i); } // Paper - OBFHELPER
+        """);
+    }
+}

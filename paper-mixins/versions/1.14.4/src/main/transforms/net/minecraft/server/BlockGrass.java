@@ -1,0 +1,14 @@
+package io.papermc.paper.transforms.net.minecraft.server;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class BlockGrass implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("after BlockGrass/b(World, Random, BlockPosition, IBlockData)/call canPlace", "after BlockGrass/b(World, Random, BlockPosition, IBlockData)/call setTypeAndData", """
+                                        org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(world, blockposition2, iblockdata3, 3); // CraftBukkit
+        """);
+    }
+}
