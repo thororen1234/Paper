@@ -1,0 +1,58 @@
+package io.papermc.paper.transforms.net.minecraft.world;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class CompoundContainer implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("before CompoundContainer/<init>(Container, Container)", """
+            // CraftBukkit start - add fields and methods
+            public java.util.List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
+
+            public java.util.List<ItemStack> getContents() {
+                java.util.List<ItemStack> result = new java.util.ArrayList<>(this.getContainerSize());
+                for (int i = 0; i < this.getContainerSize(); i++) {
+                    result.add(this.getItem(i));
+                }
+                return result;
+            }
+
+            public void onOpen(org.bukkit.craftbukkit.entity.CraftHumanEntity player) {
+                this.container1.onOpen(player);
+                this.container2.onOpen(player);
+                this.transaction.add(player);
+            }
+
+            public void onClose(org.bukkit.craftbukkit.entity.CraftHumanEntity player) {
+                this.container1.onClose(player);
+                this.container2.onClose(player);
+                this.transaction.remove(player);
+            }
+
+            public java.util.List<org.bukkit.entity.HumanEntity> getViewers() {
+                return this.transaction;
+            }
+
+            public org.bukkit.inventory.InventoryHolder getOwner() {
+                return null; // This method won't be called since CraftInventoryDoubleChest doesn't defer to here
+            }
+
+            public void setMaxStackSize(int size) {
+                this.container1.setMaxStackSize(size);
+                this.container2.setMaxStackSize(size);
+            }
+
+            @Override
+            public org.bukkit.Location getLocation() {
+                return this.container1.getLocation(); // TODO: right?
+            }
+            // CraftBukkit end
+
+        """);
+        source.replace("head CompoundContainer/getMaxStackSize()/block", "tail CompoundContainer/getMaxStackSize()", """
+                return Math.min(this.container1.getMaxStackSize(), this.container2.getMaxStackSize()); // CraftBukkit - check both sides
+        """);
+    }
+}

@@ -1,0 +1,14 @@
+package io.papermc.paper.transforms.net.minecraft.world.level.gameevent;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class DynamicGameEventListener implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("DynamicGameEventListener/ifChunkExists(LevelReader, SectionPos, Consumer<GameEventListenerRegistry>)/chunk", """
+                    ChunkAccess chunk = level.getChunkIfLoadedImmediately(sectionPos.getX(), sectionPos.getZ()); // Paper - Perf: can cause sync loads while completing a chunk, resulting in deadlock
+        """);
+    }
+}

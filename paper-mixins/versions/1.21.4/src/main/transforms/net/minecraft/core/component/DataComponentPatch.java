@@ -1,0 +1,58 @@
+package io.papermc.paper.transforms.net.minecraft.core.component;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class DataComponentPatch implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("head DataComponentPatch/anonymous/encodeComponent(RegistryFriendlyByteBuf, DataComponentType<T>, Object)", "tail DataComponentPatch/anonymous/encodeComponent(RegistryFriendlyByteBuf, DataComponentType<T>, Object)", """
+                    // Paper start - codec errors of random anonymous classes are useless
+                    try {
+                        component.streamCodec().encode(buffer, (T)value);
+                    } catch (final Exception e) {
+                        throw new RuntimeException("Error encoding component " + component, e);
+                    }
+                    // Paper end - codec errors of random anonymous classes are useless
+        """);
+        source.insert("before DataComponentPatch/Builder/set(DataComponentType<T>, T)", """
+                // CraftBukkit start
+                public void copy(DataComponentPatch orig) {
+                    this.map.putAll(orig.map);
+                }
+
+                public void clear(DataComponentType<?> type) {
+                    this.map.remove(type);
+                }
+
+                public boolean isSet(DataComponentType<?> type) {
+                    return this.map.containsKey(type);
+                }
+
+                public boolean isEmpty() {
+                    return this.map.isEmpty();
+                }
+
+                @Override
+                public boolean equals(Object object) {
+                    if (this == object) {
+                        return true;
+                    }
+
+                    if (object instanceof DataComponentPatch.Builder patch) {
+                        return this.map.equals(patch.map);
+                    }
+
+                    return false;
+                }
+
+                @Override
+                public int hashCode() {
+                    return this.map.hashCode();
+                }
+                // CraftBukkit end
+
+        """);
+    }
+}

@@ -1,0 +1,14 @@
+package io.papermc.paper.transforms.net.minecraft.world.entity.animal;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class Squid implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("Squid/<init>(EntityType<? extends Squid>, Level)/call getId", """
+                //this.random.setSeed(this.getId()); // Paper - Share random for entities to make them more random
+        """);
+    }
+}

@@ -1,0 +1,11 @@
+authlib com/mojang/authlib/yggdrasil/YggdrasilGameProfileRepository.java
+brigadier com/mojang/brigadier/CommandDispatcher.java
+brigadier com/mojang/brigadier/builder/ArgumentBuilder.java
+brigadier com/mojang/brigadier/exceptions/CommandSyntaxException.java
+brigadier com/mojang/brigadier/tree/CommandNode.java
+brigadier com/mojang/brigadier/tree/LiteralCommandNode.java
+datafixerupper com/mojang/datafixers/DataFixerBuilder.java
+datafixerupper com/mojang/datafixers/util/Either.java
+datafixerupper com/mojang/serialization/Dynamic.java
+logging com/mojang/logging/LogUtils.java
+AutoRenamingTool net/neoforged/art/internal/RenamerImpl.java

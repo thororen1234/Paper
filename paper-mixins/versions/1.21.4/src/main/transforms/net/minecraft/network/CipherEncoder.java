@@ -1,0 +1,43 @@
+package io.papermc.paper.transforms.net.minecraft.network;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class CipherEncoder implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("before CipherEncoder", "after CipherEncoder/cipher", """
+        public class CipherEncoder extends io.netty.handler.codec.MessageToMessageEncoder<ByteBuf> { // Paper - Use Velocity cipher; change superclass
+            private final com.velocitypowered.natives.encryption.VelocityCipher cipher; // Paper - Use Velocity cipher
+        """);
+        source.replace("before CipherEncoder/<init>(Cipher)", "tail CipherEncoder/<init>(Cipher)", """
+            public CipherEncoder(com.velocitypowered.natives.encryption.VelocityCipher cipher) { // Paper - Use Velocity cipher
+                this.cipher = cipher; // Paper - Use Velocity cipher
+        """);
+        source.insert("before CipherEncoder/encode(ChannelHandlerContext, ByteBuf, ByteBuf)", """
+            // Paper start - Use Velocity cipher
+        """);
+        source.replace("head CipherEncoder/encode(ChannelHandlerContext, ByteBuf, ByteBuf)", "tail CipherEncoder/encode(ChannelHandlerContext, ByteBuf, ByteBuf)", """
+            protected void encode(ChannelHandlerContext context, ByteBuf message, java.util.List<Object> list) throws Exception {
+                ByteBuf compatible = com.velocitypowered.natives.util.MoreByteBufUtils.ensureCompatible(context.alloc(), this.cipher, message);
+                try {
+                    this.cipher.process(compatible);
+                    list.add(compatible);
+                } catch (Exception e) {
+                    compatible.release(); // compatible will never be used if we throw an exception
+                    throw e;
+                }
+                // Paper end - Use Velocity cipher
+        """);
+        source.insert("tail CipherEncoder", """
+
+            // Paper start - Use Velocity cipher
+            @Override
+            public void handlerRemoved(ChannelHandlerContext ctx) {
+                this.cipher.close();
+            }
+            // Paper end - Use Velocity cipher
+        """);
+    }
+}

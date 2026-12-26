@@ -1,0 +1,39 @@
+package io.papermc.paper.transforms.net.minecraft.network;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class CipherDecoder implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("head CipherDecoder", "after CipherDecoder/cipher", """
+            private final com.velocitypowered.natives.encryption.VelocityCipher cipher; // Paper - Use Velocity cipher
+        """);
+        source.replace("before CipherDecoder/<init>(Cipher)", "tail CipherDecoder/<init>(Cipher)", """
+            public CipherDecoder(com.velocitypowered.natives.encryption.VelocityCipher cipher) { // Paper - Use Velocity cipher
+                this.cipher = cipher; // Paper - Use Velocity cipher
+        """);
+        source.replace("head CipherDecoder/decode(ChannelHandlerContext, ByteBuf, List<Object>)/block", "tail CipherDecoder/decode(ChannelHandlerContext, ByteBuf, List<Object>)", """
+                // Paper start - Use Velocity cipher
+                ByteBuf compatible = com.velocitypowered.natives.util.MoreByteBufUtils.ensureCompatible(context.alloc(), this.cipher, in);
+                try {
+                    this.cipher.process(compatible);
+                    out.add(compatible);
+                } catch (Exception e) {
+                    compatible.release(); // compatible will never be used if we throw an exception
+                    throw e;
+                }
+                // Paper end - Use Velocity cipher
+        """);
+        source.insert("tail CipherDecoder", """
+
+            // Paper start - Use Velocity cipher
+            @Override
+            public void handlerRemoved(ChannelHandlerContext ctx) {
+                this.cipher.close();
+            }
+            // Paper end - Use Velocity cipher
+        """);
+    }
+}

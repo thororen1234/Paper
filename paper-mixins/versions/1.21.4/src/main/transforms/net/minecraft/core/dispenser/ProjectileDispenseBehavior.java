@@ -1,0 +1,46 @@
+package io.papermc.paper.transforms.net.minecraft.core.dispenser;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class ProjectileDispenseBehavior implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("before ProjectileDispenseBehavior/execute(BlockSource, ItemStack)/use Projectile", "after ProjectileDispenseBehavior/execute(BlockSource, ItemStack)/call shrink", """
+                ItemStack itemstack1 = item.copyWithCount(1); // Paper - shrink below and single item in event
+                org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(serverLevel, blockSource.pos());
+                org.bukkit.craftbukkit.inventory.CraftItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemstack1);
+
+                org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), new org.bukkit.util.Vector((double) direction.getStepX(), (double) direction.getStepY(), (double) direction.getStepZ()));
+                if (!DispenserBlock.eventFired) {
+                    serverLevel.getCraftServer().getPluginManager().callEvent(event);
+                }
+
+                if (event.isCancelled()) {
+                    // item.grow(1); // Paper - shrink below
+                    return item;
+                }
+
+                boolean shrink = true; // Paper
+                if (!event.getItem().equals(craftItem)) {
+                    shrink = false; // Paper - shrink below
+                    // Chain to handler for new item
+                    ItemStack eventStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
+                    DispenseItemBehavior idispensebehavior = DispenserBlock.getDispenseBehavior(blockSource, eventStack); // Paper - Fix NPE with equippable and items without behavior
+                    if (idispensebehavior != DispenseItemBehavior.NOOP && idispensebehavior != this) {
+                        idispensebehavior.dispense(blockSource, eventStack);
+                        return item;
+                    }
+                }
+
+                // SPIGOT-7923: Avoid create projectiles with empty item
+                if (!itemstack1.isEmpty()) {
+                    Projectile iprojectile = Projectile.spawnProjectileUsingShoot(this.projectileItem.asProjectile(serverLevel, dispensePosition, org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()), direction), serverLevel, itemstack1, event.getVelocity().getX(), event.getVelocity().getY(), event.getVelocity().getZ(), this.dispenseConfig.power(), this.dispenseConfig.uncertainty()); // Paper - track changed items in the dispense event; unwrap is safe here because all uses of the stack make their own copies
+                    iprojectile.projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(blockSource.blockEntity());
+                }
+                if (shrink) item.shrink(1); // Paper - actually handle here
+                // CraftBukkit end
+        """);
+    }
+}

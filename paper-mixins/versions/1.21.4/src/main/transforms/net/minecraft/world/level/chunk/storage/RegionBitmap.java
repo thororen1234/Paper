@@ -1,0 +1,34 @@
+package io.papermc.paper.transforms.net.minecraft.world.level.chunk.storage;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class RegionBitmap implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("before RegionBitmap/force(int, int)", """
+            // Paper start - Attempt to recalculate regionfile header if it is corrupt
+            public final void copyFrom(RegionBitmap other) {
+                BitSet thisBitset = this.used;
+                BitSet otherBitset = other.used;
+
+                for (int i = 0; i < Math.max(thisBitset.size(), otherBitset.size()); ++i) {
+                    thisBitset.set(i, otherBitset.get(i));
+                }
+            }
+
+            public final boolean tryAllocate(int from, int length) {
+                BitSet bitset = this.used;
+                int firstSet = bitset.nextSetBit(from);
+                if (firstSet > 0 && firstSet < (from + length)) {
+                    return false;
+                }
+                bitset.set(from, from + length);
+                return true;
+            }
+            // Paper end - Attempt to recalculate regionfile header if it is corrupt
+
+        """);
+    }
+}
