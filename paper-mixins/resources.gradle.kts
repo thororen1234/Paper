@@ -52,8 +52,14 @@ gradle.projectsEvaluated {
     val project = rootProject.project(":paper-server")
     val resources = project.extensions.getByType<SourceSetContainer>().getByName("main").resources
     resources.setSrcDirs(resources.srcDirs - project.file("src/minecraft/resources"))
-    val archive = project.providers.gradleProperty("mcVersion").get() == "1.21.4"
-    resources.srcDir(project.tasks.named(if (archive) "setupMacheResources" else "extractMacheResources"))
+    val minecraft = project.providers.gradleProperty("mcVersion").get()
+    val archive = minecraft.startsWith("1.21.")
+    val task = when (minecraft) {
+        "1.21.3" -> "prepareSpigotResources"
+        "1.21.4" -> "setupMacheResources"
+        else -> "extractMacheResources"
+    }
+    resources.srcDir(project.tasks.named(task))
     project.tasks.named<ProcessResources>("processResources") {
         val bedrock = if (archive) {
             listOf("amplified", "caves", "large_biomes", "nether", "overworld").map { "data/minecraft/worldgen/noise_settings/$it.json" }

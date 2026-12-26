@@ -3,7 +3,8 @@ import java.util.jar.JarFile
 val root = providers.gradleProperty("paperMixins").map { file(it) }.getOrElse(rootProject.file("paper-mixins"))
 apply(from = root.resolve("resources.gradle.kts"))
 val minecraft = providers.gradleProperty("mcVersion").get()
-val archive = minecraft == "1.21.4"
+val archive = minecraft.startsWith("1.21.")
+val spigot = minecraft == "1.21.3"
 val targets = root.resolve("targets.txt").readLines().filter(String::isNotBlank)
     .filterNot { archive && it == "net.minecraft.world.effect.MobEffect" }
 val sources = extensions.getByType<SourceSetContainer>()
@@ -34,10 +35,26 @@ tasks.withType<Checkstyle>().matching { it.name == "checkstyleStructural" }.conf
 }
 
 val compiler = tasks.named<JavaCompile>(structural.compileJavaTaskName)
-tasks.named("setupMacheSources") {
-    (property("atFile") as RegularFileProperty).set(rootProject.file("build-data/paper.at"))
+val included = version.resolve("shared.txt").takeIf { it.exists() }?.readLines()?.toSet()
+val paths = transforms.flatMap { dir ->
+    fileTree(dir).matching { include("**/*.java") }.files.map { it.relativeTo(dir).invariantSeparatorsPath }
+        .filter { included == null || dir != transforms.first() || "transforms/$it" in included }
+}.toSet()
+val vanilla = if (spigot) {
+    apply(from = version.resolve("spigot.gradle.kts"))
+    tasks.named<Sync>("prepareSpigotSources") {
+        from(zipTree(rootProject.tasks.named("decompileJar").map { it.outputs.files.singleFile })) {
+            include(paths)
+            include("**/package-info.java")
+            include(targets.map { it.replace('.', '/') + ".java" })
+        }
+    }
+} else {
+    tasks.named("setupMacheSources") {
+        (property("atFile") as RegularFileProperty).set(rootProject.file("build-data/paper.at"))
+    }
+    tasks.named(if (archive) "setupMacheSources" else "extractMacheSources")
 }
-val vanilla = tasks.named(if (archive) "setupMacheSources" else "extractMacheSources")
 val generated = layout.buildDirectory.dir("generated/minecraft")
 val generate = tasks.register<JavaExec>("generateMinecraftSources") {
     dependsOn(vanilla, compiler)
@@ -54,11 +71,7 @@ val generate = tasks.register<JavaExec>("generateMinecraftSources") {
 val server = project
 gradle.projectsEvaluated {
     val base = vanilla.get().outputs.files.singleFile
-    val included = version.resolve("shared.txt").takeIf { it.exists() }?.readLines()?.toSet()
-    val paths = transforms.flatMap { dir ->
-        server.fileTree(dir).matching { include("**/*.java") }.files.map { it.relativeTo(dir).invariantSeparatorsPath }
-            .filter { included == null || dir != transforms.first() || "transforms/$it" in included }
-    }.toSet()
+    val selected = paths
     main.java.setSrcDirs(main.java.srcDirs - server.file("src/minecraft/java"))
     main.java.srcDir(vanilla)
     main.java.srcDir(generate)
@@ -71,14 +84,15 @@ gradle.projectsEvaluated {
         exclude { it.file.startsWith(base) || it.file.startsWith(result) || it.file.startsWith(extracted) }
     }
     main.java.exclude {
-        !it.isDirectory && ((it.file.startsWith(base) && it.path in paths) ||
-            (it.file.startsWith(result) && it.path !in paths))
+        !it.isDirectory && ((it.file.startsWith(base) && it.path in selected) ||
+            (it.file.startsWith(result) && it.path !in selected))
     }
 }
 
 val mixins = sources.create("paperMixins") {
     java.setSrcDirs(listOf(sharedSources("java"), local.resolve("java"), root.resolve("src/transformer/java")))
     resources.setSrcDirs(listOf(sharedSources("resources"), local.resolve("resources"), root.resolve("src/transformer/resources")))
+    if (archive) resources.srcDir(legacy.resolve("resources"))
     compileClasspath += main.output + main.compileClasspath
     runtimeClasspath += main.runtimeClasspath
 }
