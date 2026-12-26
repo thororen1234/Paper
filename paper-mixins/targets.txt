@@ -1,0 +1,6 @@
+net.minecraft.world.effect.MobEffect
+net.minecraft.world.level.block.BubbleColumnBlock
+net.minecraft.world.level.block.CoralBlock
+net.minecraft.world.level.block.CoralFanBlock
+net.minecraft.world.level.block.CoralPlantBlock
+net.minecraft.world.level.block.CoralWallFanBlock

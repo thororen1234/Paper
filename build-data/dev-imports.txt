@@ -5,3 +5,18 @@
 #     authlib com/mojang/authlib/yggdrasil/YggdrasilGameProfileRepository.java
 #     datafixerupper com.mojang.datafixers.DataFixerBuilder
 #     datafixerupper com/mojang/datafixers/util/Either.java
+authlib com/mojang/authlib/services/MinecraftServicesDiscoveryService.java
+authlib com/mojang/authlib/services/MinecraftServicesProfileRepository.java
+brigadier com/mojang/brigadier/CommandDispatcher.java
+brigadier com/mojang/brigadier/builder/ArgumentBuilder.java
+brigadier com/mojang/brigadier/exceptions/CommandSyntaxException.java
+brigadier com/mojang/brigadier/suggestion/IntegerSuggestion.java
+brigadier com/mojang/brigadier/suggestion/Suggestion.java
+brigadier com/mojang/brigadier/tree/CommandNode.java
+brigadier com/mojang/brigadier/tree/LiteralCommandNode.java
+datafixerupper com/mojang/datafixers/DataFixerBuilder.java
+datafixerupper com/mojang/datafixers/util/Either.java
+logging com/mojang/logging/LogUtils.java
+datafixerupper com/mojang/serialization/Dynamic.java
+log4j-core org/apache/logging/log4j/core/appender/AsyncAppender.java
+log4j-core org/apache/logging/log4j/core/appender/AsyncAppenderEventDispatcher.java

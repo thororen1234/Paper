@@ -1,0 +1,117 @@
+import java.util.jar.JarFile
+
+val root = providers.gradleProperty("paperMixins").map { file(it) }.getOrElse(rootProject.file("paper-mixins"))
+apply(from = root.resolve("resources.gradle.kts"))
+val minecraft = providers.gradleProperty("mcVersion").get()
+val targets = root.resolve("targets.txt").readLines().filter(String::isNotBlank)
+val sources = extensions.getByType<SourceSetContainer>()
+val main = sources.getByName("main")
+val launcher = extensions.getByType<JavaToolchainService>().launcherFor {
+    languageVersion.set(JavaLanguageVersion.of(25))
+}
+
+val transforms = listOf("shared", minecraft).map { root.resolve("transforms/$it") }
+val structural = sources.create("structural") {
+    java.setSrcDirs(transforms + root.resolve("src/structural/java"))
+}
+val compiler = tasks.named<JavaCompile>(structural.compileJavaTaskName)
+tasks.named("setupMacheSources") {
+    (property("atFile") as RegularFileProperty).set(rootProject.file("build-data/paper.at"))
+}
+val vanilla = tasks.named("extractMacheSources")
+val generated = layout.buildDirectory.dir("generated/minecraft")
+val generate = tasks.register<JavaExec>("generateMinecraftSources") {
+    dependsOn(vanilla, compiler)
+    classpath = structural.runtimeClasspath
+    mainClass.set("io.papermc.paper.structural.Generate")
+    javaLauncher.set(launcher)
+    maxHeapSize = "1G"
+    val input = vanilla.get().outputs.files.singleFile
+    val recipes = compiler.get().destinationDirectory.get().dir("io/papermc/paper/transforms")
+    inputs.dir(input)
+    outputs.dir(generated)
+    args(minecraft, input, recipes.asFile, generated.get().asFile)
+}
+val server = project
+gradle.projectsEvaluated {
+    val base = vanilla.get().outputs.files.singleFile
+    val paths = transforms.flatMap { dir ->
+        server.fileTree(dir).matching { include("**/*.java") }.files.map { it.relativeTo(dir).invariantSeparatorsPath }
+    }.toSet()
+    main.java.setSrcDirs(main.java.srcDirs - server.file("src/minecraft/java"))
+    main.java.srcDir(vanilla)
+    main.java.srcDir(generate)
+    main.java.srcDir(root.resolve("server/shared"))
+    main.java.srcDir(root.resolve("server/$minecraft"))
+    val result = generated.get().asFile
+    main.java.exclude {
+        !it.isDirectory && ((it.file.startsWith(base) && it.path in paths) ||
+            (it.file.startsWith(result) && it.path !in paths))
+    }
+}
+
+val mixins = sources.create("paperMixins") {
+    java.setSrcDirs(listOf(root.resolve("src/main/java"), root.resolve("src/transformer/java")))
+    resources.setSrcDirs(listOf(root.resolve("src/main/resources"), root.resolve("src/transformer/resources")))
+    compileClasspath += main.output + main.compileClasspath
+    runtimeClasspath += main.runtimeClasspath
+}
+repositories.exclusiveContent {
+    forRepository { repositories.maven("https://maven.fabricmc.net/") }
+    filter { includeModule("net.fabricmc", "sponge-mixin") }
+}
+val library = configurations.create("mixinLibrary") {
+    isTransitive = false
+}
+dependencies.add(library.name, "net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7")
+configurations.getByName(mixins.implementationConfigurationName).extendsFrom(library)
+tasks.named<JavaCompile>(mixins.compileJavaTaskName) {
+    options.compilerArgs.add("-proc:none")
+}
+
+val classes = tasks.named<JavaCompile>("compileJava").flatMap { it.destinationDirectory }
+val output = layout.buildDirectory.dir("transformed")
+val transform = tasks.register<JavaExec>("applyMixins") {
+    classpath = mixins.runtimeClasspath
+    mainClass.set("io.papermc.paper.transformer.Transform")
+    javaLauncher.set(launcher)
+    args(classes.get().asFile, output.get().asFile)
+    args(targets)
+    outputs.dir(output)
+}
+tasks.named<Jar>("jar") {
+    dependsOn(transform)
+    val originalDir = classes.get().asFile
+    val transformedDir = output.get().asFile
+    val result = archiveFile
+    val paths = targets.map { it.replace('.', '/') + ".class" }.toSet()
+    eachFile {
+        if (path in paths && file.startsWith(originalDir)) exclude()
+    }
+    from(output) { include(paths) }
+    val callbacks = listOf("Cancellable", "CallbackInfo", "CancellationException").map {
+        "org/spongepowered/asm/mixin/injection/callback/$it.class"
+    }
+    from(provider { zipTree(library.singleFile) }) {
+        include(callbacks + "LICENSE.txt")
+        rename("LICENSE.txt", "LICENSE-mixin.txt")
+    }
+    doLast {
+        JarFile(result.get().asFile).use { jar ->
+            for (path in paths) {
+                val expected = transformedDir.resolve(path).readBytes()
+                val entry = checkNotNull(jar.getEntry(path)) { "Missing $path" }
+                check(jar.getInputStream(entry).use { it.readBytes() }.contentEquals(expected)) {
+                    "Server jar contains the wrong bytecode for $path"
+                }
+            }
+            for (path in callbacks) {
+                check(jar.getEntry(path) != null) { "Missing $path" }
+            }
+        }
+    }
+}
+
+tasks.named<Test>("test") {
+    classpath = files(sources.getByName("test").output, tasks.named("jar"), configurations.getByName("testRuntimeClasspath"))
+}

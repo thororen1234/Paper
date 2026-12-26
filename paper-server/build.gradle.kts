@@ -14,8 +14,6 @@ plugins {
     id("xyz.jpenilla.run-paper") version "3.2.0" apply false
 }
 
-apply(from = rootProject.file("paper-mixins/resources.gradle.kts"))
-
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
 
 dependencies {
@@ -25,11 +23,6 @@ dependencies {
 
 paperweight {
     minecraftVersion = providers.gradleProperty("mcVersion")
-    gitFilePatches = false
-
-    //updatingMinecraft {
-    //    oldPaperCommit = "26e0e6344fe7625e70cdf32b89e7aea11d6fb3b2"
-    //}
 }
 
 paperCheckstyle {
@@ -287,8 +280,9 @@ tasks.registerRunTask("runServer") {
 }
 
 tasks.registerRunTask("runDevServer") {
-    description = "Spin up a test server without assembling a jar"
-    runClasspath.from(sourceSets.main.map { it.runtimeClasspath })
+    description = "Spin up a test server with the development settings"
+    runClasspath.from(tasks.jar)
+    runClasspath.from(configurations.runtimeClasspath)
     systemProperty("paper.disableStartupVersionCheck", "")
 }
 
@@ -319,3 +313,5 @@ fill {
         }
     }
 }
+
+apply(from = rootProject.file("paper-mixins/server.gradle.kts"))

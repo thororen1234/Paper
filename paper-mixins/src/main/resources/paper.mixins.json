@@ -5,6 +5,7 @@
   "package": "io.papermc.paper.mixin",
   "mixins": [
     "BubbleColumnBlockMixin",
+    "CoralBlockMixin",
     "MobEffectMixin"
   ]
 }
