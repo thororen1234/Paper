@@ -7,12 +7,24 @@ public final class BlockDoor implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after use javax",
+            //?} else {
+            /*"after use java",
+            *///?}
+            """
 
         import org.bukkit.event.block.BlockRedstoneEvent; // CraftBukkit
         """);
+        //? if >= 1.9.4 {
         source.replace("BlockDoor/a(IBlockData, World, BlockPosition, Block)/flag1", "");
-        source.replace("BlockDoor/a(IBlockData, World, BlockPosition, Block)/call m", """
+        source.replace("BlockDoor/a(IBlockData, World, BlockPosition, Block)/call m",
+        //?} else {
+        /*source.replace("BlockDoor/doPhysics(World, BlockPosition, IBlockData, Block)/flag1", "");
+        source.replace("BlockDoor/doPhysics(World, BlockPosition, IBlockData, Block)/conditional_and",
+        *///?}
+            """
                         // CraftBukkit start
                         org.bukkit.World bworld = world.getWorld();
                         org.bukkit.block.Block bukkitBlock = bworld.getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());
@@ -29,7 +41,13 @@ public final class BlockDoor implements SourceMixin {
 
                             boolean flag1 = eventRedstone.getNewCurrent() > 0;
         """);
-        source.insert("after BlockDoor/a(IBlockData, World, BlockPosition, Block)/if [8/9]", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after BlockDoor/a(IBlockData, World, BlockPosition, Block)/if [8/9]",
+            //?} else {
+            /*"after BlockDoor/doPhysics(World, BlockPosition, IBlockData, Block)/if [8/9]",
+            *///?}
+            """
                         // CraftBukkit end
         """);
     }

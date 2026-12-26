@@ -13,8 +13,10 @@ import net.minecraft.server.Block;
 import net.minecraft.server.BlockPosition;
 import net.minecraft.server.BlockRedstoneWire;
 import net.minecraft.server.IBlockData;
+//? if >= 1.14.4 {
 import net.minecraft.server.Items;
 import net.minecraft.server.ItemStack;
+//?}
 import net.minecraft.server.World;
 
 /**
@@ -322,7 +324,11 @@ public class RedstoneWireTurbo {
         // be replicated here.
         if (!wire.canPlace(null, worldIn, pos)) {
             // Pop off the redstone dust
+            //? if >= 1.14.4 {
             Block.a(worldIn, pos, new ItemStack(Items.REDSTONE)); // TODO
+            //?} else {
+            /*oldState.dropNaturally(worldIn, pos, 0);
+            *///?}
             worldIn.setAir(pos);
 
             // Mark this position as not being redstone wire
@@ -845,7 +851,11 @@ public class RedstoneWireTurbo {
             // position directly above the node being calculated is always
             // at index 1.
             UpdateNode center_up = upd.neighbor_nodes[1];
+            //? if >= 1.14.4 {
             boolean center_up_is_cube = center_up.currentState.isOccluding(worldIn, center_up.self); // TODO
+            //?} else {
+            /*boolean center_up_is_cube = center_up.currentState.isOccluding();
+            *///?}
 
             for (int m = 0; m < 4; m++) {
                 // Get the neighbor array index of each of the four cardinal
@@ -859,7 +869,11 @@ public class RedstoneWireTurbo {
 
                 // Also check the positions above and below the cardinal
                 // neighbors
+                //? if >= 1.14.4 {
                 boolean neighbor_is_cube = neighbor.currentState.isOccluding(worldIn, neighbor.self); // TODO
+                //?} else {
+                /*boolean neighbor_is_cube = neighbor.currentState.isOccluding();
+                *///?}
                 if (!neighbor_is_cube) {
                     UpdateNode neighbor_down = upd.neighbor_nodes[rs_neighbors_dn[m]];
                     l = getMaxCurrentStrength(neighbor_down, l);

@@ -14,7 +14,13 @@ public final class CipherDecoder implements SourceMixin {
             public CipherDecoder(com.velocitypowered.natives.encryption.VelocityCipher cipher) {  // Paper
                 this.cipher = cipher;  // Paper
         """);
-        source.replace("head CipherDecoder/decode(ChannelHandlerContext, ByteBuf, List<Object>)", "tail CipherDecoder/decode(ChannelHandlerContext, ByteBuf, List<Object>)", """
+        source.replace(
+            //? if >= 1.18.2 {
+            "head CipherDecoder/decode(ChannelHandlerContext, ByteBuf, List<Object>)", "tail CipherDecoder/decode(ChannelHandlerContext, ByteBuf, List<Object>)",
+            //?} else {
+            /*"after CipherDecoder/decode(ChannelHandlerContext, ByteBuf, List<Object>)/list", "tail CipherDecoder/decode(ChannelHandlerContext, ByteBuf, List<Object>)",
+            *///?}
+            """
                 // Paper start
                 ByteBuf compatible = com.velocitypowered.natives.util.MoreByteBufUtils.ensureCompatible(channelHandlerContext.alloc(), cipher, byteBuf);
                 try {

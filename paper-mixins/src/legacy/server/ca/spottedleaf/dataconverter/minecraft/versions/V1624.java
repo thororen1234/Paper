@@ -6,15 +6,32 @@ import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
 import ca.spottedleaf.dataconverter.types.ListType;
 import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.ObjectType;
+//? if >= 1.18.2 {
 import com.mojang.logging.LogUtils;
+//?}
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+//? if >= 1.18.2 {
 import org.slf4j.Logger;
+//?} else {
+/*import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+*///?}
 
 public final class V1624 {
 
+    //? if >= 1.18.2 {
     private static final Logger LOGGER = LogUtils.getLogger();
+    //?} else {
+    /*private static final Logger LOGGER = LogManager.getLogger();
+    *///?}
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V18W32A + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V18W32A + 1;
+
+    private V1624() {}
+    *///?}
 
     public static void register() {
         MCTypeRegistry.CHUNK.addStructureConverter(new DataConverter<>(VERSION) {
@@ -78,8 +95,9 @@ public final class V1624 {
         });
     }
 
+    //? if >= 1.20.6 {
     private V1624() {}
-
+    //?}
     public static final class TrappedChestSection extends V1496.Section {
 
         private IntOpenHashSet chestIds;

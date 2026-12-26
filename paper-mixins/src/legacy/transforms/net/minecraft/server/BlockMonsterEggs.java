@@ -11,7 +11,13 @@ public final class BlockMonsterEggs implements SourceMixin {
 
         import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason; // CraftBukkit
         """);
-        source.replace("after BlockMonsterEggs/dropNaturally(World, BlockPosition, IBlockData, float, int)/plus", "after BlockMonsterEggs/dropNaturally(World, BlockPosition, IBlockData, float, int)/call addEntity", """
+        source.replace(
+            //? if >= 1.9.4 {
+            "after BlockMonsterEggs/dropNaturally(World, BlockPosition, IBlockData, float, int)/plus", "after BlockMonsterEggs/dropNaturally(World, BlockPosition, IBlockData, float, int)/call addEntity",
+            //?} else {
+            /*"after BlockMonsterEggs/dropNaturally(World, BlockPosition, IBlockData, float, int)/plus", "before BlockMonsterEggs/dropNaturally(World, BlockPosition, IBlockData, float, int)/call y",
+            *///?}
+            """
                     world.addEntity(entitysilverfish, SpawnReason.SILVERFISH_BLOCK); // CraftBukkit - add SpawnReason
         """);
     }

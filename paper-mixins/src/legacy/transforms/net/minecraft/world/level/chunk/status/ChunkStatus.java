@@ -65,7 +65,21 @@ public final class ChunkStatus implements SourceMixin {
             // Paper end - rewrite chunk system
 
         """);
-        source.insert("head ChunkStatus/<init>(ChunkStatus, EnumSet<Heightmap.Types>, ChunkType)/block", """
+        source.insert("head ChunkStatus/<init>(ChunkStatus, EnumSet<Heightmap.Types>, ChunkType)/block",
+        //? if >= 1.21.4 {
+            """
+                // Paper start - rewrite chunk system
+                this.isParallelCapable = false;
+                this.writeRadius = -1;
+                this.nextStatus = (ChunkStatus)(Object)this;
+                if (parent != null) {
+                    parent.nextStatus = (ChunkStatus)(Object)this;
+                }
+                this.warnedAboutNoImmediateComplete = new java.util.concurrent.atomic.AtomicBoolean();
+                // Paper end - rewrite chunk system
+        """);
+        //?} else {
+        /*    """
                 this.isParallelCapable = false;
                 this.writeRadius = -1;
                 this.nextStatus = (ChunkStatus)(Object)this;
@@ -74,5 +88,6 @@ public final class ChunkStatus implements SourceMixin {
                 }
                 this.warnedAboutNoImmediateComplete = new java.util.concurrent.atomic.AtomicBoolean();
         """);
+        *///?}
     }
 }

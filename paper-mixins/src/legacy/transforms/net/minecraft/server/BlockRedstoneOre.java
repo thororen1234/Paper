@@ -7,7 +7,13 @@ public final class BlockRedstoneOre implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use java", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "after use java",
+            //?} else {
+            /*"after use javax",
+            *///?}
+            """
 
         // CraftBukkit start
         import org.bukkit.craftbukkit.event.CraftEventFactory;
@@ -37,22 +43,45 @@ public final class BlockRedstoneOre implements SourceMixin {
                 }
                 // CraftBukkit end
         """);
-        source.insert("before BlockRedstoneOre/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, EnumDirection, float, float, float)", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "before BlockRedstoneOre/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, EnumDirection, float, float, float)",
+            //?} else {
+            /*"before BlockRedstoneOre/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, ItemStack, EnumDirection, float, float, float)",
+            *///?}
+            """
 
         """);
-        source.replace("head BlockRedstoneOre/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, EnumDirection, float, float, float)", "before BlockRedstoneOre/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, EnumDirection, float, float, float)/return", """
+        source.replace(
+            //? if >= 1.11.2 {
+            "head BlockRedstoneOre/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, EnumDirection, float, float, float)", "before BlockRedstoneOre/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, EnumDirection, float, float, float)/return",
+            //?} else {
+            /*"head BlockRedstoneOre/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, ItemStack, EnumDirection, float, float, float)", "before BlockRedstoneOre/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, ItemStack, EnumDirection, float, float, float)/return",
+            *///?}
+            """
                 this.interact(world, blockposition, entityhuman); // CraftBukkit - add entityhuman
         """);
         source.replace("before BlockRedstoneOre/interact(World, BlockPosition)", "head BlockRedstoneOre/interact(World, BlockPosition)", """
             private void interact(World world, BlockPosition blockposition, Entity entity) { // CraftBukkit - add Entity
         """);
-        source.insert("after BlockRedstoneOre/interact(World, BlockPosition)/equal_to", """
+        source.insert("after BlockRedstoneOre/interact(World, BlockPosition)/equal_to",
+        //? if >= 1.10.2 {
+            """
                     // CraftBukkit start
                     if (CraftEventFactory.callEntityChangeBlockEvent(entity, blockposition, Blocks.LIT_REDSTONE_ORE, 0).isCancelled()) {
                         return;
                     }
                     // CraftBukkit end
         """);
+        //?} else {
+        /*    """
+                    // CraftBukkit start
+                    if (CraftEventFactory.callEntityChangeBlockEvent(entity, blockposition.getX(), blockposition.getY(), blockposition.getZ(), Blocks.LIT_REDSTONE_ORE, 0).isCancelled()) {
+                        return;
+                    }
+                    // CraftBukkit end
+        """);
+        *///?}
         source.insert("after BlockRedstoneOre/b(World, BlockPosition, IBlockData, Random)/equal_to", """
                     // CraftBukkit start
                     if (CraftEventFactory.callBlockFadeEvent(world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ()), Blocks.REDSTONE_ORE).isCancelled()) {

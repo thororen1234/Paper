@@ -14,7 +14,13 @@ public final class EntityEnderCrystal implements SourceMixin {
         import org.bukkit.event.entity.ExplosionPrimeEvent;
         // CraftBukkit end
         """);
-        source.replace("after EntityEnderCrystal/m()/instance_of", "after EntityEnderCrystal/m()/call getBlockData", """
+        source.replace(
+            //? if >= 1.11.2 {
+            "after EntityEnderCrystal/A_()/instance_of", "after EntityEnderCrystal/A_()/call getBlockData",
+            //?} else {
+            /*"after EntityEnderCrystal/m()/instance_of", "after EntityEnderCrystal/m()/call getBlockData",
+            *///?}
+            """
                         // CraftBukkit start
                         if (!CraftEventFactory.callBlockIgniteEvent(this.world, blockposition.getX(), blockposition.getY(), blockposition.getZ(), this).isCancelled()) {
                             this.world.setTypeUpdate(blockposition, Blocks.FIRE.getBlockData());

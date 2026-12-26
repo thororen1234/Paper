@@ -7,13 +7,31 @@ public final class GateBehavior implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before GateBehavior/behaviors", "before GateBehavior/status", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "GateBehavior/behaviors",
+            //?} else {
+            /*"before GateBehavior/behaviors", "before GateBehavior/status",
+            *///?}
+            """
             private final ShufflingList<BehaviorControl<? super E>> behaviors = new ShufflingList<>(false); // Paper - Fix Concurrency issue in ShufflingList during worldgen
         """);
-        source.replace("GateBehavior/tryStart(ServerLevel, E, long)/call stream", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "GateBehavior/tryStart(ServerLevel, E, long)/use time",
+            //?} else {
+            /*"GateBehavior/tryStart(ServerLevel, E, long)/call stream",
+            *///?}
+            """
                     this.runningPolicy.apply(this.behaviors, world, entity, time); // Paper - Perf: Remove streams from hot code
         """);
-        source.replace("after GateBehavior/tickOrStop(ServerLevel, E, long)/time", "before GateBehavior/tickOrStop(ServerLevel, E, long)/if", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "GateBehavior/tickOrStop(ServerLevel, E, long)/call filter",
+            //?} else {
+            /*"after GateBehavior/tickOrStop(ServerLevel, E, long)/time", "before GateBehavior/tickOrStop(ServerLevel, E, long)/if",
+            *///?}
+            """
                 // Paper start - Perf: Remove streams from hot code
                 for (final BehaviorControl<? super E> task : this.behaviors) {
                     if (task.getStatus() == Behavior.Status.RUNNING) {

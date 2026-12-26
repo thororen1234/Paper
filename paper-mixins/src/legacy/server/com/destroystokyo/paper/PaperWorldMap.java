@@ -35,7 +35,11 @@ public class PaperWorldMap extends HashMap<DimensionManager, WorldServer> {
 
                 @Override
                 public void remove() {
+                    //? if >= 1.14.4 {
                     worlds.set(last.worldProvider.getDimensionManager().getDimensionID() + 1, null);
+                    //?} else {
+                    /*worlds.set(last.dimension.getDimensionID()+1, null);
+                    *///?}
                 }
             };
         }
@@ -115,7 +119,11 @@ public class PaperWorldMap extends HashMap<DimensionManager, WorldServer> {
 
     @Override
     public boolean containsValue(Object value) {
+        //? if >= 1.14.4 {
         return value instanceof WorldServer && get(((WorldServer) value).worldProvider.getDimensionManager()) != null;
+        //?} else {
+        /*return value instanceof WorldServer && get(((WorldServer) value).dimension) != null;
+        *///?}
     }
 
     @Nonnull
@@ -134,7 +142,11 @@ public class PaperWorldMap extends HashMap<DimensionManager, WorldServer> {
 
                     @Override
                     public DimensionManager next() {
+                        //? if >= 1.14.4 {
                         return iterator.next().worldProvider.getDimensionManager();
+                        //?} else {
+                        /*return iterator.next().dimension;
+                        *///?}
                     }
 
                     @Override
@@ -172,7 +184,11 @@ public class PaperWorldMap extends HashMap<DimensionManager, WorldServer> {
                     @Override
                     public Entry<DimensionManager, WorldServer> next() {
                         WorldServer entry = iterator.next();
+                        //? if >= 1.14.4 {
                         return new SimpleEntry<>(entry.worldProvider.getDimensionManager(), entry);
+                        //?} else {
+                        /*return new SimpleEntry<>(entry.dimension, entry);
+                        *///?}
                     }
 
                     @Override

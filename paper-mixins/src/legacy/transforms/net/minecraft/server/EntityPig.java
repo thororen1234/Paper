@@ -11,12 +11,14 @@ public final class EntityPig implements SourceMixin {
 
         import org.bukkit.craftbukkit.event.CraftEventFactory; // CraftBukkit
         """);
+        //? if >= 1.11.2 {
         source.replace("head EntityPig/die(DamageSource)", "after EntityPig/die(DamageSource)/call die", """
                 // super.die(damagesource); // CraftBukkit - Moved to end
         """);
         source.insert("tail EntityPig/die(DamageSource)", """
                 super.die(damagesource); // CraftBukkit - Moved from above
         """);
+        //?}
         source.insert("before EntityPig/onLightningStrike(EntityLightning)/call setSlot", """
                     // Paper start
                     if (CraftEventFactory.callEntityZapEvent(this, entitylightning, entitypigzombie).isCancelled()) {

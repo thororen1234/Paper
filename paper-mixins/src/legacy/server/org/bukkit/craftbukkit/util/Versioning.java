@@ -11,7 +11,11 @@ public final class Versioning {
     public static String getBukkitVersion() {
         String result = "Unknown-Version";
 
+        //? if >= 1.9.4 {
         InputStream stream = Bukkit.class.getClassLoader().getResourceAsStream("META-INF/maven/com.destroystokyo.paper/paper-api/pom.properties");
+        //?} else {
+        /*InputStream stream = Bukkit.class.getClassLoader().getResourceAsStream("META-INF/maven/org.github.paperspigot/paperspigot-api/pom.properties");
+        *///?}
         Properties properties = new Properties();
 
         if (stream != null) {

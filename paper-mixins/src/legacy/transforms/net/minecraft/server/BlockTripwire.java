@@ -7,11 +7,23 @@ public final class BlockTripwire implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        source.insert(
+            //? if >= 1.13.2 {
+            "after access Random",
+            //?} else {
+            /*"after use javax",
+            *///?}
+            """
 
         import org.bukkit.event.entity.EntityInteractEvent; // CraftBukkit
         """);
-        source.insert("before BlockTripwire/b(World, BlockPosition)/not_equal_to", """
+        source.insert(
+            //? if >= 1.13.2 {
+            "before BlockTripwire/a(World, BlockPosition)/not_equal_to",
+            //?} else {
+            /*"before BlockTripwire/b(World, BlockPosition)/not_equal_to",
+            *///?}
+            """
                 // CraftBukkit start - Call interact even when triggering connected tripwire
                 if (flag != flag1 && flag1 && (Boolean)iblockdata.get(ATTACHED)) {
                     org.bukkit.World bworld = world.getWorld();

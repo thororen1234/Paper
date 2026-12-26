@@ -7,7 +7,13 @@ public final class ImposterProtoChunk implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("before ImposterProtoChunk/<init>(LevelChunk, boolean)", """
+        source.insert(
+            //? if >= 1.20.4 {
+            "before ImposterProtoChunk/getBlockEntity(BlockPos)",
+            //?} else {
+            /*"before ImposterProtoChunk/<init>(LevelChunk, boolean)",
+            *///?}
+            """
             // Paper start - rewrite light engine
             @Override
             public ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] getBlockNibbles() {

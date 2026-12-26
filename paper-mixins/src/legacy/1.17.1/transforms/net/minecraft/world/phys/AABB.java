@@ -20,5 +20,10 @@ public final class AABB implements SourceMixin {
             }
             // Paper end
         """);
+        //? if >= 1.20.4 {
+        source.replace("head AABB/getDirection(AABB, Vec3, double[], Direction, double, double, double)", "before AABB/getDirection(AABB, Vec3, double[], Direction, double, double, double)/box", """
+            public static Direction getDirection( // Paper - optimise collisions - public
+        """);
+        //?}
     }
 }

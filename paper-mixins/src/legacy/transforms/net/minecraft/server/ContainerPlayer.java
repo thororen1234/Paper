@@ -7,12 +7,22 @@ public final class ContainerPlayer implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        //? if >= 1.11.2 {
+        source.insert("after package", """
+
         // CraftBukkit start
         import org.bukkit.craftbukkit.inventory.CraftInventoryCrafting;
         import org.bukkit.craftbukkit.inventory.CraftInventoryView;
         // CraftBukkit end
         """);
+        //?} else {
+        /*source.insert("after use javax", """
+        // CraftBukkit start
+        import org.bukkit.craftbukkit.inventory.CraftInventoryCrafting;
+        import org.bukkit.craftbukkit.inventory.CraftInventoryView;
+        // CraftBukkit end
+        """);
+        *///?}
         source.insert("after ContainerPlayer/owner", """
             // CraftBukkit start
             private CraftInventoryView bukkitEntity = null;
@@ -30,6 +40,11 @@ public final class ContainerPlayer implements SourceMixin {
         source.replace("ContainerPlayer/<init>(PlayerInventory, boolean, EntityHuman)/enumitemslot", """
                     final EnumItemSlot enumitemslot1 = ContainerPlayer.h[i];
         """);
+        //? if >= 1.11.2 {
+        source.replace("head ContainerPlayer/<init>(PlayerInventory, boolean, EntityHuman)/anonymous/isAllowed(ItemStack)", "tail ContainerPlayer/<init>(PlayerInventory, boolean, EntityHuman)/anonymous/isAllowed(ItemStack)", """
+                            return enumitemslot1 == EntityInsentient.d(itemstack); // CraftBukkit - decompile error
+        """);
+        //?}
         source.replace("before ContainerPlayer/<init>(PlayerInventory, boolean, EntityHuman)/use IInventory", "tail ContainerPlayer/<init>(PlayerInventory, boolean, EntityHuman)", """
                 // this.a((IInventory) this.craftInventory); // CraftBukkit - unneeded since it just sets result slot to empty
         """);

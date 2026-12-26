@@ -1,6 +1,10 @@
 package com.destroystokyo.paper.entity;
 
-import net.minecraft.server.IRangedEntity;
+//? if >= 1.16.5 {
+import net.minecraft.world.entity.monster.IRangedEntity;
+//?} else {
+/*import net.minecraft.server.IRangedEntity;
+*///?}
 import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 import org.bukkit.entity.LivingEntity;
 

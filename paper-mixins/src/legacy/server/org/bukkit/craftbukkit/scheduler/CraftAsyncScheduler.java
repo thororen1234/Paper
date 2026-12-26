@@ -111,6 +111,12 @@ public class CraftAsyncScheduler extends CraftScheduler {
         }
     }
 
+    //? if < 1.13.2 {
+    /*@Override
+    public synchronized void cancelAllTasks() {
+        cancelTasks(null);
+    }
+    *///?}
     /**
      * Task is not cancelled
      * @param runningTask

@@ -7,7 +7,13 @@ public final class BaseCommandBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after BaseCommandBlock/sendSystemMessage(Component)/parenthesized", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before BaseCommandBlock/sendSystemMessage(Component)/simpledateformat",
+            //?} else {
+            /*"after BaseCommandBlock/sendSystemMessage(Component)/parenthesized",
+            *///?}
+            """
                     org.spigotmc.AsyncCatcher.catchOp("sendSystemMessage to a command block"); // Paper - Don't broadcast messages to command blocks
         """);
         source.replace("head BaseCommandBlock/usedBy(Player)", "after BaseCommandBlock/usedBy(Player)/logical_complement", """

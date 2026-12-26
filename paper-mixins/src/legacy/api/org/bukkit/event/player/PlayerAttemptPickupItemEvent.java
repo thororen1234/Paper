@@ -74,6 +74,9 @@ public class PlayerAttemptPickupItemEvent extends PlayerEvent implements Cancell
     @Override
     public void setCancelled(boolean cancel) {
         this.isCancelled = cancel;
+        //? if >= 1.16.5 {
+        this.flyAtPlayer = !cancel;
+        //?}
     }
 
     @NotNull

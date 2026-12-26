@@ -19,7 +19,13 @@ public final class BlockDispenser implements SourceMixin {
             */
             // Paper end
         """);
-        source.insert("after BlockDispenser/dispense(World, BlockPosition)/itemstack1", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "before BlockDispenser/dispense(World, BlockPosition)/call setItem",
+            //?} else {
+            /*"after BlockDispenser/dispense(World, BlockPosition)/itemstack1",
+            *///?}
+            """
                             eventFired = false; // CraftBukkit - reset event status
         """);
     }

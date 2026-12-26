@@ -45,7 +45,13 @@ public final class PlayerChatMessage implements SourceMixin {
             }
             // Paper end - adventure; support signed messages
         """);
-        source.replace("head PlayerChatMessage/withUnsignedContent(Component)", "before PlayerChatMessage/withUnsignedContent(Component)/return", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "head PlayerChatMessage/withUnsignedContent(Component)", "after PlayerChatMessage/withUnsignedContent(Component)/component",
+            //?} else {
+            /*"head PlayerChatMessage/withUnsignedContent(Component)", "before PlayerChatMessage/withUnsignedContent(Component)/return",
+            *///?}
+            """
                 // Paper start - adventure
                 final Component component;
                 if (unsignedContent instanceof io.papermc.paper.adventure.AdventureComponent advComponent) {

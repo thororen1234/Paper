@@ -89,9 +89,10 @@ public class TimingsCommand extends BukkitCommand {
                 lastResetAttempt = now;
                 sender.sendMessage(ChatColor.RED + "WARNING: Timings v2 should not be reset. If you are encountering lag, please wait 3 minutes and then issue a report. The best timings will include 10+ minutes, with data before and after your lag period. If you really want to reset, run this command again within 30 seconds.");
             }
-
-        } else if ("cost".equals(arg)) {
+        //? if < 1.15.2 {
+        /*} else if ("cost".equals(arg)) {
             sender.sendMessage("Timings cost: " + TimingsExport.getCost());
+        *///?}
         } else  if (
             "paste".equalsIgnoreCase(arg) ||
                 "report".equalsIgnoreCase(arg) ||

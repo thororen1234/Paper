@@ -7,9 +7,11 @@ public final class GameProfileBanEntry implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("head GameProfileBanEntry/<init>(GameProfile, Date, String, Date, String)", "tail GameProfileBanEntry/<init>(GameProfile, Date, String, Date, String)", """
+        //? if < 1.14.4 {
+        /*source.replace("head GameProfileBanEntry/<init>(GameProfile, Date, String, Date, String)", "tail GameProfileBanEntry/<init>(GameProfile, Date, String, Date, String)", """
                 super(gameprofile, date, s, date1, s1); // Spigot
         """);
+        *///?}
         source.replace("head GameProfileBanEntry/b(JsonObject)", "before GameProfileBanEntry/b(JsonObject)/s", """
                 // Spigot start
                 // this whole method has to be reworked to account for the fact Bukkit only accepts UUID bans and gives no way for usernames to be stored!

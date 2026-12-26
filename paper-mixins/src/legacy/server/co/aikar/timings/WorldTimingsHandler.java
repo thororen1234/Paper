@@ -47,7 +47,9 @@ public class WorldTimingsHandler {
     public final Timing worldSave;
     public final Timing worldSaveChunks;
     public final Timing worldSaveLevel;
-    public final Timing chunkSaveNop;
+    //? if < 1.12.2 {
+    /*public final Timing chunkSaveNop;
+    *///?}
     public final Timing chunkSaveData;
 
     public final Timing lightingQueueTimer;
@@ -92,7 +94,9 @@ public class WorldTimingsHandler {
         worldSave = Timings.ofSafe(name + "World Save");
         worldSaveLevel = Timings.ofSafe(name + "World Save - Level");
         worldSaveChunks = Timings.ofSafe(name + "World Save - Chunks");
-        chunkSaveNop = Timings.ofSafe(name + "Chunk Save - NOP");
+        //? if < 1.12.2 {
+        /*chunkSaveNop = Timings.ofSafe(name + "Chunk Save - NOP");
+        *///?}
         chunkSaveData = Timings.ofSafe(name + "Chunk Save - Data");
 
         tracker1 = Timings.ofSafe(name + "tracker stage 1");

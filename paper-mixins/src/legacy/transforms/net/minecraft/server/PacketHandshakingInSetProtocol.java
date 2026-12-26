@@ -10,5 +10,10 @@ public final class PacketHandshakingInSetProtocol implements SourceMixin {
         source.replace("PacketHandshakingInSetProtocol/a(PacketDataSerializer)/call e", """
                 this.hostname = packetdataserializer.e(Short.MAX_VALUE); // Spigot
         """);
+        //? if >= 1.12.2 {
+        source.insert("before PacketHandshakingInSetProtocol/b()", """
+            public int getProtocolVersion() { return b(); } // Paper - OBFHELPER
+        """);
+        //?}
     }
 }

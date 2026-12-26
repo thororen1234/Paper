@@ -9,19 +9,29 @@ import ca.spottedleaf.dataconverter.types.ListType;
 import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.ObjectType;
 import ca.spottedleaf.dataconverter.types.Types;
+//? if >= 1.20.6 {
 import java.util.HashMap;
+//?}
 import java.util.Map;
 
 public final class V2843 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V21W42A + 3;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V21W42A + 3;
+    *///?}
 
     public static void register() {
+        //? if >= 1.20.6 {
         ConverterAbstractStringValueTypeRename.register(VERSION, MCTypeRegistry.BIOME,
                 new HashMap<>(
                         Map.of("minecraft:deep_warm_ocean", "minecraft:warm_ocean")
                 )::get
         );
+        //?} else {
+        /*ConverterAbstractStringValueTypeRename.register(VERSION, MCTypeRegistry.BIOME, Map.of("minecraft:deep_warm_ocean", "minecraft:warm_ocean")::get);
+        *///?}
 
         MCTypeRegistry.CHUNK.addStructureConverter(new DataConverter<>(VERSION) {
             private static void moveOutOfBoundTicks(final ListType ticks, final MapType<String> chunkRoot, final int chunkX, final int chunkZ, final String intoKey) {
@@ -40,7 +50,11 @@ public final class V2843 {
                         if (outOfBounds == null) {
                             outOfBounds = Types.NBT.createEmptyList();
                         }
+                        //? if >= 1.20.4 {
                         outOfBounds.addMap(tick.copy());
+                        //?} else {
+                        /*outOfBounds.addMap(tick);
+                        *///?}
                     }
                 }
 
@@ -106,6 +120,7 @@ public final class V2843 {
             return null;
         });
     }
-
+    //? if >= 1.20.6 {
     private V2843() {}
+    //?}
 }

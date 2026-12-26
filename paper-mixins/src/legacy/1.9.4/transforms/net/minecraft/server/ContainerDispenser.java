@@ -7,12 +7,22 @@ public final class ContainerDispenser implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        //? if >= 1.12.2 {
+        source.insert("after package", """
+
         // CraftBukkit start
         import org.bukkit.craftbukkit.inventory.CraftInventory;
         import org.bukkit.craftbukkit.inventory.CraftInventoryView;
         // CraftBukkit end
         """);
+        //?} else {
+        /*source.insert("after use javax", """
+        // CraftBukkit start
+        import org.bukkit.craftbukkit.inventory.CraftInventory;
+        import org.bukkit.craftbukkit.inventory.CraftInventoryView;
+        // CraftBukkit end
+        """);
+        *///?}
         source.insert("after ContainerDispenser/items", """
             // CraftBukkit start
             private CraftInventoryView bukkitEntity = null;
@@ -25,7 +35,13 @@ public final class ContainerDispenser implements SourceMixin {
                 this.player = (PlayerInventory)iinventory;
                 // CraftBukkit end
         """);
-        source.insert("head ContainerDispenser/a(EntityHuman)", """
+        source.insert(
+            //? if >= 1.12.2 {
+            "head ContainerDispenser/canUse(EntityHuman)",
+            //?} else {
+            /*"head ContainerDispenser/a(EntityHuman)",
+            *///?}
+            """
                 if (!this.checkReachable) return true; // CraftBukkit
         """);
         source.insert("tail ContainerDispenser", """

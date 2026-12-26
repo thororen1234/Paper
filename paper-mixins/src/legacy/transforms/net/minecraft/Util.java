@@ -28,9 +28,16 @@ public final class Util implements SourceMixin {
             });
             // Paper end - don't submit BLOCKING PROFILE LOOKUPS to the world gen thread
         """);
-        source.insert("before Util/block", """
+        source.insert("before Util/block",
+        //? if >= 1.21.1 {
+            """
+            public static final double COLLISION_EPSILON = 1.0E-7; // Paper - Check distance in entity interactions
+        """);
+        //?} else {
+        /*    """
             public static final double COLLISION_EPSILON = 1.0E-7; // Paper - Improve boat collision performance
         """);
+        *///?}
         source.replace("head Util/getNanos()", "tail Util/getNanos()", """
                 return System.nanoTime(); // Paper
         """);
@@ -58,7 +65,13 @@ public final class Util implements SourceMixin {
         source.insert("after Util/makeExecutor(String)/if", """
                 }*/ // Paper end - Perf: use simpler thread pool
         """);
-        source.replace("head Util/OS/openUrl(URL)", "tail Util/OS/openUrl(URL)", """
+        source.replace(
+            //? if >= 1.21.1 {
+            "head Util/OS/openUri(URI)", "tail Util/OS/openUri(URI)",
+            //?} else {
+            /*"head Util/OS/openUrl(URL)", "tail Util/OS/openUrl(URL)",
+            *///?}
+            """
                     throw new IllegalStateException("This method is not useful on dedicated servers."); // Paper - Fix warnings on build by removing client-only code
         """);
     }

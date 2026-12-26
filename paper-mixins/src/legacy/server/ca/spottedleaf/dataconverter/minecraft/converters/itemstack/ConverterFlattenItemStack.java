@@ -4,8 +4,13 @@ import ca.spottedleaf.dataconverter.converters.DataConverter;
 import ca.spottedleaf.dataconverter.minecraft.MCVersions;
 import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.Types;
+//? if >= 1.18.2 {
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
+//?} else {
+/*import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+*///?}
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,7 +19,11 @@ import java.util.Set;
 
 public final class ConverterFlattenItemStack extends DataConverter<MapType<String>, MapType<String>> {
 
+    //? if >= 1.18.2 {
     private static final Logger LOGGER = LogUtils.getLogger();
+    //?} else {
+    /*private static final Logger LOGGER = LogManager.getLogger();
+    *///?}
 
     // Map of "id.damage" -> "flattened id"
     private static final Map<String, String> FLATTEN_MAP = new HashMap<>();

@@ -7,7 +7,13 @@ public final class ItemWaterLily implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after ItemWaterLily/a(World, EntityHuman, EnumHand)/call isEmpty", """
+        source.insert(
+            //? if >= 1.14.4 {
+            "after ItemWaterLily/a(World, EntityHuman, EnumHand)/call isEmpty",
+            //?} else {
+            /*"after ItemWaterLily/a(World, EntityHuman, EnumHand)/call c",
+            *///?}
+            """
                             // CraftBukkit start - special case for handling block placement with water lilies
                             org.bukkit.block.BlockState blockstate = org.bukkit.craftbukkit.block.CraftBlockState.getBlockState(world, blockposition1);
         """);

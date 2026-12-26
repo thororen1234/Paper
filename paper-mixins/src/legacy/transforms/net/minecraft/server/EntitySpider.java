@@ -7,7 +7,13 @@ public final class EntitySpider implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("EntitySpider/prepare(DifficultyDamageScaler, GroupDataEntity)/call addEntity", """
+        source.replace(
+            //? if >= 1.9.4 {
+            "EntitySpider/prepare(DifficultyDamageScaler, GroupDataEntity)/call addEntity",
+            //?} else {
+            /*"before EntitySpider/prepare(DifficultyDamageScaler, GroupDataEntity)/call addEntity", "before EntitySpider/prepare(DifficultyDamageScaler, GroupDataEntity)/call mount",
+            *///?}
+            """
                     this.world.addEntity(entityskeleton, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.JOCKEY); // CraftBukkit - add SpawnReason
         """);
     }

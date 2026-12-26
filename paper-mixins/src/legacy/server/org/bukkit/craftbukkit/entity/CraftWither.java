@@ -30,7 +30,9 @@ public class CraftWither extends CraftMonster implements Wither, CraftRangedEnti
         return "CraftWither";
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public EntityType getType() {
         return EntityType.WITHER;
     }

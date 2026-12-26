@@ -2,7 +2,9 @@ package org.bukkit.entity;
 
 import com.destroystokyo.paper.entity.RangedEntity;
 import org.bukkit.inventory.LlamaInventory;
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
+//?}
 
 /**
  * Represents a Llama.
@@ -37,7 +39,9 @@ public interface Llama extends ChestedHorse, RangedEntity { // Paper
      *
      * @return a {@link Color} representing the llama's color
      */
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     Color getColor();
 
     /**
@@ -45,7 +49,11 @@ public interface Llama extends ChestedHorse, RangedEntity { // Paper
      *
      * @param color a {@link Color} for this llama
      */
+    //? if >= 1.13.2 {
     void setColor(@NotNull Color color);
+    //?} else {
+    /*void setColor(Color color);
+    *///?}
 
     /**
      * Gets the llama's strength. A higher strength llama will have more
@@ -64,7 +72,9 @@ public interface Llama extends ChestedHorse, RangedEntity { // Paper
      */
     void setStrength(int strength);
 
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     @Override
     LlamaInventory getInventory();
 }

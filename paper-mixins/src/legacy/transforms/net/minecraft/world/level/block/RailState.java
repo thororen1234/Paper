@@ -7,7 +7,17 @@ public final class RailState implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after RailState/connections", """
+        //? if >= 1.21.3 {
+        source.insert("before RailState/<init>(Level, BlockPos, BlockState)", """
+            // Paper start - Fix some rails connecting improperly
+            public boolean isValid() {
+                return this.level.getBlockState(this.pos).getBlock() == this.state.getBlock();
+            }
+            // Paper end - Fix some rails connecting improperly
+
+        """);
+        //?} else {
+        /*source.insert("after RailState/connections", """
 
             // Paper start - Fix some rails connecting improperly
             public boolean isValid() {
@@ -15,6 +25,7 @@ public final class RailState implements SourceMixin {
             }
             // Paper end - Fix some rails connecting improperly
         """);
+        *///?}
         source.insert("head RailState/connectTo(RailState)", """
                 // Paper start - Fix some rails connecting improperly
                 if (!this.isValid() || !placementHelper.isValid()) {

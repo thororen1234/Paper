@@ -4,7 +4,9 @@ import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.bukkit.plugin.EventExecutor;
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
+//?}
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.commons.GeneratorAdapter;
@@ -12,8 +14,12 @@ import org.objectweb.asm.commons.GeneratorAdapter;
 import static org.objectweb.asm.Opcodes.*;
 
 public class ASMEventExecutorGenerator {
+    //? if >= 1.13.2 {
     @NotNull
     public static byte[] generateEventExecutor(@NotNull Method m, @NotNull String name) {
+    //?} else {
+    /*public static byte[] generateEventExecutor(Method m, String name) {
+    *///?}
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
         writer.visit(V1_8, ACC_PUBLIC, name.replace('.', '/'), null, Type.getInternalName(Object.class), new String[] {Type.getInternalName(EventExecutor.class)});
         // Generate constructor
@@ -28,7 +34,11 @@ public class ASMEventExecutorGenerator {
         methodGenerator.checkCast(Type.getType(m.getDeclaringClass()));
         methodGenerator.loadArg(1);
         methodGenerator.checkCast(Type.getType(m.getParameterTypes()[0]));
+        //? if >= 1.11.2 {
         methodGenerator.visitMethodInsn(m.getDeclaringClass().isInterface() ? INVOKEINTERFACE : INVOKEVIRTUAL, Type.getInternalName(m.getDeclaringClass()), m.getName(), Type.getMethodDescriptor(m), m.getDeclaringClass().isInterface());
+        //?} else {
+        /*methodGenerator.visitMethodInsn(INVOKEVIRTUAL, Type.getInternalName(m.getDeclaringClass()), m.getName(), Type.getMethodDescriptor(m), m.getDeclaringClass().isInterface());
+        *///?}
         if (m.getReturnType() != void.class) {
             methodGenerator.pop();
         }
@@ -39,7 +49,9 @@ public class ASMEventExecutorGenerator {
     }
 
     public static AtomicInteger NEXT_ID = new AtomicInteger(1);
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     public static String generateName() {
         int id = NEXT_ID.getAndIncrement();
         return "com.destroystokyo.paper.event.executor.asm.generated.GeneratedEventExecutor" + id;

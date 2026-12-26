@@ -22,7 +22,13 @@ public final class Pufferfish implements SourceMixin {
         source.insert("tail Pufferfish/tick()/block [5/8]", """
                             } else { increase = false; } // Paper - Add PufferFishStateChangeEvent
         """);
-        source.insert("before Pufferfish/tick()/prefix_increment [1/2]", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before Pufferfish/tick()/use this [9/17]",
+            //?} else {
+            /*"before Pufferfish/tick()/prefix_increment [1/2]",
+            *///?}
+            """
                         if (increase) { // Paper - Add PufferFishStateChangeEvent
         """);
         source.insert("before Pufferfish/tick()/not_equal_to", """
@@ -43,7 +49,13 @@ public final class Pufferfish implements SourceMixin {
         source.insert("tail Pufferfish/tick()/block [8/8]", """
                             } else { increase = false; } // Paper - Add PufferFishStateChangeEvent
         """);
-        source.insert("before Pufferfish/tick()/prefix_increment [2/2]", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before Pufferfish/tick()/use this [17/17]",
+            //?} else {
+            /*"before Pufferfish/tick()/prefix_increment [2/2]",
+            *///?}
+            """
                         if (increase) { // Paper - Add PufferFishStateChangeEvent
         """);
         source.insert("tail Pufferfish/tick()/block [6/8]", """

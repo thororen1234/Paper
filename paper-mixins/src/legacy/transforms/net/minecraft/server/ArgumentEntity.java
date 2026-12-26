@@ -15,8 +15,14 @@ public final class ArgumentEntity implements SourceMixin {
             public EntitySelector parse(StringReader stringreader, boolean overridePermissions) throws CommandSyntaxException {
                 // CraftBukkit end
         """);
+        //? if >= 1.14.4 {
         source.replace("ArgumentEntity/parse(StringReader)/call parse", """
                 EntitySelector entityselector = argumentparserselector.parse(overridePermissions); // CraftBukkit
         """);
+        //?} else {
+        /*source.replace("ArgumentEntity/parse(StringReader)/call s", """
+                EntitySelector entityselector = argumentparserselector.s(overridePermissions); // CraftBukkit
+        """);
+        *///?}
     }
 }

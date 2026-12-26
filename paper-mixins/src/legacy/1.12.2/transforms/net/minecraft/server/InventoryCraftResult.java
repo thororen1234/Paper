@@ -7,14 +7,26 @@ public final class InventoryCraftResult implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        source.insert(
+            //? if >= 1.12.2 {
+            "after use javax",
+            //?} else {
+            /*"after use java",
+            *///?}
+            """
         // CraftBukkit start
         import org.bukkit.Location;
         import org.bukkit.craftbukkit.entity.CraftHumanEntity;
         import org.bukkit.entity.HumanEntity;
         // CraftBukkit end
         """);
-        source.insert("after InventoryCraftResult/b", """
+        source.insert(
+            //? if >= 1.12.2 {
+            "after InventoryCraftResult/b",
+            //?} else {
+            /*"after InventoryCraftResult/items",
+            *///?}
+            """
 
             // CraftBukkit start
             private int maxStack = MAX_STACK;

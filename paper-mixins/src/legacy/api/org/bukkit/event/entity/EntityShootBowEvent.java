@@ -2,7 +2,11 @@ package org.bukkit.event.entity;
 
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+//? if >= 1.14.4 {
 import org.bukkit.entity.Projectile; // Paper
+//?} else {
+/*import org.bukkit.entity.Projectile;
+*///?}
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.ItemStack;
@@ -34,11 +38,19 @@ public class EntityShootBowEvent extends EntityEvent implements Cancellable {
     }
 
     @Deprecated
+    //? if >= 1.14.4 {
     public EntityShootBowEvent(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @NotNull final Entity projectile, final float force) {
+    //?} else {
+    /*public EntityShootBowEvent(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @NotNull final Projectile projectile, final float force) {
+    *///?}
         this(shooter, bow, new ItemStack(org.bukkit.Material.AIR), projectile, force);
     }
 
+    //? if >= 1.14.4 {
     public EntityShootBowEvent(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @NotNull ItemStack arrowItem, @NotNull final Entity projectile, final float force) {
+    //?} else {
+    /*public EntityShootBowEvent(@NotNull final LivingEntity shooter, @Nullable final ItemStack bow, @NotNull ItemStack arrowItem, @NotNull final Projectile projectile, final float force) {
+    *///?}
         super(shooter);
         this.arrowItem = arrowItem;
         // Paper end
@@ -91,12 +103,16 @@ public class EntityShootBowEvent extends EntityEvent implements Cancellable {
         return force;
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public boolean isCancelled() {
         return cancelled;
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public void setCancelled(boolean cancel) {
         cancelled = cancel;
     }

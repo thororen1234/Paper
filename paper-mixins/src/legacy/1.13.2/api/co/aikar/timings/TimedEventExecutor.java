@@ -31,8 +31,10 @@ import org.bukkit.plugin.EventExecutor;
 import org.bukkit.plugin.Plugin;
 
 import java.lang.reflect.Method;
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+//?}
 
 public class TimedEventExecutor implements EventExecutor {
 
@@ -47,7 +49,11 @@ public class TimedEventExecutor implements EventExecutor {
      * @param method EventHandler method
      * @param eventClass Owning class
      */
+    //? if >= 1.13.2 {
     public TimedEventExecutor(@NotNull EventExecutor executor, @NotNull Plugin plugin, @Nullable Method method, @NotNull Class<? extends Event> eventClass) {
+    //?} else {
+    /*public TimedEventExecutor(EventExecutor executor, Plugin plugin, Method method, Class<? extends Event> eventClass) {
+    *///?}
         this.executor = executor;
         String id;
 
@@ -66,17 +72,30 @@ public class TimedEventExecutor implements EventExecutor {
 
         final String eventName = eventClass.getSimpleName();
         boolean verbose = "BlockPhysicsEvent".equals(eventName);
-        this.timings = Timings.ofSafe(plugin.getName(), (verbose ? "## " : "") +
+        //? if >= 1.15.2 {
+        this.timings = Timings.ofSafe(plugin, (verbose ? "## " : "") +
+            "Event: " + id + " (" + eventName + ")");
+        //?} else {
+        /*this.timings = Timings.ofSafe(plugin.getName(), (verbose ? "## " : "") +
             "Event: " + id + " (" + eventName + ")", null);
+        *///?}
     }
 
     @Override
+    //? if >= 1.13.2 {
     public void execute(@NotNull Listener listener, @NotNull Event event) throws EventException {
+    //?} else {
+    /*public void execute(Listener listener, Event event) throws EventException {
+    *///?}
         if (event.isAsynchronous() || !Timings.timingsEnabled || !Bukkit.isPrimaryThread()) {
             executor.execute(listener, event);
             return;
         }
+        //? if >= 1.13.2 {
         try (Timing ignored = timings.startTiming()){
+        //?} else {
+        /*try (Timing ignored = timings.startTiming()) {
+        *///?}
             executor.execute(listener, event);
         }
     }

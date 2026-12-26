@@ -16,9 +16,15 @@ public final class Shapes implements SourceMixin {
         source.replace("head Shapes/block()", "tail Shapes/block()", """
                 return BLOCK_OPTIMISED; // Paper
         """);
+        //? if >= 1.18.2 {
         source.replace("before Shapes/create(double, double, double, double, double, double)/i", "after Shapes/create(double, double, double, double, double, double)/if [2/3]", """
                     return new io.papermc.paper.voxel.AABBVoxelShape(new AABB(minX, minY, minZ, maxX, maxY, maxZ)); // Paper
         """);
+        //?} else {
+        /*source.replace("head Shapes/create(double, double, double, double, double, double)", "tail Shapes/create(double, double, double, double, double, double)", """
+                return new io.papermc.paper.voxel.AABBVoxelShape(new AABB(minX, minY, minZ, maxX, maxY, maxZ)); // Paper
+        """);
+        *///?}
         source.replace("head Shapes/create(AABB)", "tail Shapes/create(AABB)", """
                 return new io.papermc.paper.voxel.AABBVoxelShape(box); // Paper
         """);
@@ -38,6 +44,13 @@ public final class Shapes implements SourceMixin {
             public static boolean joinIsNotEmptyVanilla(VoxelShape shape1, VoxelShape shape2, BooleanOp predicate) {
                 // Paper end - optimise voxelshape
         """);
+        //? if < 1.18.2 {
+        /*source.replace("after Shapes/collide(AABB, LevelReader, double, CollisionContext, AxisCycle, Stream<VoxelShape>)/call set", "after Shapes/collide(AABB, LevelReader, double, CollisionContext, AxisCycle, Stream<VoxelShape>)/call is", """
+                                        BlockState blockState = world.getTypeIfLoaded(mutableBlockPos); // Paper
+                                        if (blockState == null) return 0.0D; // Paper
+                                        if (!blockState.isAir() && (s != 1 || blockState.hasLargeCollisionShape()) && (s != 2 || blockState.is(Blocks.MOVING_PISTON))) { // Paper
+        """);
+        *///?}
         source.insert("head Shapes/getFaceShape(VoxelShape, Direction)", """
                 // Paper start - optimise shape creation here for lighting, as this shape is going to be used
                 // for transparency checks

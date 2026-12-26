@@ -24,9 +24,20 @@
 package co.aikar.timings;
 
 public final class NullTimingHandler implements Timing {
+    //? if >= 1.12.2 {
+    public static final Timing NULL = new NullTimingHandler();
+
     @Override
     public Timing startTiming() {
         return this;
+    //?} else if >= 1.9.4 {
+    /*@Override
+    public Timing startTiming() {
+        return this;
+    *///?} else {
+    /*@Override
+    public void startTiming() {
+    *///?}
     }
 
     @Override
@@ -35,8 +46,12 @@ public final class NullTimingHandler implements Timing {
     }
 
     @Override
+    //? if >= 1.9.4 {
     public Timing startTimingIfSync() {
         return this;
+    //?} else {
+    /*public void startTimingIfSync() {
+    *///?}
     }
 
     @Override

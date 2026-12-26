@@ -1,6 +1,7 @@
 package org.bukkit.inventory;
-
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.Nullable;
+//?}
 
 public interface ArmoredHorseInventory extends AbstractHorseInventory {
 
@@ -9,7 +10,9 @@ public interface ArmoredHorseInventory extends AbstractHorseInventory {
      *
      * @return the armor item
      */
+    //? if >= 1.13.2 {
     @Nullable
+    //?}
     ItemStack getArmor();
 
     /**
@@ -17,5 +20,9 @@ public interface ArmoredHorseInventory extends AbstractHorseInventory {
      *
      * @param stack the new item
      */
+    //? if >= 1.13.2 {
     void setArmor(@Nullable ItemStack stack);
+    //?} else {
+    /*void setArmor(ItemStack stack);
+    *///?}
 }

@@ -7,8 +7,15 @@ public final class DynamicGameEventListener implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("DynamicGameEventListener/ifChunkExists(LevelReader, SectionPos, Consumer<GameEventListenerRegistry>)/call x", """
+        source.replace("DynamicGameEventListener/ifChunkExists(LevelReader, SectionPos, Consumer<GameEventListenerRegistry>)/call x",
+        //? if >= 1.20.4 {
+            """
                     ChunkAccess chunkAccess = world.getChunkIfLoadedImmediately(sectionPos.getX(), sectionPos.getZ()); // Paper - Perf: can cause sync loads while completing a chunk, resulting in deadlock
         """);
+        //?} else {
+        /*    """
+                    ChunkAccess chunkAccess = world.getChunkIfLoadedImmediately(sectionPos.getX(), sectionPos.getZ()); // Paper - can cause sync loads while completing a chunk, resulting in deadlock
+        """);
+        *///?}
     }
 }

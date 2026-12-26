@@ -1,13 +1,29 @@
 package org.bukkit.craftbukkit.block;
 
 import com.google.common.base.Preconditions;
-import net.minecraft.server.EntityTypes;
+//? if >= 1.16.5 {
+import net.minecraft.core.IRegistry;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.resources.MinecraftKey;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.MobSpawnerData;
+import net.minecraft.world.level.block.entity.TileEntityMobSpawner;
+//?} else {
+/*import net.minecraft.server.EntityTypes;
 import net.minecraft.server.MinecraftKey;
 import net.minecraft.server.TileEntityMobSpawner;
+*///?}
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.CreatureSpawner;
 import org.bukkit.entity.EntityType;
+//? if >= 1.16.5 {
+// Paper start
+import org.bukkit.craftbukkit.inventory.CraftItemStack;
+import org.bukkit.craftbukkit.util.CraftMagicNumbers;
+import org.bukkit.inventory.ItemStack;
+// Paper end
+//?}
 
 public class CraftCreatureSpawner extends CraftBlockEntityState<TileEntityMobSpawner> implements CreatureSpawner {
 
@@ -31,7 +47,11 @@ public class CraftCreatureSpawner extends CraftBlockEntityState<TileEntityMobSpa
             throw new IllegalArgumentException("Can't spawn EntityType " + entityType + " from mobspawners!");
         }
 
+        //? if >= 1.14.4 {
         this.getSnapshot().getSpawner().setMobName(EntityTypes.a(entityType.getName()).get());
+        //?} else {
+        /*this.getSnapshot().getSpawner().setMobName(EntityTypes.a(entityType.getName()));
+        *///?}
     }
 
     @Override
@@ -132,5 +152,20 @@ public class CraftCreatureSpawner extends CraftBlockEntityState<TileEntityMobSpa
     public void resetTimer() {
         this.getSnapshot().getSpawner().resetTimer();
     }
+    //? if >= 1.16.5 {
+    @Override
+    public void setSpawnedItem(ItemStack itemStack) {
+        Preconditions.checkArgument(itemStack != null && !itemStack.getType().isAir(), "spawners cannot spawn air");
+        net.minecraft.world.item.ItemStack item = CraftItemStack.asNMSCopy(itemStack);
+        NBTTagCompound compound = new NBTTagCompound();
+        NBTTagCompound entity = new NBTTagCompound();
+        entity.setString("id", IRegistry.ENTITY_TYPE.getKey(EntityTypes.ITEM).toString());
+        entity.set("Item", item.save(new NBTTagCompound()));
+        compound.set("Entity", entity);
+        compound.setInt("Weight", this.getSnapshotNBT().hasKeyOfType("Weight", CraftMagicNumbers.NBT.TAG_ANY_NUMBER) ? this.getSnapshotNBT().getInt("Weight") : 1);
+        this.getSnapshot().getSpawner().setSpawnData(new MobSpawnerData(compound));
+        this.getSnapshot().getSpawner().mobs.clear();
+    }
+    //?}
     // Paper end
 }

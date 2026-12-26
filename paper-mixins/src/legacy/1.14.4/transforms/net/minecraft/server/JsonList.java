@@ -11,9 +11,16 @@ public final class JsonList implements SourceMixin {
             // Paper - replace HashMap is ConcurrentHashMap
             private final Map<String, V> d = Maps.newConcurrentMap(); private final Map<String, V> getBackingMap() { return this.d; } // Paper - OBFHELPER
         """);
-        source.insert("before JsonList/a(boolean)", """
+        source.insert("before JsonList/a(boolean)",
+        //? if >= 1.14.4 {
+            """
             public void setEnabled(boolean flag) { this.a(flag); } // Paper - OBFHeLPER
         """);
+        //?} else {
+        /*    """
+            public void setEnabled(boolean flag) { a(flag); } // Paper - OBFHeLPER
+        """);
+        *///?}
         source.replace("after JsonList/get(K)/k0", "tail JsonList/get(K)", """
                 // Paper start
                 // this.h();

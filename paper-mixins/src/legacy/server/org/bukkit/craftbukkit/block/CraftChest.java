@@ -3,6 +3,9 @@ package org.bukkit.craftbukkit.block;
 import net.minecraft.server.BlockChest;
 import net.minecraft.server.Blocks;
 import net.minecraft.server.ITileInventory;
+//? if < 1.14.4 {
+/*import net.minecraft.server.InventoryLargeChest;
+*///?}
 import net.minecraft.server.TileEntityChest;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -48,10 +51,19 @@ public class CraftChest extends CraftLootable<TileEntityChest> implements Chest,
         CraftWorld world = (CraftWorld) this.getWorld();
 
         BlockChest blockChest = (BlockChest) (this.getType() == Material.CHEST ? Blocks.CHEST : Blocks.TRAPPED_CHEST);
+        //? if >= 1.14.4 {
         ITileInventory nms = blockChest.getInventory(data, world.getHandle(), this.getPosition());
+        //?} else {
+        /*ITileInventory nms = blockChest.getInventory(data, world.getHandle(), this.getPosition(), true);
+        *///?}
 
+        //? if >= 1.14.4 {
         if (nms instanceof BlockChest.DoubleInventory) {
             inventory = new CraftInventoryDoubleChest((BlockChest.DoubleInventory) nms);
+        //?} else {
+        /*if (nms instanceof InventoryLargeChest) {
+            inventory = new CraftInventoryDoubleChest((InventoryLargeChest) nms);
+        *///?}
         }
         return inventory;
     }

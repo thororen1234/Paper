@@ -3,10 +3,14 @@ package org.bukkit.entity;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.UUID;
+//? if >= 1.16.5 {
+public interface Firework extends Projectile {
+//?} else {
+/*import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 
 public interface Firework extends Entity {
+*///?}
 
     /**
      * Get a copy of the fireworks meta
@@ -48,13 +52,22 @@ public interface Firework extends Entity {
     void setShotAtAngle(boolean shotAtAngle);
 
     // Paper start
-    @Nullable
+    //? if >= 1.16.5 {
+    @org.jetbrains.annotations.Nullable
+    public java.util.UUID getSpawningEntity();
+    //?} else {
+    /*@Nullable
     public UUID getSpawningEntity();
+    *///?}
     /**
      * If this firework is boosting an entity, return it
      * @return The entity being boosted
      */
-    @Nullable
+    //? if >= 1.16.5 {
+    @org.jetbrains.annotations.Nullable
+    //?} else {
+    /*@Nullable
+    *///?}
     public LivingEntity getBoostedEntity();
     // Paper end
 }

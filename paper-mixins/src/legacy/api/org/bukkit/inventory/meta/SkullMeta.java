@@ -71,7 +71,9 @@ public interface SkullMeta extends ItemMeta {
      */
     boolean setOwningPlayer(@Nullable OfflinePlayer owner);
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     @NotNull
     SkullMeta clone();
 }

@@ -13,8 +13,14 @@ public final class DataFixerBuilder implements SourceMixin {
         source.insert("head DataFixerBuilder/<init>(int)", """
                 minDataFixPrecacheVersion = Integer.getInteger("Paper.minPrecachedDatafixVersion", dataVersion+1) * 10; // Paper - Perf: default to precache nothing - mojang stores versions * 10 to allow for 'sub versions'
         """);
+        //? if >= 1.21.1 {
         source.insert("before DataFixerBuilder/Result/optimize(Set<DSL.TypeReference>, Executor)/schema", """
                         if (versionKey < minDataFixPrecacheVersion) continue; // Paper - Perf: Cache DataFixerUpper Rewrite Rules on demand
         """);
+        //?} else {
+        /*source.insert("before DataFixerBuilder/buildOptimized(Set<DSL.TypeReference>, Executor)/schema", """
+                    if (versionKey < minDataFixPrecacheVersion) continue; // Paper - Perf: Cache DataFixerUpper Rewrite Rules on demand
+        """);
+        *///?}
     }
 }

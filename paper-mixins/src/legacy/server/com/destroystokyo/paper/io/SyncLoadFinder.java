@@ -5,14 +5,21 @@ import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Pair;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+//? if < 1.16.5 {
+/*import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+*///?}
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import net.minecraft.server.World;
+//? if < 1.16.5 {
+/*import net.minecraft.server.World;
+*///?}
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+//? if >= 1.16.5 {
+import net.minecraft.world.level.World;
+//?}
 
 public class SyncLoadFinder {
 
@@ -25,6 +32,12 @@ public class SyncLoadFinder {
         public int times;
 
         public final Long2IntOpenHashMap coordinateTimes = new Long2IntOpenHashMap();
+    //? if >= 1.16.5 {
+    }
+
+    public static void clear() {
+        SYNC_LOADS.clear();
+    //?}
     }
 
     public static void logSyncLoad(final World world, final int chunkX, final int chunkZ) {
@@ -152,7 +165,11 @@ public class SyncLoadFinder {
             final ThrowableWithEquals other = (ThrowableWithEquals)obj;
             final StackTraceElement[] otherStackTrace = other.stacktrace;
 
-            if (this.stacktrace.length != otherStackTrace.length) {
+            //? if >= 1.16.5 {
+            if (this.stacktrace.length != otherStackTrace.length || this.hash != other.hash) {
+            //?} else {
+            /*if (this.stacktrace.length != otherStackTrace.length) {
+            *///?}
                 return false;
             }
 

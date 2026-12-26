@@ -23,7 +23,9 @@ public class ShapedRecipe implements Recipe, Keyed {
 
     @Deprecated
     public ShapedRecipe(@NotNull ItemStack result) {
+        //? if >= 1.14.4 {
         Preconditions.checkArgument(result.getType() != Material.AIR, "Recipe must have non-AIR result.");
+        //?}
         this.key = NamespacedKey.randomKey();
         new Throwable("Warning: A plugin is creating a recipe using a Deprecated method. This will cause you to receive warnings stating 'Tried to load unrecognized recipe: bukkit:<ID>'. Please ask the author to give their recipe a static key using NamespacedKey.").printStackTrace();
         this.output = new ItemStack(result);
@@ -43,7 +45,9 @@ public class ShapedRecipe implements Recipe, Keyed {
      */
     public ShapedRecipe(@NotNull NamespacedKey key, @NotNull ItemStack result) {
         Preconditions.checkArgument(key != null, "key");
+        //? if >= 1.14.4 {
         Preconditions.checkArgument(result.getType() != Material.AIR, "Recipe must have non-AIR result.");
+        //?}
 
         this.key = key;
         this.output = new ItemStack(result);
@@ -199,7 +203,9 @@ public class ShapedRecipe implements Recipe, Keyed {
      *
      * @return The result stack.
      */
+    //? if >= 1.14.4 {
     @Override
+    //?}
     @NotNull
     public ItemStack getResult() {
         return output.clone();

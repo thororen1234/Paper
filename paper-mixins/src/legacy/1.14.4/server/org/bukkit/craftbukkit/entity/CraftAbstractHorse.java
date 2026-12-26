@@ -1,8 +1,13 @@
 package org.bukkit.craftbukkit.entity;
 
 import java.util.UUID;
-import net.minecraft.server.EntityHorse;
+//? if >= 1.16.5 {
+import net.minecraft.world.entity.ai.attributes.GenericAttributes;
+import net.minecraft.world.entity.animal.horse.EntityHorseAbstract;
+//?} else {
+/*import net.minecraft.server.EntityHorse;
 import net.minecraft.server.EntityHorseAbstract;
+*///?}
 import org.apache.commons.lang.Validate;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.inventory.CraftInventoryAbstractHorse;
@@ -59,7 +64,11 @@ public abstract class CraftAbstractHorse extends CraftAnimals implements Abstrac
     @Override
     public void setJumpStrength(double strength) {
         Validate.isTrue(strength >= 0, "Jump strength cannot be less than zero");
-        getHandle().getAttributeInstance(EntityHorse.attributeJumpStrength).setValue(strength);
+        //? if >= 1.16.5 {
+        getHandle().getAttributeInstance(GenericAttributes.JUMP_STRENGTH).setValue(strength);
+        //?} else {
+        /*getHandle().getAttributeInstance(EntityHorse.attributeJumpStrength).setValue(strength);
+        *///?}
     }
 
     @Override

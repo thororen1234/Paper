@@ -98,12 +98,16 @@ public class InventoryMoveItemEvent extends Event implements Cancellable {
         return didSourceInitiate ? sourceInventory : destinationInventory;
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public boolean isCancelled() {
         return cancelled;
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public void setCancelled(boolean cancel) {
         this.cancelled = cancel;
     }

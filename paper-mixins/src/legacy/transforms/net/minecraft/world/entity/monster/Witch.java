@@ -7,11 +7,13 @@ public final class Witch implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("before access Iterator", """
+        //? if < 1.19.4 {
+        /*source.insert("before access Iterator", """
         // Paper start
         import com.destroystokyo.paper.event.entity.WitchReadyPotionEvent;
         import org.bukkit.craftbukkit.inventory.CraftItemStack;
         """);
+        *///?}
         source.replace("Witch/aiStep()/list", """
                                 // Paper start
                                 com.destroystokyo.paper.event.entity.WitchConsumePotionEvent event = new com.destroystokyo.paper.event.entity.WitchConsumePotionEvent((org.bukkit.entity.Witch) this.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemstack));

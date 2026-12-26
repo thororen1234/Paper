@@ -16,8 +16,10 @@ public final class EntitySlice implements SourceMixin {
         source.replace("after EntitySlice/a(T, Class<?>)/equal_to", "after EntitySlice/a(T, Class<?>)/call put", """
                     this.b.put(oclass, Lists.newArrayList(t0));
         """);
-        source.replace("head EntitySlice/iterator()", "tail EntitySlice/iterator()", """
+        //? if < 1.12.2 {
+        /*source.replace("head EntitySlice/iterator()", "tail EntitySlice/iterator()", """
                 return this.e.isEmpty() ? Iterators.<T>emptyIterator() : Iterators.unmodifiableIterator(this.e.iterator());
         """);
+        *///?}
     }
 }

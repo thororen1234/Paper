@@ -10,7 +10,13 @@ public final class OctahedralGroup implements SourceMixin {
         source.insert("tail OctahedralGroup/<init>(String, SymmetricGroup3, boolean, boolean, boolean)", """
                 this.initializeRotationDirections(); // Paper - Avoid Lazy Initialization for Enum Fields
         """);
-        source.replace("before OctahedralGroup/rotate(Direction)", "after OctahedralGroup/rotate(Direction)/direction", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before OctahedralGroup/rotate(Direction)", "after OctahedralGroup/rotate(Direction)/direction",
+            //?} else {
+            /*"before OctahedralGroup/rotate(Direction)", "head OctahedralGroup/rotate(Direction)",
+            *///?}
+            """
             public void initializeRotationDirections() { // Paper - Avoid Lazy Initialization for Enum Fields
         """);
         source.insert("before OctahedralGroup/rotate(Direction)/return", """

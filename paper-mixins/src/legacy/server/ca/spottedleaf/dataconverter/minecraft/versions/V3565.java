@@ -27,6 +27,7 @@ public final class V3565 {
             }
         });
     }
-
+    //? if >= 1.20.6 {
     private V3565() {}
+    //?}
 }

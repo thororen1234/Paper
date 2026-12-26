@@ -11,7 +11,13 @@ public final class ItemDye implements SourceMixin {
 
         import org.bukkit.event.entity.SheepDyeWoolEvent; // CraftBukkit
         """);
-        source.replace("after ItemDye/a(ItemStack, EntityHuman, EntityLiving, EnumHand)/call isAlive", "before ItemDye/a(ItemStack, EntityHuman, EntityLiving, EnumHand)/int_literal", """
+        source.replace(
+            //? if >= 1.14.4 {
+            "after ItemDye/a(ItemStack, EntityHuman, EntityLiving, EnumHand)/call isAlive", "before ItemDye/a(ItemStack, EntityHuman, EntityLiving, EnumHand)/int_literal",
+            //?} else {
+            /*"after ItemDye/a(ItemStack, EntityHuman, EntityLiving, EnumHand)/not_equal_to", "before ItemDye/a(ItemStack, EntityHuman, EntityLiving, EnumHand)/int_literal",
+            *///?}
+            """
                         // CraftBukkit start
                         byte bColor = (byte) this.b.getColorIndex();
                         SheepDyeWoolEvent event = new SheepDyeWoolEvent((org.bukkit.entity.Sheep) entitysheep.getBukkitEntity(), org.bukkit.DyeColor.getByWoolData(bColor));

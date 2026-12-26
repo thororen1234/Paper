@@ -20,8 +20,18 @@ public final class Property implements SourceMixin {
             public abstract int getIdFor(final T value);
             // Paper end - optimise state lookup
         """);
+        //? if >= 1.20.4 {
         source.replace("head Property/equals(Object)/block", "tail Property/equals(Object)", """
                 return this == object; // Paper - Perf: Optimize hashCode/equals
         """);
+        //?} else if >= 1.18.2 {
+        /*source.replace("after Property/equals(Object)/object", "tail Property/equals(Object)", """
+                return this == object; // Paper
+        """);
+        *///?} else {
+        /*source.replace("after Property/equals(Object)/object", "tail Property/equals(Object)", """
+                return this == object;
+        """);
+        *///?}
     }
 }

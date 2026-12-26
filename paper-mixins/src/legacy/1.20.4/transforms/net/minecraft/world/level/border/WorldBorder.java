@@ -7,7 +7,23 @@ public final class WorldBorder implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after WorldBorder/isWithinBounds(BlockPos)", """
+        //? if >= 1.21.3 {
+        source.insert("before WorldBorder/isWithinBounds(AABB)", """
+            // Paper start - Bound treasure maps to world border
+            private final BlockPos.MutableBlockPos mutPos = new BlockPos.MutableBlockPos();
+            public boolean isBlockInBounds(int chunkX, int chunkZ) {
+                this.mutPos.set(chunkX, 64, chunkZ);
+                return this.isWithinBounds(this.mutPos);
+            }
+            public boolean isChunkInBounds(int chunkX, int chunkZ) {
+                this.mutPos.set(((chunkX << 4) + 15), 64, (chunkZ << 4) + 15);
+                return this.isWithinBounds(this.mutPos);
+            }
+            // Paper end - Bound treasure maps to world border
+
+        """);
+        //?} else if >= 1.21.1 {
+        /*source.insert("after WorldBorder/isWithinBounds(ChunkPos)", """
 
             // Paper start - Bound treasure maps to world border
             private final BlockPos.MutableBlockPos mutPos = new BlockPos.MutableBlockPos();
@@ -21,6 +37,22 @@ public final class WorldBorder implements SourceMixin {
             }
             // Paper end - Bound treasure maps to world border
         """);
+        *///?} else {
+        /*source.insert("after WorldBorder/isWithinBounds(BlockPos)", """
+
+            // Paper start - Bound treasure maps to world border
+            private final BlockPos.MutableBlockPos mutPos = new BlockPos.MutableBlockPos();
+            public boolean isBlockInBounds(int chunkX, int chunkZ) {
+                this.mutPos.set(chunkX, 64, chunkZ);
+                return this.isWithinBounds(this.mutPos);
+            }
+            public boolean isChunkInBounds(int chunkX, int chunkZ) {
+                this.mutPos.set(((chunkX << 4) + 15), 64, (chunkZ << 4) + 15);
+                return this.isWithinBounds(this.mutPos);
+            }
+            // Paper end - Bound treasure maps to world border
+        """);
+        *///?}
         source.insert("head WorldBorder/setCenter(double, double)", """
                 // Paper start - Add worldborder events
                 if (this.world != null) {

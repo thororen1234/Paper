@@ -8,7 +8,13 @@ import ca.spottedleaf.dataconverter.types.Types;
 
 public final class V1946 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V19W14B + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V19W14B + 1;
+
+    private V1946() {}
+    *///?}
 
     public static void register() {
         MCTypeRegistry.POI_CHUNK.addStructureConverter(new DataConverter<>(VERSION) {
@@ -37,5 +43,7 @@ public final class V1946 {
         });
     }
 
+    //? if >= 1.20.6 {
     private V1946() {}
+    //?}
 }

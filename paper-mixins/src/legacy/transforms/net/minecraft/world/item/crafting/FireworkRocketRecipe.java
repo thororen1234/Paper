@@ -7,7 +7,13 @@ public final class FireworkRocketRecipe implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("head FireworkRocketRecipe/getResultItem(HolderLookup.Provider)/block", "tail FireworkRocketRecipe/getResultItem(HolderLookup.Provider)", """
+        source.replace(
+            //? if >= 1.20.6 {
+            "head FireworkRocketRecipe/getResultItem(HolderLookup.Provider)/block", "tail FireworkRocketRecipe/getResultItem(HolderLookup.Provider)",
+            //?} else {
+            /*"head FireworkRocketRecipe/getResultItem(RegistryAccess)/block", "tail FireworkRocketRecipe/getResultItem(RegistryAccess)",
+            *///?}
+            """
                 return new ItemStack(Items.FIREWORK_ROCKET, 3); // Paper - Fix incorrect crafting result amount
         """);
     }

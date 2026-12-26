@@ -7,7 +7,13 @@ public final class Warden implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after Warden/increaseAngerAt(Entity, int, boolean)/call isNoAi", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before Warden/increaseAngerAt(Entity, int, boolean)/use WardenAi",
+            //?} else {
+            /*"after Warden/increaseAngerAt(Entity, int, boolean)/call isNoAi",
+            *///?}
+            """
                     // Paper start - Add WardenAngerChangeEvent
                     int activeAnger = this.angerManagement.getActiveAnger(entity);
                     io.papermc.paper.event.entity.WardenAngerChangeEvent event = new io.papermc.paper.event.entity.WardenAngerChangeEvent((org.bukkit.entity.Warden) this.getBukkitEntity(), entity.getBukkitEntity(), activeAnger, Math.min(150, activeAnger + amount));

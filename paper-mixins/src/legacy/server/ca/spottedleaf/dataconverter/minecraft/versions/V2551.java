@@ -9,7 +9,11 @@ import ca.spottedleaf.dataconverter.types.ObjectType;
 
 public final class V2551 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V20W20B + 14;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V20W20B + 14;
+    *///?}
 
     public static void register() {
         MCTypeRegistry.WORLD_GEN_SETTINGS.addStructureWalker(VERSION, (final MapType<String> data, final long fromVersion, final long toVersion) -> {
@@ -98,6 +102,7 @@ public final class V2551 {
             return null;
         });
     }
-
+    //? if >= 1.20.6 {
     private V2551() {}
+    //?}
 }

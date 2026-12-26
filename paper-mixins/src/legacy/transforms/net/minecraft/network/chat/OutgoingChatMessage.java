@@ -7,6 +7,7 @@ public final class OutgoingChatMessage implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.20.4 {
         source.insert("head OutgoingChatMessage/sendToPlayer(ServerPlayer, boolean, ChatType.Bound)", """
 
             // Paper start
@@ -15,6 +16,16 @@ public final class OutgoingChatMessage implements SourceMixin {
             }
             // Paper end
         """);
+        //?} else {
+        /*source.insert("before OutgoingChatMessage/create(PlayerChatMessage)", """
+            // Paper start
+            default void sendToPlayer(ServerPlayer sender, boolean filterMaskEnabled, ChatType.Bound params, @javax.annotation.Nullable Component unsigned) {
+                this.sendToPlayer(sender, filterMaskEnabled, params);
+            }
+            // Paper end
+
+        """);
+        *///?}
         source.replace("head OutgoingChatMessage/Disguised/sendToPlayer(ServerPlayer, boolean, ChatType.Bound)/block", "tail OutgoingChatMessage/Disguised/sendToPlayer(ServerPlayer, boolean, ChatType.Bound)", """
                    // Paper start
                     this.sendToPlayer(sender, filterMaskEnabled, params, null);

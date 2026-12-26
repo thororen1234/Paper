@@ -7,7 +7,13 @@ public final class PatrolSpawner implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after PatrolSpawner/tick(ServerLevel, boolean, boolean)/world", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before PatrolSpawner/tick(ServerLevel, boolean, boolean)/use spawnMonsters",
+            //?} else {
+            /*"after PatrolSpawner/tick(ServerLevel, boolean, boolean)/world",
+            *///?}
+            """
                 if (world.paperConfig().entities.behavior.pillagerPatrols.disable || world.paperConfig().entities.behavior.pillagerPatrols.spawnChance == 0) return 0; // Paper - Add option to disable pillager patrols & Pillager patrol spawn settings and per player options
         """);
         source.replace("before PatrolSpawner/tick(ServerLevel, boolean, boolean)/prefix_decrement", "after PatrolSpawner/tick(ServerLevel, boolean, boolean)/greater_than", """
@@ -47,7 +53,13 @@ public final class PatrolSpawner implements SourceMixin {
                             this.nextTick += world.paperConfig().entities.behavior.pillagerPatrols.spawnDelay.ticks + randomsource.nextInt(1200);
                         }
         """);
-        source.replace("before PatrolSpawner/tick(ServerLevel, boolean, boolean)/call isDay", "after PatrolSpawner/tick(ServerLevel, boolean, boolean)/not_equal_to", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before PatrolSpawner/tick(ServerLevel, boolean, boolean)/use i", "after PatrolSpawner/tick(ServerLevel, boolean, boolean)/not_equal_to",
+            //?} else {
+            /*"before PatrolSpawner/tick(ServerLevel, boolean, boolean)/call isDay", "after PatrolSpawner/tick(ServerLevel, boolean, boolean)/not_equal_to",
+            *///?}
+            """
                         if (days >= world.paperConfig().entities.behavior.pillagerPatrols.start.day && world.isDay()) {
                             if (randomsource.nextDouble() >= world.paperConfig().entities.behavior.pillagerPatrols.spawnChance) {
                                 // Paper end - Pillager patrol spawn settings and per player options

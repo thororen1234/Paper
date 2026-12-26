@@ -4,17 +4,23 @@ import com.destroystokyo.paper.event.profile.LookupProfileEvent;
 import com.destroystokyo.paper.event.profile.PreLookupProfileEvent;
 import com.google.common.collect.Sets;
 import com.mojang.authlib.Agent;
+//? if >= 1.16.5 {
+import com.mojang.authlib.Environment;
+//?}
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.ProfileLookupCallback;
 import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
 import com.mojang.authlib.yggdrasil.YggdrasilGameProfileRepository;
 
 import java.util.Set;
-
 public class PaperGameProfileRepository extends YggdrasilGameProfileRepository {
-
-    public PaperGameProfileRepository(YggdrasilAuthenticationService authenticationService) {
+    //? if >= 1.16.5 {
+    public PaperGameProfileRepository(YggdrasilAuthenticationService authenticationService, Environment environment) {
+        super(authenticationService, environment);
+    //?} else {
+    /*public PaperGameProfileRepository(YggdrasilAuthenticationService authenticationService) {
         super(authenticationService);
+    *///?}
     }
 
     @Override

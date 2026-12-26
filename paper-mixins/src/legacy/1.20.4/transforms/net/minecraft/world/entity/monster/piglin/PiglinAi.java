@@ -17,6 +17,11 @@ public final class PiglinAi implements SourceMixin {
         source.insert("after PiglinAi/pickUpItem(Piglin, ItemEntity)/minus", """
                     piglin.onItemPickup(drop); // Paper - EntityPickupItemEvent fixes; moved from Piglin#pickUpItem - call prior to item entity modification
         """);
+        //? if >= 1.21.1 {
+        source.replace("PiglinAi/pickUpItem(Piglin, ItemEntity)/flag", """
+                    boolean flag = !piglin.equipItemIfPossible(itemstack, null).equals(ItemStack.EMPTY); // CraftBukkit // Paper - pass null item entity to prevent duplicate pickup item event call - called above.
+        """);
+        //?}
         source.insert("after PiglinAi/holdInOffhand(Piglin, ItemStack)/parenthesized", """
                     piglin.forceDrops = true; // Paper - Add missing forceDrop toggles
         """);

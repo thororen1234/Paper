@@ -16,8 +16,18 @@ public final class SculkShriekerBlockEntity implements SourceMixin {
             private static ServerPlayer tryGetPlayer0(@Nullable Entity entity) {
                 // Paper end - check global player list where appropriate
         """);
-        source.replace("before SculkShriekerBlockEntity/trySummonWarden(ServerLevel)/call isPresent", "after SculkShriekerBlockEntity/trySummonWarden(ServerLevel)/call trySpawnMob", """
+        //? if >= 1.21.4 {
+        source.replace("SculkShriekerBlockEntity/trySummonWarden(ServerLevel)/use level", """
+                            EntityType.WARDEN, EntitySpawnReason.TRIGGERED, level, this.getBlockPos(), 20, 5, 6, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER, false, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL, null // Paper - Entity#getEntitySpawnReason
+        """);
+        //?} else if >= 1.21.3 {
+        /*source.replace("SculkShriekerBlockEntity/trySummonWarden(ServerLevel)/use world", """
+                    && SpawnUtil.trySpawnMob(EntityType.WARDEN, EntitySpawnReason.TRIGGERED, world, this.getBlockPos(), 20, 5, 6, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL, null) // Paper - Entity#getEntitySpawnReason
+        """);
+        *///?} else {
+        /*source.replace("before SculkShriekerBlockEntity/trySummonWarden(ServerLevel)/call isPresent", "after SculkShriekerBlockEntity/trySummonWarden(ServerLevel)/call trySpawnMob", """
                     && SpawnUtil.trySpawnMob(EntityType.WARDEN, MobSpawnType.TRIGGERED, world, this.getBlockPos(), 20, 5, 6, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL, null) // Paper - Entity#getEntitySpawnReason
         """);
+        *///?}
     }
 }

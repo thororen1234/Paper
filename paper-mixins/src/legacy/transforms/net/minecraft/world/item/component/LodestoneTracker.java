@@ -7,7 +7,13 @@ public final class LodestoneTracker implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after LodestoneTracker/tick(ServerLevel)/blockPos", "after LodestoneTracker/tick(ServerLevel)/call getPoiManager", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "LodestoneTracker/tick(ServerLevel)/use PoiTypes",
+            //?} else {
+            /*"after LodestoneTracker/tick(ServerLevel)/blockPos", "after LodestoneTracker/tick(ServerLevel)/call getPoiManager",
+            *///?}
+            """
                         return world.isInWorldBounds(blockPos) && (!world.hasChunkAt(blockPos) || world.getPoiManager().existsAtPosition(PoiTypes.LODESTONE, blockPos)) // Paper - Prevent compass from loading chunks
         """);
     }

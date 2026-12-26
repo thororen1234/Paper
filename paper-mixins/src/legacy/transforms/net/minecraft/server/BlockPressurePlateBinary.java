@@ -11,7 +11,13 @@ public final class BlockPressurePlateBinary implements SourceMixin {
 
         import org.bukkit.event.entity.EntityInteractEvent; // CraftBukkit
         """);
-        source.insert("before BlockPressurePlateBinary/e(World, BlockPosition)/call isIgnoreBlockTrigger", """
+        source.insert(
+            //? if >= 1.13.2 {
+            "before BlockPressurePlateBinary/b(World, BlockPosition)/call isIgnoreBlockTrigger",
+            //?} else {
+            /*"before BlockPressurePlateBinary/e(World, BlockPosition)/call isIgnoreBlockTrigger",
+            *///?}
+            """
                         // CraftBukkit start - Call interact event when turning on a pressure plate
                         if (this.getPower(world.getType(blockposition)) == 0) {
                             org.bukkit.World bworld = world.getWorld();

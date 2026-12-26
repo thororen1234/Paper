@@ -7,7 +7,11 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V107 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V15W32C + 3;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V15W32C + 3;
+    *///?}
 
     public static void register() {
         MCTypeRegistry.ENTITY.addConverterForId("Minecart", new DataConverter<>(VERSION) {

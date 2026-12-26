@@ -9,7 +9,11 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V804 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V16W35A + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V16W35A + 1;
+    *///?}
 
     public static void register() {
         MCTypeRegistry.ITEM_STACK.addConverterForId("minecraft:banner", new DataConverter<>(VERSION) {

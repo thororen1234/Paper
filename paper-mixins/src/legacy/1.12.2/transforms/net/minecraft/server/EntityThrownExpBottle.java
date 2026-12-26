@@ -21,8 +21,15 @@ public final class EntityThrownExpBottle implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        source.replace("EntityThrownExpBottle/a(MovingObjectPosition)/call addEntity", """
+        source.replace("EntityThrownExpBottle/a(MovingObjectPosition)/call addEntity",
+        //? if >= 1.12.2 {
+            """
                         this.world.addEntity(new EntityExperienceOrb(this.world, this.locX, this.locY, this.locZ, j, org.bukkit.entity.ExperienceOrb.SpawnReason.EXP_BOTTLE, getShooter(), this)); // Paper
         """);
+        //?} else {
+        /*    """
+                        this.world.addEntity(new EntityExperienceOrb(this.world, this.locX, this.locY, this.locZ, j, true)); // Paper - add fromBottle flag
+        """);
+        *///?}
     }
 }

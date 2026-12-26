@@ -7,9 +7,11 @@ public final class TargetingConditions implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("TargetingConditions/range", """
+        //? if < 1.21.1 {
+        /*source.replace("TargetingConditions/range", """
             public double range = -1.0; // Paper - public
         """);
+        *///?}
         source.replace("after TargetingConditions/test(LivingEntity, LivingEntity)/d", "after TargetingConditions/test(LivingEntity, LivingEntity)/e", """
                             double e = Math.max((this.useFollowRange ? this.getFollowRange(baseEntity) : this.range) * d, 2.0); // Paper - Fix MC-145656
         """);

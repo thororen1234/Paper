@@ -70,11 +70,19 @@ public class Metrics {
     /**
      * The current revision number
      */
-    private final static int REVISION = 6;
+    //? if >= 1.14.4 {
+    private static final int REVISION = 6;
+    //?} else {
+    /*private final static int REVISION = 6;
+    *///?}
     /**
      * The base url of the metrics domain
      */
-    private static final String BASE_URL = "http://mcstats.org";
+    //? if >= 1.13.2 {
+    private static final String BASE_URL = "https://mcstats.spigotmc.org";
+    //?} else {
+    /*private static final String BASE_URL = "http://mcstats.org";
+    *///?}
     /**
      * The url used to report a server's status
      */
@@ -344,7 +352,13 @@ public class Metrics {
      */
     private void postPlugin(final boolean isPing) throws IOException {
         // Server software specific section
-        String pluginName = "PaperSpigot"; // Paper - Keep old name for legacy data
+        //? if >= 1.11.2 {
+        String pluginName = "Spigot";
+        //?} else if >= 1.9.4 {
+        /*String pluginName = "PaperSpigot"; // Paper - Keep old name for legacy data
+        *///?} else {
+        /*String pluginName = "PaperSpigot"; // PaperSpigot - We need some usage data
+        *///?}
         boolean onlineMode = Bukkit.getServer().getOnlineMode(); // TRUE if online mode is enabled
         String pluginVersion = (Metrics.class.getPackage().getImplementationVersion() != null) ? Metrics.class.getPackage().getImplementationVersion() : "unknown";
         String serverVersion = Bukkit.getVersion();
@@ -580,7 +594,11 @@ public class Metrics {
     /**
      * Interface used to collect custom data for a plugin
      */
-    public static abstract class Plotter {
+    //? if >= 1.14.4 {
+    public abstract static class Plotter {
+    //?} else {
+    /*public static abstract class Plotter {
+    *///?}
 
         /**
          * The plot's name

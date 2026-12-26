@@ -1,6 +1,8 @@
 package org.bukkit.plugin.java;
 
+//? if >= 1.14.4 {
 import com.google.common.base.Charsets;
+//?}
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -25,6 +27,9 @@ import org.bukkit.plugin.PluginBase;
 import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.plugin.PluginLoader;
 import org.bukkit.plugin.PluginLogger;
+//? if < 1.14.4 {
+/*import com.google.common.base.Charsets;
+*///?}
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

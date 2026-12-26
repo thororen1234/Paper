@@ -10,7 +10,13 @@ public final class PacketPlayInBlockPlace implements SourceMixin {
         source.insert("after PacketPlayInBlockPlace/a", """
             public long timestamp; // Spigot
         """);
-        source.insert("head PacketPlayInBlockPlace/a(PacketDataSerializer)", """
+        source.insert(
+            //? if >= 1.14.4 {
+            "head PacketPlayInBlockPlace/a(PacketDataSerializer)/block",
+            //?} else {
+            /*"head PacketPlayInBlockPlace/a(PacketDataSerializer)",
+            *///?}
+            """
                 this.timestamp = System.currentTimeMillis(); // Spigot
         """);
     }

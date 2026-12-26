@@ -7,23 +7,58 @@ public final class ContainerBrewingStand implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        //? if >= 1.14.4 {
+        source.insert("after package", """
+
         // CraftBukkit start
         import org.bukkit.craftbukkit.inventory.CraftInventoryBrewer;
         import org.bukkit.craftbukkit.inventory.CraftInventoryView;
         // CraftBukkit end
         """);
-        source.insert("before ContainerBrewingStand/<init>(PlayerInventory, IInventory)", """
+        source.insert("before ContainerBrewingStand/<init>(int, PlayerInventory)",
+        //?} else if >= 1.12.2 {
+        /*source.insert("after package", """
+
+        // CraftBukkit start
+        import org.bukkit.craftbukkit.inventory.CraftInventoryBrewer;
+        import org.bukkit.craftbukkit.inventory.CraftInventoryView;
+        // CraftBukkit end
+        """);
+        source.insert("before ContainerBrewingStand/<init>(PlayerInventory, IInventory)",
+        *///?} else {
+        /*source.insert("after use javax", """
+        // CraftBukkit start
+        import org.bukkit.craftbukkit.inventory.CraftInventoryBrewer;
+        import org.bukkit.craftbukkit.inventory.CraftInventoryView;
+        // CraftBukkit end
+        """);
+        source.insert("before ContainerBrewingStand/<init>(PlayerInventory, IInventory)",
+        *///?}
+            """
             // CraftBukkit start
             private CraftInventoryView bukkitEntity = null;
             private PlayerInventory player;
             // CraftBukkit end
 
         """);
-        source.insert("head ContainerBrewingStand/<init>(PlayerInventory, IInventory)", """
+        source.insert(
+            //? if >= 1.14.4 {
+            "after ContainerBrewingStand/<init>(int, PlayerInventory, IInventory, IContainerProperties)/call super",
+            //?} else {
+            /*"head ContainerBrewingStand/<init>(PlayerInventory, IInventory)",
+            *///?}
+            """
                 player = playerinventory; // CraftBukkit
         """);
-        source.insert("head ContainerBrewingStand/a(EntityHuman)", """
+        source.insert(
+            //? if >= 1.14.4 {
+            "head ContainerBrewingStand/canUse(EntityHuman)/block",
+            //?} else if >= 1.12.2 {
+            /*"head ContainerBrewingStand/canUse(EntityHuman)",
+            *///?} else {
+            /*"head ContainerBrewingStand/a(EntityHuman)",
+            *///?}
+            """
                 if (!this.checkReachable) return true; // CraftBukkit
         """);
         source.insert("tail ContainerBrewingStand", """

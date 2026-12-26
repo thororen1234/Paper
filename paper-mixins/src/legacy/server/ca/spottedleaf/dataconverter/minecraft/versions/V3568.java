@@ -240,6 +240,7 @@ public final class V3568 {
 
         MCTypeRegistry.ITEM_STACK.addStructureConverter(itemConverter);
     }
-
+    //? if >= 1.20.6 {
     private V3568() {}
+    //?}
 }

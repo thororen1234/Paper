@@ -7,8 +7,15 @@ public final class PlacementContext implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("head PlacementContext/<init>(WorldGenLevel, ChunkGenerator, Optional<PlacedFeature>)", "after PlacementContext/<init>(WorldGenLevel, ChunkGenerator, Optional<PlacedFeature>)/call super", """
+        source.replace("head PlacementContext/<init>(WorldGenLevel, ChunkGenerator, Optional<PlacedFeature>)", "after PlacementContext/<init>(WorldGenLevel, ChunkGenerator, Optional<PlacedFeature>)/call super",
+        //? if >= 1.20.4 {
+            """
                 super(generator, world, world.getLevel()); // Paper - Flat bedrock generator settings
         """);
+        //?} else {
+        /*    """
+                super(generator, world, world.getLevel()); // Paper
+        """);
+        *///?}
     }
 }

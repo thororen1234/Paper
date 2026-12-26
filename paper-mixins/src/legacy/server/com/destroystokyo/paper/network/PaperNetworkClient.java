@@ -1,6 +1,10 @@
 package com.destroystokyo.paper.network;
 
-import net.minecraft.server.NetworkManager;
+//? if >= 1.16.5 {
+import net.minecraft.network.NetworkManager;
+//?} else {
+/*import net.minecraft.server.NetworkManager;
+*///?}
 
 import java.net.InetSocketAddress;
 

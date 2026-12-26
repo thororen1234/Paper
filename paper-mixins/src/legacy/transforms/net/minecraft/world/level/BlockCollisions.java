@@ -40,8 +40,10 @@ public final class BlockCollisions implements SourceMixin {
                             if (/*(!this.onlySuffocatingBlocks || blockState.isSuffocating(blockGetter, this.pos)) &&*/ (l != 1 || blockState.hasLargeCollisionShape()) && (l != 2 || blockState.is(Blocks.MOVING_PISTON))) { // Paper - onlySuffocatingBlocks is only true on the client, so we don't care about it here
                                 // Paper end
         """);
-        source.replace("BlockCollisions/computeNext()/plus", """
+        //? if < 1.21.1 {
+        /*source.replace("BlockCollisions/computeNext()/plus", """
                                     if (io.papermc.paper.util.CollisionUtil.voxelShapeIntersect(this.box, i, j, k, i + 1.0, j + 1.0, k + 1.0)) { // Paper - keep vanilla behavior for voxelshape intersection - See comment in CollisionUtil
         """);
+        *///?}
     }
 }

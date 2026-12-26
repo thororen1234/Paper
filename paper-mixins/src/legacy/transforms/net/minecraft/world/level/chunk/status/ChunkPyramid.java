@@ -7,7 +7,13 @@ public final class ChunkPyramid implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("ChunkPyramid/builder [22/24]", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "ChunkPyramid/builder [22/24]",
+            //?} else {
+            /*"after ChunkPyramid/builder [21/24]", "after ChunkPyramid/builder [22/24]",
+            *///?}
+            """
                 .step(ChunkStatus.LIGHT, builder -> builder.setTask(ChunkStatusTasks::light)) // Paper - rewrite chunk system - starlight does not need neighbours
         """);
     }

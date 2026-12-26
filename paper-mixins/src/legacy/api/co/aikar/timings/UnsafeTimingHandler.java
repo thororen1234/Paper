@@ -24,10 +24,17 @@
 package co.aikar.timings;
 
 import org.bukkit.Bukkit;
+//? if >= 1.13.2 {
+import org.jetbrains.annotations.NotNull;
+//?}
 
 class UnsafeTimingHandler extends TimingHandler {
 
-    UnsafeTimingHandler(TimingIdentifier id) {
+    //? if >= 1.13.2 {
+    UnsafeTimingHandler(@NotNull TimingIdentifier id) {
+    //?} else {
+    /*UnsafeTimingHandler(TimingIdentifier id) {
+    *///?}
         super(id);
     }
 
@@ -37,10 +44,21 @@ class UnsafeTimingHandler extends TimingHandler {
         }
     }
 
+    //? if >= 1.13.2 {
+    @NotNull
+    //?}
     @Override
+    //? if >= 1.9.4 {
     public Timing startTiming() {
+    //?} else {
+    /*public void startTiming() {
+    *///?}
         checkThread();
+        //? if >= 1.9.4 {
         return super.startTiming();
+        //?} else {
+        /*super.startTiming();
+        *///?}
     }
 
     @Override

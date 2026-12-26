@@ -16,5 +16,10 @@ public final class IEntitySelector implements SourceMixin {
         source.insert("after IEntitySelector/e", """
             public static Predicate<Entity> notSpectator() { return f; } // Paper - OBFHELPER
         """);
+        //? if >= 1.15.2 {
+        source.insert("after IEntitySelector/f", """
+            public static Predicate<EntityHuman> isInsomniac = (player) -> MathHelper.clamp(((EntityPlayer) player).getStatisticManager().getStatisticValue(StatisticList.CUSTOM.get(StatisticList.TIME_SINCE_REST)), 1, Integer.MAX_VALUE) >= 72000; // Paper
+        """);
+        //?}
     }
 }

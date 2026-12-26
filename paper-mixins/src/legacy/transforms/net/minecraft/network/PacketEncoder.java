@@ -13,10 +13,20 @@ public final class PacketEncoder implements SourceMixin {
         source.insert("before PacketEncoder/encode(ChannelHandlerContext, Packet<T>, ByteBuf)/call codec", """
                     ADVENTURE_LOCALE.set(channelHandlerContext.channel().attr(io.papermc.paper.adventure.PaperAdventure.LOCALE_ATTRIBUTE).get()); // Paper - adventure; set player's locale
         """);
-        source.replace("after PacketEncoder/encode(ChannelHandlerContext, Packet<T>, ByteBuf)/var9", "after PacketEncoder/encode(ChannelHandlerContext, Packet<T>, ByteBuf)/call error", """
+        //? if >= 1.21.4 {
+        source.insert("before PacketEncoder/encode(ChannelHandlerContext, Packet<T>, ByteBuf)/use ProtocolSwapHandler",
+        //?} else if >= 1.21.3 {
+        /*source.replace("PacketEncoder/encode(ChannelHandlerContext, Packet<T>, ByteBuf)/call error", """
                     LOGGER.error("Error sending packet {} (skippable? {})", packetType, packet.isSkippable(), var9);
         """);
-        source.insert("after PacketEncoder/encode(ChannelHandlerContext, Packet<T>, ByteBuf)/catch", """
+        source.insert("before PacketEncoder/encode(ChannelHandlerContext, Packet<T>, ByteBuf)/use ProtocolSwapHandler",
+        *///?} else {
+        /*source.replace("after PacketEncoder/encode(ChannelHandlerContext, Packet<T>, ByteBuf)/var9", "after PacketEncoder/encode(ChannelHandlerContext, Packet<T>, ByteBuf)/call error", """
+                    LOGGER.error("Error sending packet {} (skippable? {})", packetType, packet.isSkippable(), var9);
+        """);
+        source.insert("after PacketEncoder/encode(ChannelHandlerContext, Packet<T>, ByteBuf)/catch",
+        *///?}
+            """
                     // Paper start - Handle large packets disconnecting client
                     int packetLength = byteBuf.readableBytes();
                     if (packetLength > MAX_PACKET_SIZE || (packetLength > MAX_FINAL_PACKET_SIZE && packet.hasLargePacketFallback())) {

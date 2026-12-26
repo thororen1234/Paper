@@ -4,7 +4,15 @@ import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
+//? if >= 1.11.2 {
+import java.util.Calendar;
+import java.util.Date;
+//?}
 import java.util.List;
+//? if >= 1.11.2 {
+import java.util.TimeZone;
+import java.util.concurrent.TimeUnit;
+//?}
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import joptsimple.OptionParser;
@@ -178,6 +186,9 @@ public class Main {
                 }
 
                 if (useJline) {
+                    //? if >= 1.11.2 {
+                    System.setProperty( "library.jansi.version", "Paper" ); // Paper - set jansi library version to avoid crash
+                    //?}
                     AnsiConsole.systemInstall();
                 } else {
                     // This ensures the terminal literal will always match the jline implementation
@@ -187,6 +198,21 @@ public class Main {
 
                 if (options.has("noconsole")) {
                     useConsole = false;
+                //? if >= 1.11.2 {
+                }
+
+                if (false && Main.class.getPackage().getImplementationVendor() != null && System.getProperty("IReallyKnowWhatIAmDoingISwear") == null) {
+                    Date buildDate = new SimpleDateFormat("yyyyMMdd-HHmm").parse(Main.class.getPackage().getImplementationVendor());
+
+                    Calendar deadline = Calendar.getInstance();
+                    deadline.add(Calendar.DAY_OF_YEAR, -14);
+                    if (buildDate.before(deadline.getTime())) {
+                        System.err.println("*** Error, this build is outdated ***");
+                        System.err.println("*** Please download a new build as per instructions from https://paperci.emc.gs/ ***"); // Paper
+                        System.err.println("*** Server will start in 15 seconds ***");
+                        Thread.sleep(TimeUnit.SECONDS.toMillis(15));
+                    }
+                //?}
                 }
 
                 // Spigot Start

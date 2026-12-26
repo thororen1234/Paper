@@ -32,7 +32,13 @@ public final class CompressionEncoder implements SourceMixin {
                 this.compressor = compressor;
                 // Paper end
         """);
-        source.replace("before CompressionEncoder/encode(ChannelHandlerContext, ByteBuf, ByteBuf)", "head CompressionEncoder/encode(ChannelHandlerContext, ByteBuf, ByteBuf)", """
+        source.replace(
+            //? if >= 1.18.2 {
+            "before CompressionEncoder/encode(ChannelHandlerContext, ByteBuf, ByteBuf)", "head CompressionEncoder/encode(ChannelHandlerContext, ByteBuf, ByteBuf)",
+            //?} else {
+            /*"head CompressionEncoder/encode(ChannelHandlerContext, ByteBuf, ByteBuf)", "before CompressionEncoder/encode(ChannelHandlerContext, ByteBuf, ByteBuf)/i",
+            *///?}
+            """
             protected void encode(ChannelHandlerContext channelHandlerContext, ByteBuf byteBuf, ByteBuf byteBuf2) throws Exception { // Paper
         """);
         source.insert("before CompressionEncoder/encode(ChannelHandlerContext, ByteBuf, ByteBuf)/bs", """

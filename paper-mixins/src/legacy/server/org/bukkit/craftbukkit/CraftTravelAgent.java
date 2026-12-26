@@ -1,6 +1,9 @@
 package org.bukkit.craftbukkit;
 
 import net.minecraft.server.BlockPosition;
+//? if >= 1.13.2 {
+import net.minecraft.server.DimensionManager;
+//?}
 import net.minecraft.server.PortalTravelAgent;
 import net.minecraft.server.WorldServer;
 
@@ -17,7 +20,11 @@ public class CraftTravelAgent extends PortalTravelAgent implements TravelAgent {
 
     public CraftTravelAgent(WorldServer worldserver) {
         super(worldserver);
-        if (DEFAULT == null && worldserver.dimension == 0) {
+        //? if >= 1.13.2 {
+        if (DEFAULT == null && worldserver.dimension == DimensionManager.OVERWORLD) {
+        //?} else {
+        /*if (DEFAULT == null && worldserver.dimension == 0) {
+        *///?}
             DEFAULT = this;
         }
     }

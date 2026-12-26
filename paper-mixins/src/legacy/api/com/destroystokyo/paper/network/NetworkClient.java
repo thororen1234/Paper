@@ -2,8 +2,12 @@ package com.destroystokyo.paper.network;
 
 import java.net.InetSocketAddress;
 
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+//?} else {
+/*import javax.annotation.Nullable;
+*///?}
 
 /**
  * Represents a client connected to the server.
@@ -15,7 +19,9 @@ public interface NetworkClient {
      *
      * @return The client's socket address
      */
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     InetSocketAddress getAddress();
 
     /**

@@ -21,10 +21,19 @@ public final class StructureTemplate implements SourceMixin {
                                         }
                                         // Paper end - Fix NBT pieces overriding a block entity during worldgen deadlock
         """);
-        source.replace("StructureTemplate/createEntityIgnoreException(ServerLevelAccessor, CompoundTag)/return", """
+        source.replace("StructureTemplate/createEntityIgnoreException(ServerLevelAccessor, CompoundTag)/return",
+        //? if >= 1.21.3 {
+            """
+                    return EntityType.create(nbt, world.getLevel(), EntitySpawnReason.STRUCTURE, true); // Paper - Don't fire sync event during generation
+        """);
+        source.replace("StructureTemplate/Palette/cache",
+        //?} else {
+        /*    """
                     return EntityType.create(nbt, world.getLevel(), true); // Paper - Don't fire sync event during generation
         """);
-        source.replace("after StructureTemplate/Palette/blocks", "after StructureTemplate/Palette/cache", """
+        source.replace("after StructureTemplate/Palette/blocks", "after StructureTemplate/Palette/cache",
+        *///?}
+            """
                 private final Map<Block, List<StructureTemplate.StructureBlockInfo>> cache = Maps.newConcurrentMap(); // Paper - Fix CME due to this collection being shared across threads
         """);
     }

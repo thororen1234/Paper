@@ -1,8 +1,13 @@
 package com.destroystokyo.paper.network;
 
 import com.destroystokyo.paper.event.server.PaperServerListPingEvent;
-import net.minecraft.server.EntityPlayer;
+//? if < 1.16.5 {
+/*import net.minecraft.server.EntityPlayer;
+*///?}
 import net.minecraft.server.MinecraftServer;
+//? if >= 1.16.5 {
+import net.minecraft.server.level.EntityPlayer;
+//?}
 import org.bukkit.entity.Player;
 import org.bukkit.util.CachedServerIcon;
 

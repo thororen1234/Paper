@@ -5,16 +5,24 @@ import com.destroystokyo.paper.profile.PlayerProfile;
 import com.google.common.base.MoreObjects;
 import com.google.common.base.Strings;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.server.ChatComponentText;
+//? if >= 1.16.5 {
+import io.papermc.paper.adventure.AdventureComponent;
+//?} else {
+/*import net.minecraft.server.ChatComponentText;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.NetworkManager;
 import net.minecraft.server.PacketStatusOutServerInfo;
 import net.minecraft.server.ServerPing;
-
+*///?}
 import java.util.List;
 import java.util.UUID;
-
 import javax.annotation.Nonnull;
+//? if >= 1.16.5 {
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.protocol.status.PacketStatusOutServerInfo;
+import net.minecraft.network.protocol.status.ServerPing;
+import net.minecraft.server.MinecraftServer;
+//?}
 
 public final class StandardPaperServerListPingEventImpl extends PaperServerListPingEventImpl {
 
@@ -89,7 +97,11 @@ public final class StandardPaperServerListPingEventImpl extends PaperServerListP
         ServerPing ping = new ServerPing();
 
         // Description
-        ping.setMOTD(new ChatComponentText(event.getMotd()));
+        //? if >= 1.16.5 {
+        ping.setMOTD(new AdventureComponent(event.motd()));
+        //?} else {
+        /*ping.setMOTD(new ChatComponentText(event.getMotd()));
+        *///?}
 
         // Players
         if (!event.shouldHidePlayers()) {

@@ -8,7 +8,13 @@ import ca.spottedleaf.dataconverter.types.ObjectType;
 
 public final class V2211 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V19W41A + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V19W41A + 1;
+
+    private V2211() {}
+    *///?}
 
     public static void register() {
         MCTypeRegistry.STRUCTURE_FEATURE.addStructureConverter(new DataConverter<>(VERSION) {
@@ -27,5 +33,7 @@ public final class V2211 {
         });
     }
 
+    //? if >= 1.20.6 {
     private V2211() {}
+    //?}
 }

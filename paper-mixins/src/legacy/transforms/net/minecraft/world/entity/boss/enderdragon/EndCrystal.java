@@ -10,7 +10,13 @@ public final class EndCrystal implements SourceMixin {
         source.insert("after EndCrystal/time", """
             public boolean generatedByDragonFight = false; // Paper - Fix invulnerable end crystals
         """);
-        source.insert("after EndCrystal/tick()/if [2/3]", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "tail EndCrystal/tick()/block [2/4]",
+            //?} else {
+            /*"after EndCrystal/tick()/if [2/3]",
+            *///?}
+            """
                     // Paper start - Fix invulnerable end crystals
                     if (this.level().paperConfig().unsupportedSettings.fixInvulnerableEndCrystalExploit && this.generatedByDragonFight && this.isInvulnerable()) {
                         if (!java.util.Objects.equals(((ServerLevel) this.level()).uuid, this.getOriginWorld())
@@ -26,7 +32,13 @@ public final class EndCrystal implements SourceMixin {
         source.insert("tail EndCrystal/addAdditionalSaveData(CompoundTag)", """
                 if (this.generatedByDragonFight) nbt.putBoolean("Paper.GeneratedByDragonFight", this.generatedByDragonFight); // Paper - Fix invulnerable end crystals
         """);
-        source.insert("after EndCrystal/readAdditionalSaveData(CompoundTag)/if", """
+        source.insert(
+            //? if >= 1.20.6 {
+            "after EndCrystal/readAdditionalSaveData(CompoundTag)/if",
+            //?} else {
+            /*"after EndCrystal/readAdditionalSaveData(CompoundTag)/if [2/2]",
+            *///?}
+            """
                 if (nbt.contains("Paper.GeneratedByDragonFight", 1)) this.generatedByDragonFight = nbt.getBoolean("Paper.GeneratedByDragonFight"); // Paper - Fix invulnerable end crystals
         """);
     }

@@ -24,7 +24,11 @@ public class BlockDestroyEvent extends BlockEvent implements Cancellable {
 
     @NotNull private final BlockData newState;
     private final boolean willDrop;
-    private boolean playEffect;
+    //? if >= 1.16.5 {
+    private boolean playEffect = true;
+    //?} else {
+    /*private boolean playEffect;
+    *///?}
 
     private boolean cancelled = false;
 

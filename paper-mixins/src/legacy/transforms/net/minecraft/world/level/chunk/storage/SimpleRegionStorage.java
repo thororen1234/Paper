@@ -7,9 +7,11 @@ public final class SimpleRegionStorage implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.21.1 {
         source.replace("head SimpleRegionStorage", "after SimpleRegionStorage/worker", """
             public final IOWorker worker; // Paper - public
         """);
+        //?}
         source.insert("before SimpleRegionStorage/upgradeChunkTag(CompoundTag, int)", """
             // Paper start - rewrite data conversion system
             private ca.spottedleaf.dataconverter.minecraft.datatypes.MCDataType getDataConverterType() {

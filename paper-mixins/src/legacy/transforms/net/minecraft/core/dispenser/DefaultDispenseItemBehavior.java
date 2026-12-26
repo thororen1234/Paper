@@ -13,11 +13,22 @@ public final class DefaultDispenseItemBehavior implements SourceMixin {
         source.insert("head DefaultDispenseItemBehavior/dispense(BlockSource, ItemStack)/block", """
                 enumdirection = pointer.state().getValue(DispenserBlock.FACING); // Paper - cache facing direction
         """);
-        source.replace("before DefaultDispenseItemBehavior/dispense(BlockSource, ItemStack)/type_cast", "before DefaultDispenseItemBehavior/dispense(BlockSource, ItemStack)/return", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "DefaultDispenseItemBehavior/dispense(BlockSource, ItemStack)/type_cast",
+            //?} else {
+            /*"before DefaultDispenseItemBehavior/dispense(BlockSource, ItemStack)/type_cast", "before DefaultDispenseItemBehavior/dispense(BlockSource, ItemStack)/return",
+            *///?}
+            """
                 this.playAnimation(pointer, enumdirection); // Paper - cache facing direction
         """);
         source.replace("head DefaultDispenseItemBehavior/execute(BlockSource, ItemStack)", "after DefaultDispenseItemBehavior/execute(BlockSource, ItemStack)/type_cast", """
                 // Paper - cached enum direction
         """);
+        //? if >= 1.21.3 {
+        source.replace("DefaultDispenseItemBehavior/spawnItem(Level, ItemStack, int, Direction, BlockSource, boolean)/call get", """
+                    DispenseItemBehavior idispensebehavior = DispenserBlock.getDispenseBehavior(sourceblock, eventStack); // Paper - Fix NPE with equippable and items without behavior
+        """);
+        //?}
     }
 }

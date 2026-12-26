@@ -20,8 +20,15 @@ public final class Raider implements SourceMixin {
         source.insert("after Raider/pickUpItem(ItemEntity)/call spawnAtLocation", """
                         this.forceDrops = false; // Paper - Add missing forceDrop toggles
         """);
-        source.insert("before Raider/ObtainRaidLeaderBannerGoal/canUse()/raid", """
+        source.insert("before Raider/ObtainRaidLeaderBannerGoal/canUse()/raid",
+        //? if >= 1.21.1 {
+            """
+                    if (!this.mob.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING) || !this.mob.canPickUpLoot()) return false; // Paper - respect game and entity rules for picking up items
+        """);
+        //?} else {
+        /*    """
                     if (!this.mob.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) || !this.mob.canPickUpLoot()) return false; // Paper - respect game and entity rules for picking up items
         """);
+        *///?}
     }
 }

@@ -7,12 +7,22 @@ public final class ContainerHopper implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        //? if >= 1.12.2 {
+        source.insert("after package", """
+
         // CraftBukkit start
         import org.bukkit.craftbukkit.inventory.CraftInventory;
         import org.bukkit.craftbukkit.inventory.CraftInventoryView;
         // CraftBukkit end
         """);
+        //?} else {
+        /*source.insert("after use javax", """
+        // CraftBukkit start
+        import org.bukkit.craftbukkit.inventory.CraftInventory;
+        import org.bukkit.craftbukkit.inventory.CraftInventoryView;
+        // CraftBukkit end
+        """);
+        *///?}
         source.insert("before ContainerHopper/<init>(PlayerInventory, IInventory, EntityHuman)", """
             // CraftBukkit start
             private CraftInventoryView bukkitEntity = null;
@@ -34,7 +44,13 @@ public final class ContainerHopper implements SourceMixin {
         source.insert("before ContainerHopper/<init>(PlayerInventory, IInventory, EntityHuman)/call startOpen", """
                 this.player = playerinventory; // CraftBukkit - save player
         """);
-        source.insert("head ContainerHopper/a(EntityHuman)", """
+        source.insert(
+            //? if >= 1.12.2 {
+            "head ContainerHopper/canUse(EntityHuman)",
+            //?} else {
+            /*"head ContainerHopper/a(EntityHuman)",
+            *///?}
+            """
                 if (!this.checkReachable) return true; // CraftBukkit
         """);
     }

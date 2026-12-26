@@ -7,7 +7,19 @@ public final class InventoryLargeChest implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after package", """
+        //? if >= 1.13.2 {
+        source.insert("after use javax", """
+        // CraftBukkit start
+        import java.util.ArrayList;
+        import java.util.List;
+        import org.bukkit.Location;
+
+        import org.bukkit.craftbukkit.entity.CraftHumanEntity;
+        import org.bukkit.entity.HumanEntity;
+        // CraftBukkit end
+        """);
+        //?} else {
+        /*source.insert("after package", """
 
         // CraftBukkit start
         import java.util.ArrayList;
@@ -18,6 +30,7 @@ public final class InventoryLargeChest implements SourceMixin {
         import org.bukkit.entity.HumanEntity;
         // CraftBukkit end
         """);
+        *///?}
         source.insert("after InventoryLargeChest/right", """
 
             // CraftBukkit start - add fields and methods

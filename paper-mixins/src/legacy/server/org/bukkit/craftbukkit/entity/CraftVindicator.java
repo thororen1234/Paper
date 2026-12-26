@@ -1,6 +1,10 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.server.EntityVindicator;
+//? if >= 1.16.5 {
+import net.minecraft.world.entity.monster.EntityVindicator;
+//?} else {
+/*import net.minecraft.server.EntityVindicator;
+*///?}
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Vindicator;

@@ -23,9 +23,10 @@
  */
 package co.aikar.timings;
 
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
+//?}
 /**
  * Provides an ability to time sections of code within the Minecraft Server
  */
@@ -35,7 +36,9 @@ public interface Timing extends AutoCloseable {
      *
      * @return Timing
      */
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     Timing startTiming();
 
     /**
@@ -52,7 +55,9 @@ public interface Timing extends AutoCloseable {
      *
      * @return Timing
      */
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     Timing startTimingIfSync();
 
     /**
@@ -75,7 +80,9 @@ public interface Timing extends AutoCloseable {
      *
      * @return TimingHandler
      */
+    //? if >= 1.13.2 {
     @Nullable
+    //?}
     TimingHandler getTimingHandler();
 
     @Override

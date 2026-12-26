@@ -11,7 +11,13 @@ public final class BlockMinecartDetector implements SourceMixin {
 
         import org.bukkit.event.block.BlockRedstoneEvent; // CraftBukkit
         """);
-        source.insert("after BlockMinecartDetector/e(World, BlockPosition, IBlockData)/if [1/4]", """
+        source.insert(
+            //? if >= 1.13.2 {
+            "after BlockMinecartDetector/a(World, BlockPosition, IBlockData)/if [1/4]",
+            //?} else {
+            /*"after BlockMinecartDetector/e(World, BlockPosition, IBlockData)/if [1/4]",
+            *///?}
+            """
 
                 // CraftBukkit start
                 if (flag != flag1) {

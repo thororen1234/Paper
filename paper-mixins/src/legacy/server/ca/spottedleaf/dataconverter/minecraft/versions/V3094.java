@@ -7,7 +7,11 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V3094 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V22W17A + 1;
+    //?} else {
+    /*public static final int VERSION = MCVersions.V22W17A + 1;
+    *///?}
 
     private static final String[] SOUND_VARIANT_TO_INSTRUMENT = new String[] {
             "minecraft:ponder_goat_horn",
@@ -39,6 +43,7 @@ public final class V3094 {
             }
         });
     }
-
+    //? if >= 1.20.6 {
     private V3094() {}
+    //?}
 }

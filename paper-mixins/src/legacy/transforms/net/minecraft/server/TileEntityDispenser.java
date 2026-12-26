@@ -7,7 +7,13 @@ public final class TileEntityDispenser implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after use javax",
+            //?} else {
+            /*"after use java",
+            *///?}
+            """
 
         // CraftBukkit start
         import java.util.List;

@@ -24,7 +24,11 @@ public final class V2832 {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V1_17_1 + 102;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V1_17_1 + 102;
+    *///?}
 
     private static final String[] BIOMES_BY_ID = new String[256]; // rip datapacks
     static {
@@ -924,6 +928,7 @@ public final class V2832 {
 
         return ret;
     }
-
+    //? if >= 1.20.6 {
     private V2832() {}
+    //?}
 }

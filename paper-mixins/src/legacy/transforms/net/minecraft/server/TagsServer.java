@@ -13,5 +13,10 @@ public final class TagsServer implements SourceMixin {
         source.replace("TagsServer/a(PacketDataSerializer)/t0", """
                         T t0 = (T) iterator1.next(); // CraftBukkit - decompile error
         """);
+        //? if < 1.14.4 {
+        /*source.replace("TagsServer/b(PacketDataSerializer)/call c", """
+                    this.c().put(minecraftkey, (Tag<T>) Tag.a.a().a((Collection) list).b(minecraftkey)); // CraftBukkit - decompile error
+        """);
+        *///?}
     }
 }

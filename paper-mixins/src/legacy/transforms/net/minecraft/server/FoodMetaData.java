@@ -44,9 +44,16 @@ public final class FoodMetaData implements SourceMixin {
                         ((EntityPlayer) entityhuman).playerConnection.sendPacket(new PacketPlayOutUpdateHealth(((EntityPlayer) entityhuman).getBukkitEntity().getScaledHealth(), this.foodLevel, this.saturationLevel));
                         // CraftBukkit end
         """);
-        source.replace("FoodMetaData/a(EntityHuman)/divide", """
+        source.replace("FoodMetaData/a(EntityHuman)/divide",
+        //? if >= 1.11.2 {
+            """
                         entityhuman.heal(f / 6.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED, true); // CraftBukkit - added RegainReason // Paper - This is fast regen
         """);
+        //?} else {
+        /*    """
+                        entityhuman.heal(f / 4.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED, true); // CraftBukkit - added RegainReason // Paper - This is fast regen
+        """);
+        *///?}
         source.replace("head FoodMetaData/a(EntityHuman)/block [8/12]", "after FoodMetaData/a(EntityHuman)/call a [2/2]", """
                         entityhuman.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED); // CraftBukkit - added RegainReason
                         this.a(entityhuman.world.spigotConfig.regenExhaustion); // Spigot - Change to use configurable value

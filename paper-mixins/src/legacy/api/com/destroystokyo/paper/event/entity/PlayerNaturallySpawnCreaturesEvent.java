@@ -5,7 +5,9 @@ import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.player.PlayerEvent;
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
+//?}
 
 /**
  * Fired when the server is calculating what chunks to try to spawn monsters in every Monster Spawn Tick event
@@ -13,7 +15,11 @@ import org.jetbrains.annotations.NotNull;
 public class PlayerNaturallySpawnCreaturesEvent extends PlayerEvent implements Cancellable {
     private byte radius;
 
+    //? if >= 1.13.2 {
     public PlayerNaturallySpawnCreaturesEvent(@NotNull Player player, byte radius) {
+    //?} else {
+    /*public PlayerNaturallySpawnCreaturesEvent(Player player, byte radius) {
+    *///?}
         super(player);
         this.radius = radius;
     }
@@ -34,12 +40,16 @@ public class PlayerNaturallySpawnCreaturesEvent extends PlayerEvent implements C
 
     private static final HandlerList handlers = new HandlerList();
 
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     public HandlerList getHandlers() {
         return handlers;
     }
 
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     public static HandlerList getHandlerList() {
         return handlers;
     }

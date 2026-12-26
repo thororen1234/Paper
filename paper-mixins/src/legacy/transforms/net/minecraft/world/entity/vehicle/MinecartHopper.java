@@ -7,7 +7,13 @@ public final class MinecartHopper implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("tail MinecartHopper/activateMinecart(int, int, int, boolean)", """
+        source.insert(
+            //? if >= 1.20.4 {
+            "tail MinecartHopper/activateMinecart(int, int, int, boolean)",
+            //?} else {
+            /*"after MinecartHopper/activateMinecart(int, int, int, boolean)/if",
+            *///?}
+            """
                 this.immunize();  // Paper
         """);
         source.insert("after MinecartHopper/suckInItems()/call suckInItems", """

@@ -7,7 +7,13 @@ public final class BoatDispenseItemBehavior implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before BoatDispenseItemBehavior/execute(BlockSource, ItemStack)/itemstack1", "before BoatDispenseItemBehavior/execute(BlockSource, ItemStack)/call at", """
+        source.replace(
+            //? if >= 1.20.4 {
+            "before BoatDispenseItemBehavior/execute(BlockSource, ItemStack)/itemstack1", "before BoatDispenseItemBehavior/execute(BlockSource, ItemStack)/call at",
+            //?} else {
+            /*"BoatDispenseItemBehavior/execute(BlockSource, ItemStack)/itemstack1",
+            *///?}
+            """
                 ItemStack itemstack1 = stack.copyWithCount(1); // Paper - shrink at end and single item in event
         """);
         source.replace("after BoatDispenseItemBehavior/execute(BlockSource, ItemStack)/call isCancelled", "before BoatDispenseItemBehavior/execute(BlockSource, ItemStack)/return [2/4]", """

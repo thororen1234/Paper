@@ -3,7 +3,9 @@ package ca.spottedleaf.dataconverter.minecraft;
 import ca.spottedleaf.dataconverter.converters.DataConverter;
 import ca.spottedleaf.dataconverter.converters.datatypes.DataType;
 import ca.spottedleaf.dataconverter.minecraft.datatypes.MCDataType;
+//? if >= 1.20.6 {
 import ca.spottedleaf.dataconverter.minecraft.versions.V99;
+//?}
 import ca.spottedleaf.dataconverter.types.json.JsonMapType;
 import ca.spottedleaf.dataconverter.types.nbt.NBTMapType;
 import com.google.gson.JsonObject;
@@ -22,6 +24,19 @@ public final class MCDataConverter {
         }
 
         return type;
+    //? if < 1.19.4 {
+    /*}
+
+    public static <T, R> R convertUnwrapped(final DataType<T, R> type, final T data, final boolean compressedJson, final int fromVersion, final int toVersion) {
+        if (data instanceof CompoundTag) {
+            return (R)convertTag((MCDataType)type, (CompoundTag)data, fromVersion, toVersion);
+        }
+        if (data instanceof JsonObject) {
+            return (R)convertJson((MCDataType)type, (JsonObject)data, compressedJson, fromVersion, toVersion);
+        }
+
+        return convert(type, data, fromVersion, toVersion);
+    *///?}
     }
 
     public static CompoundTag convertTag(final MCDataType type, final CompoundTag data, final int fromVersion, final int toVersion) {
@@ -43,7 +58,11 @@ public final class MCDataConverter {
     public static <T, R> R convert(final DataType<T, R> type, final T data, int fromVersion, final int toVersion) {
         Object ret = data;
 
+        //? if >= 1.20.6 {
         long currentVersion = DataConverter.encodeVersions(fromVersion < V99.VERSION ? V99.VERSION : fromVersion, Integer.MAX_VALUE);
+        //?} else {
+        /*long currentVersion = DataConverter.encodeVersions(fromVersion < 99 ? 99 : fromVersion, Integer.MAX_VALUE);
+        *///?}
         final long nextVersion = DataConverter.encodeVersions(toVersion, Integer.MAX_VALUE);
 
         for (int i = 0, len = BREAKPOINTS.size(); i < len; ++i) {

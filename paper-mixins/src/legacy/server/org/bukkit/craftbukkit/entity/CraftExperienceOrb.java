@@ -19,6 +19,7 @@ public class CraftExperienceOrb extends CraftEntity implements ExperienceOrb {
     }
 
     // Paper start
+    //? if >= 1.12.2 {
     public java.util.UUID getTriggerEntityId() {
         return getHandle().triggerEntityId;
     }
@@ -27,6 +28,11 @@ public class CraftExperienceOrb extends CraftEntity implements ExperienceOrb {
     }
     public SpawnReason getSpawnReason() {
         return getHandle().spawnReason;
+    //?} else {
+    /*@Override
+    public boolean isFromBottle() {
+        return getHandle().isFromBottle();
+    *///?}
     }
     // Paper end
 

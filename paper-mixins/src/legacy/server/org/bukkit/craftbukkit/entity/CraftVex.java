@@ -41,11 +41,19 @@ public class CraftVex extends CraftMonster implements Vex {
 
     @Override
     public boolean isCharging() {
+        //? if >= 1.14.4 {
         return getHandle().isCharging();
+        //?} else {
+        /*return getHandle().dA();
+        *///?}
     }
 
     @Override
     public void setCharging(boolean charging) {
+        //? if >= 1.14.4 {
         getHandle().setCharging(charging);
+        //?} else {
+        /*getHandle().a(charging);
+        *///?}
     }
 }

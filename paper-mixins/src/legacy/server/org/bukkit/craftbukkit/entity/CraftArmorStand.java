@@ -246,7 +246,11 @@ public class CraftArmorStand extends CraftLivingEntity implements ArmorStand {
                 return;
             case LEGS:
                 setLeggings(item);
+                //? if >= 1.14.4 {
                 return;
+                //?} else {
+                /*break;
+                *///?}
             case CHEST:
                 setChestplate(item);
                 return;

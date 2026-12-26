@@ -82,12 +82,16 @@ public class PlayerItemConsumeEvent extends PlayerEvent implements Cancellable {
     }
     // Paper end
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public boolean isCancelled() {
         return this.isCancelled;
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public void setCancelled(boolean cancel) {
         this.isCancelled = cancel;
     }

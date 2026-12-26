@@ -10,7 +10,13 @@ public final class PacketPlayOutChat implements SourceMixin {
         source.insert("after PacketPlayOutChat/a", """
             public net.md_5.bungee.api.chat.BaseComponent[] components; // Spigot
         """);
-        source.replace("head PacketPlayOutChat/b(PacketDataSerializer)", "after PacketPlayOutChat/b(PacketDataSerializer)/call a", """
+        source.replace(
+            //? if >= 1.12.2 {
+            "head PacketPlayOutChat/b(PacketDataSerializer)", "before PacketPlayOutChat/b(PacketDataSerializer)/call writeByte",
+            //?} else {
+            /*"head PacketPlayOutChat/b(PacketDataSerializer)", "after PacketPlayOutChat/b(PacketDataSerializer)/call a",
+            *///?}
+            """
                 // Spigot start
                 if (components != null) {
                     //packetdataserializer.a(net.md_5.bungee.chat.ComponentSerializer.toString(components)); // Paper - comment, replaced with below

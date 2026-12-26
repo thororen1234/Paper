@@ -7,7 +7,13 @@ public final class RegionFileVersion implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("RegionFileVersion/VERSIONS", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "RegionFileVersion/VERSIONS",
+            //?} else {
+            /*"after RegionFileVersion/LOGGER", "after RegionFileVersion/VERSIONS",
+            *///?}
+            """
             public static final Int2ObjectMap<RegionFileVersion> VERSIONS = new Int2ObjectOpenHashMap<>(); // Paper - private -> public
         """);
         source.insert("before RegionFileVersion/<init>(int, String, RegionFileVersion.StreamWrapper<InputStream>, RegionFileVersion.StreamWrapper<OutputStream>)", """

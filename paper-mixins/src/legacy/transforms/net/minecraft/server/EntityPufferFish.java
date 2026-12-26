@@ -10,7 +10,13 @@ public final class EntityPufferFish implements SourceMixin {
         source.replace("after EntityPufferFish/a(EntityInsentient)/plus", "before EntityPufferFish/a(EntityInsentient)/call a", """
                     entityinsentient.addEffect(new MobEffect(MobEffects.POISON, 60 * i, 0), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK); // CraftBukkit
         """);
-        source.replace("EntityPufferFish/pickup(EntityHuman)/multiply", """
+        source.replace(
+            //? if >= 1.14.4 {
+            "EntityPufferFish/pickup(EntityHuman)/multiply",
+            //?} else {
+            /*"EntityPufferFish/d(EntityHuman)/multiply",
+            *///?}
+            """
                     entityhuman.addEffect(new MobEffect(MobEffects.POISON, 60 * i, 0), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK); // CraftBukkit
         """);
     }

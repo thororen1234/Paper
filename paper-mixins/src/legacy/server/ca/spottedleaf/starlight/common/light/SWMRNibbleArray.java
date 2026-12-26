@@ -177,6 +177,7 @@ public final class SWMRNibbleArray {
         final byte[] src = other.storageUpdating;
         final byte[] into;
 
+        //? if >= 1.19.4 {
         if (!this.updatingDirty) {
             if (this.storageUpdating != null) {
                 into = this.storageUpdating = allocateBytes();
@@ -185,9 +186,21 @@ public final class SWMRNibbleArray {
                 this.stateUpdating = INIT_STATE_INIT;
             }
             this.updatingDirty = true;
-        } else {
+        //?} else {
+        /*if (this.storageUpdating != null) {
             into = this.storageUpdating;
+        *///?}
+        } else {
+            //? if >= 1.19.4 {
+            into = this.storageUpdating;
+            //?} else {
+            /*this.storageUpdating = into = allocateBytes();
+            this.stateUpdating = INIT_STATE_INIT;
+            *///?}
         }
+        //? if < 1.19.4 {
+        /*this.updatingDirty = true;
+        *///?}
 
         final int start = 0;
         final int end = (15 | (15 << 4)) >>> 1;

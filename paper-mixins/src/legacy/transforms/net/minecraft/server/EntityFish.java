@@ -7,7 +7,13 @@ public final class EntityFish implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after EntityFish/isTypeNotPersistent(double)/d0", "tail EntityFish/isTypeNotPersistent(double)", """
+        source.replace(
+            //? if >= 1.14.4 {
+            "after EntityFish/isTypeNotPersistent(double)/d0", "tail EntityFish/isTypeNotPersistent(double)",
+            //?} else {
+            /*"head EntityFish/isTypeNotPersistent()", "tail EntityFish/isTypeNotPersistent()",
+            *///?}
+            """
                 return true; // CraftBukkit
         """);
         source.insert("tail EntityFish/setFromBucket(boolean)", """

@@ -42,6 +42,11 @@ public final class TileEntityDispenser implements SourceMixin {
             }
             // CraftBukkit end
         """);
+        //? if >= 1.13.2 {
+        source.replace("after TileEntityDispenser/load(NBTTagCompound)/int_literal", "after TileEntityDispenser/load(NBTTagCompound)/call getString", """
+                    this.i = MCUtil.getBaseComponentFromNbt("CustomName", nbttagcompound); // Paper - Catch ParseException
+        """);
+        //?}
         source.replace("head TileEntityDispenser/getMaxStackSize()", "tail TileEntityDispenser/getMaxStackSize()", """
                 return maxStack; // CraftBukkit
         """);

@@ -31,15 +31,38 @@ import static co.aikar.util.JSONUtil.toArrayMapper;
 
 class TimingHistoryEntry {
     final TimingData data;
+    //? if >= 1.10.2 {
     private final TimingData[] children;
+    //?} else {
+    /*final TimingData[] children;
+    *///?}
 
     TimingHistoryEntry(TimingHandler handler) {
         this.data = handler.record.clone();
+        //? if >= 1.10.2 {
         children = handler.cloneChildren();
+        //?} else if >= 1.9.4 {
+        /*children = new TimingData[handler.children.size()];
+        int i = 0;
+        for (TimingData child : handler.children.values()) {
+            children[i++] = child.clone();
+        }
+        *///?} else {
+        /*children = new TimingData[handler.children.size()];
+        int i = 0;
+        for (TimingData child : handler.children.valueCollection()) {
+            children[i++] = child.clone();
+        }
+        *///?}
     }
 
+    //? if >= 1.10.2 {
     List<Object> export() {
         List<Object> result = data.export();
+    //?} else {
+    /*List export() {
+        List result = data.export();
+    *///?}
         if (children.length > 0) {
             result.add(
                 toArrayMapper(children, new Function<TimingData, Object>() {

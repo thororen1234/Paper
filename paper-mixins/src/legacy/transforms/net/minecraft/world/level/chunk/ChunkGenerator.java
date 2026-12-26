@@ -7,9 +7,15 @@ public final class ChunkGenerator implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before ChunkGenerator/createBiomes(Executor, RandomState, Blender, StructureManager, ChunkAccess)/call backgroundExecutor", "tail ChunkGenerator/createBiomes(Executor, RandomState, Blender, StructureManager, ChunkAccess)", """
+        //? if >= 1.21.1 {
+        source.replace("before ChunkGenerator/createBiomes(RandomState, Blender, StructureManager, ChunkAccess)/call backgroundExecutor", "tail ChunkGenerator/createBiomes(RandomState, Blender, StructureManager, ChunkAccess)", """
+                }), Runnable::run); // Paper - rewrite chunk system
+        """);
+        //?} else {
+        /*source.replace("before ChunkGenerator/createBiomes(Executor, RandomState, Blender, StructureManager, ChunkAccess)/call backgroundExecutor", "tail ChunkGenerator/createBiomes(Executor, RandomState, Blender, StructureManager, ChunkAccess)", """
                 }), executor); // Paper - run with supplied executor
         """);
+        *///?}
         source.insert("after ChunkGenerator/findNearestMapStructure(ServerLevel, HolderSet<Structure>, BlockPos, int, boolean)/world", """
                 // Paper start - StructuresLocateEvent
                 final org.bukkit.World bukkitWorld = world.getWorld();
@@ -46,9 +52,16 @@ public final class ChunkGenerator implements SourceMixin {
                         if (true) {
                             // Paper end - Perf: iterate over border chunks instead of entire square chunk area
         """);
-        source.replace("ChunkGenerator/getStructureGeneratingAt(Set<Holder<Structure>>, LevelReader, StructureManager, boolean, StructurePlacement, ChunkPos)/ichunkaccess", """
+        source.replace("ChunkGenerator/getStructureGeneratingAt(Set<Holder<Structure>>, LevelReader, StructureManager, boolean, StructurePlacement, ChunkPos)/ichunkaccess",
+        //? if >= 1.21.1 {
+            """
+                            ChunkAccess ichunkaccess = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevelReader)world).moonrise$syncLoadNonFull(pos.x, pos.z, ChunkStatus.STRUCTURE_STARTS); // Paper - rewrite chunk system
+        """);
+        //?} else {
+        /*    """
                             ChunkAccess ichunkaccess = world.syncLoadNonFull(pos.x, pos.z, ChunkStatus.STRUCTURE_STARTS); // Paper - rewrite chunk system
         """);
+        *///?}
         source.replace("ChunkGenerator/addVanillaDecorations(WorldGenLevel, ChunkAccess, StructureManager)/call setFeatureSeed [2/2]", """
                                     // Paper start - Configurable feature seeds; change populationSeed used in random
                                     long featurePopulationSeed = i;

@@ -1,6 +1,8 @@
 package org.bukkit.craftbukkit.util;
 
-import net.minecraft.server.ExceptionWorldConflict;
+//? if < 1.14.4 {
+/*import net.minecraft.server.ExceptionWorldConflict;
+*///?}
 import net.minecraft.server.MinecraftServer;
 
 public class ServerShutdownThread extends Thread {
@@ -15,9 +17,13 @@ public class ServerShutdownThread extends Thread {
         try {
             org.spigotmc.AsyncCatcher.enabled = false; // Spigot
             org.spigotmc.AsyncCatcher.shuttingDown = true; // Paper
-            server.stop();
+        //? if >= 1.14.4 {
+            server.close();
+        //?} else {
+        /*    server.stop();
         } catch (ExceptionWorldConflict ex) {
             ex.printStackTrace();
+        *///?}
         } finally {
             try {
                 net.minecrell.terminalconsole.TerminalConsoleAppender.close(); // Paper - Use TerminalConsoleAppender

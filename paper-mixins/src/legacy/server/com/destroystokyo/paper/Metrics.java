@@ -16,8 +16,10 @@ import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+//? if >= 1.12.2 {
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+//?}
 import java.util.zip.GZIPOutputStream;
 
 /**
@@ -86,6 +88,11 @@ public class Metrics {
         timer.scheduleAtFixedRate(new TimerTask() {
             @Override
             public void run() {
+                //? if >= 1.15.2 {
+                if (MinecraftServer.getServer().hasStopped()) {
+                    return;
+                }
+                //?}
                 submitData();
             }
         }, 1000 * 60 * 5, 1000 * 60 * 30);
@@ -595,7 +602,7 @@ public class Metrics {
                     String javaVersion = System.getProperty("java.version");
                     Map<String, Integer> entry = new HashMap<>();
                     entry.put(javaVersion, 1);
-
+                    //? if >= 1.12.2 {
                     // http://openjdk.java.net/jeps/223
                     // Java decided to change their versioning scheme and in doing so modified the java.version system
                     // property to return $major[.$minor][.$secuity][-ea], as opposed to 1.$major.0_$identifier
@@ -617,7 +624,9 @@ public class Metrics {
                         release = "Java " + majorVersion;
                     }
                     map.put(release, entry);
-
+                    //?} else {
+                    /*map.put("Java " + javaVersion.substring(0, javaVersion.lastIndexOf('.')), entry);
+                    *///?}
                     return map;
                 }));
             }

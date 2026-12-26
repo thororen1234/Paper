@@ -1,6 +1,7 @@
 package org.bukkit;
-
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
+//?}
 
 public interface WorldBorder {
 
@@ -36,7 +37,9 @@ public interface WorldBorder {
      *
      * @return The current border center.
      */
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     public Location getCenter();
 
     /**
@@ -52,7 +55,11 @@ public interface WorldBorder {
      *
      * @param location The new location of the border center. (Only x/z used)
      */
+    //? if >= 1.13.2 {
     public void setCenter(@NotNull Location location);
+    //?} else {
+    /*public void setCenter(Location location);
+    *///?}
 
     /**
      * Gets the current border damage buffer.
@@ -116,7 +123,11 @@ public interface WorldBorder {
      * @param location the location to check
      * @return if this location is inside the border or not
      */
+    //? if >= 1.13.2 {
     public boolean isInside(@NotNull Location location);
+    //?} else {
+    /*public boolean isInside(Location location);
+    *///?}
 
     // Paper start
     /**
@@ -127,7 +138,11 @@ public interface WorldBorder {
      * @deprecated use {@link #isInside(Location)} for an upstream compatible replacement
      */
     @Deprecated
+    //? if >= 1.13.2 {
     public default boolean isInBounds(@NotNull Location location) {
+    //?} else {
+    /*public default boolean isInBounds(Location location) {
+    *///?}
         return this.isInside(location);
     }
     // Paper end

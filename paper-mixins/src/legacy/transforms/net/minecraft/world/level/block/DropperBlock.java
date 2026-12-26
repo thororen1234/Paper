@@ -7,7 +7,13 @@ public final class DropperBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after DropperBlock/dispenseFrom(ServerLevel, BlockState, BlockPos)/less_than", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before DropperBlock/dispenseFrom(ServerLevel, BlockState, BlockPos)/call levelEvent",
+            //?} else {
+            /*"after DropperBlock/dispenseFrom(ServerLevel, BlockState, BlockPos)/less_than",
+            *///?}
+            """
                         if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFailedDispenseEvent(world, pos)) // Paper - Add BlockFailedDispenseEvent
         """);
         source.insert("before DropperBlock/dispenseFrom(ServerLevel, BlockState, BlockPos)/call dispense", """

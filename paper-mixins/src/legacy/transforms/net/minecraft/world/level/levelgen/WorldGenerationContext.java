@@ -10,7 +10,13 @@ public final class WorldGenerationContext implements SourceMixin {
         source.insert("after WorldGenerationContext/height", """
             private final @javax.annotation.Nullable net.minecraft.world.level.Level level; // Paper - Flat bedrock generator settings
         """);
-        source.replace("before WorldGenerationContext/<init>(ChunkGenerator, LevelHeightAccessor)", "head WorldGenerationContext/<init>(ChunkGenerator, LevelHeightAccessor)", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before WorldGenerationContext/<init>(ChunkGenerator, LevelHeightAccessor)", "after WorldGenerationContext/<init>(ChunkGenerator, LevelHeightAccessor)/world",
+            //?} else {
+            /*"before WorldGenerationContext/<init>(ChunkGenerator, LevelHeightAccessor)", "head WorldGenerationContext/<init>(ChunkGenerator, LevelHeightAccessor)",
+            *///?}
+            """
             public WorldGenerationContext(ChunkGenerator generator, LevelHeightAccessor world) { this(generator, world, null); } // Paper - Flat bedrock generator settings
             public WorldGenerationContext(ChunkGenerator generator, LevelHeightAccessor world, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level) { // Paper - Flat bedrock generator settings
         """);

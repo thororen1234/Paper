@@ -9,7 +9,13 @@ import org.bukkit.permissions.PermissionAttachmentInfo;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Set;
+//? if >= 1.16.5 {
+import java.util.UUID;
+//?}
 import org.jetbrains.annotations.NotNull;
+//? if >= 1.16.5 {
+import org.jetbrains.annotations.Nullable;
+//?}
 
 /**
  * For when all you care about is just messaging
@@ -18,6 +24,20 @@ public interface MessageCommandSender extends CommandSender {
 
     @Override
     default void sendMessage(@NotNull String[] messages) {
+    //? if >= 1.16.5 {
+        for (String message : messages) {
+            sendMessage(message);
+        }
+    }
+
+    @Override
+    default void sendMessage(@Nullable UUID sender, @NotNull String message) {
+        sendMessage(message);
+    }
+
+    @Override
+    default void sendMessage(@Nullable UUID sender, @NotNull String[] messages) {
+    //?}
         for (String message : messages) {
             sendMessage(message);
         }

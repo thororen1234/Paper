@@ -7,9 +7,11 @@ public final class ChunkSection implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.10.2 {
         source.replace("ChunkSection/blockIds", """
             final DataPaletteBlock blockIds; // Paper - package
         """);
+        //?}
         source.insert("after ChunkSection/<init>(int, boolean)", """
 
             // CraftBukkit start
@@ -30,8 +32,10 @@ public final class ChunkSection implements SourceMixin {
             }
             // CraftBukkit end
         """);
+        //? if >= 1.10.2 {
         source.replace("head ChunkSection/a()", "tail ChunkSection/a()", """
                 return false; // CraftBukkit - MC-80966
         """);
+        //?}
     }
 }

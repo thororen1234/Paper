@@ -7,7 +7,11 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V1914 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V18W48A;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V18W48A;
+    *///?}
 
     public static void register() {
         MCTypeRegistry.TILE_ENTITY.addConverterForId("minecraft:chest", new DataConverter<>(VERSION) {
@@ -24,5 +28,7 @@ public final class V1914 {
         });
     }
 
+    //? if >= 1.20.6 {
     private V1914() {}
+    //?}
 }

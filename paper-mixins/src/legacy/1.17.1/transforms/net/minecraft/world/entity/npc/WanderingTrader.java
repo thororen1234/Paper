@@ -13,9 +13,11 @@ public final class WanderingTrader implements SourceMixin {
             public boolean canDrinkMilk = true;
             // Paper end
         """);
-        source.replace("after WanderingTrader/<init>(EntityType<? extends WanderingTrader>, Level)/call super", "tail WanderingTrader/<init>(EntityType<? extends WanderingTrader>, Level)", """
+        //? if < 1.19.4 {
+        /*source.replace("after WanderingTrader/<init>(EntityType<? extends WanderingTrader>, Level)/call super", "tail WanderingTrader/<init>(EntityType<? extends WanderingTrader>, Level)", """
                 //this.setDespawnDelay(48000); // CraftBukkit - set default from MobSpawnerTrader // Paper - move back to MobSpawnerTrader - Vanilla behavior is that only traders spawned by it have this value set.
         """);
+        *///?}
         source.replace("WanderingTrader/registerGoals()/call isNight", """
                     return this.canDrinkPotion && this.level.isNight() && !entityvillagertrader.isInvisible(); // Paper - Add more WanderingTrader API
         """);

@@ -26,6 +26,14 @@ public final class WorldNBTStorage implements SourceMixin {
         source.replace("after WorldNBTStorage/checkSession()/ioexception", "tail WorldNBTStorage/checkSession()/block [6/6]", """
                     throw new ExceptionWorldConflict("Failed to check session lock for world located at " + this.baseDir + ", aborting. Stop the server and delete the session.lock in this world to prevent further issues."); // Spigot
         """);
+        //? if >= 1.12.2 {
+        source.insert("head WorldNBTStorage/save(EntityHuman)", """
+                if(!com.destroystokyo.paper.PaperConfig.savePlayerData) return; // Paper - Make player data saving configurable
+        """);
+        source.replace("after WorldNBTStorage/save(EntityHuman)/exception", "after WorldNBTStorage/save(EntityHuman)/call warn", """
+                    WorldNBTStorage.b.error("Failed to save player data for {}", entityhuman.getName(), exception); // Paper
+        """);
+        //?}
         source.insert("after WorldNBTStorage/load(EntityHuman)/file", """
                     // Spigot Start
                     boolean usingWrongFile = false;

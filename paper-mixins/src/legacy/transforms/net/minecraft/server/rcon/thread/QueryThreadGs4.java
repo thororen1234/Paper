@@ -7,7 +7,13 @@ public final class QueryThreadGs4 implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after QueryThreadGs4/processPacket(DatagramPacket)/call writeBytes", "after QueryThreadGs4/processPacket(DatagramPacket)/access serverName", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "QueryThreadGs4/processPacket(DatagramPacket)/access serverName",
+            //?} else {
+            /*"after QueryThreadGs4/processPacket(DatagramPacket)/call writeBytes", "after QueryThreadGs4/processPacket(DatagramPacket)/access serverName",
+            *///?}
+            """
 
                                 com.destroystokyo.paper.event.server.GS4QueryEvent.QueryType queryType =
                                     com.destroystokyo.paper.event.server.GS4QueryEvent.QueryType.BASIC;
@@ -28,7 +34,13 @@ public final class QueryThreadGs4 implements SourceMixin {
 
                                 networkDataOutputStream.writeString(queryResponse.getMotd());
         """);
-        source.replace("before QueryThreadGs4/processPacket(DatagramPacket)/access worldName", "before QueryThreadGs4/processPacket(DatagramPacket)/call toByteArray", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before QueryThreadGs4/processPacket(DatagramPacket)/access worldName", "after QueryThreadGs4/processPacket(DatagramPacket)/access hostIp",
+            //?} else {
+            /*"before QueryThreadGs4/processPacket(DatagramPacket)/access worldName", "before QueryThreadGs4/processPacket(DatagramPacket)/call toByteArray",
+            *///?}
+            """
                                 networkDataOutputStream.writeString(queryResponse.getMap());
                                 networkDataOutputStream.writeString(Integer.toString(queryResponse.getCurrentPlayers()));
                                 networkDataOutputStream.writeString(Integer.toString(queryResponse.getMaxPlayers()));
@@ -36,7 +48,13 @@ public final class QueryThreadGs4 implements SourceMixin {
                                 networkDataOutputStream.writeString(queryResponse.getHostname());
                                 // Paper end
         """);
-        source.insert("after QueryThreadGs4/buildRuleResponse(DatagramPacket)/call write [3/7]", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before QueryThreadGs4/buildRuleResponse(DatagramPacket)/use this [11/38]",
+            //?} else {
+            /*"after QueryThreadGs4/buildRuleResponse(DatagramPacket)/call write [3/7]",
+            *///?}
+            """
                     // Paper start
                     // Pack plugins
                     java.util.List<com.destroystokyo.paper.event.server.GS4QueryEvent.QueryResponse.PluginInformation> plugins = java.util.Collections.emptyList();

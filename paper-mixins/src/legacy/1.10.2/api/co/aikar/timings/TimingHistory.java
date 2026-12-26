@@ -98,7 +98,6 @@ public class TimingHistory {
             entries[i++] = new TimingHistoryEntry(handler);
         }
 
-
         // Information about all loaded chunks/entities
         //noinspection unchecked
         this.worlds = toObjectMapper(Bukkit.getWorlds(), new Function<World, JSONPair>() {
@@ -110,10 +109,22 @@ public class TimingHistory {
                     RegionData data = regions.get(new RegionId(chunk.getX(), chunk.getZ()));
 
                     for (Entity entity : chunk.getEntities()) {
+                        //? if >= 1.12.2 {
+                        if (entity == null) {
+                            Bukkit.getLogger().warning("Null entity detected in chunk at position x: " + chunk.getX() + ", z: " + chunk.getZ());
+                            continue;
+                        }
+                        //?}
                         data.entityCounts.get(entity.getType()).increment();
                     }
 
                     for (BlockState tileEntity : chunk.getTileEntities()) {
+                        //? if >= 1.12.2 {
+                        if (tileEntity == null) {
+                            Bukkit.getLogger().warning("Null tileentity detected in chunk at position x: " + chunk.getX() + ", z: " + chunk.getZ());
+                            continue;
+                        }
+                        //?}
                         data.tileEntityCounts.get(tileEntity.getBlock().getType()).increment();
                     }
                 }
@@ -191,11 +202,19 @@ public class TimingHistory {
 
         @SuppressWarnings("unchecked")
         final Map<EntityType, Counter> entityCounts = MRUMapCache.of(LoadingMap.of(
-                new EnumMap<EntityType, Counter>(EntityType.class), Counter.LOADER
+                //? if >= 1.12.2 {
+                new EnumMap<EntityType, Counter>(EntityType.class), k -> new Counter()
+                //?} else {
+                /*new EnumMap<EntityType, Counter>(EntityType.class), Counter.LOADER
+                *///?}
         ));
         @SuppressWarnings("unchecked")
         final Map<Material, Counter> tileEntityCounts = MRUMapCache.of(LoadingMap.of(
-                new EnumMap<Material, Counter>(Material.class), Counter.LOADER
+                //? if >= 1.12.2 {
+                new EnumMap<Material, Counter>(Material.class), k -> new Counter()
+                //?} else {
+                /*new EnumMap<Material, Counter>(Material.class), Counter.LOADER
+                *///?}
         ));
 
         static class RegionId {
@@ -325,13 +344,15 @@ public class TimingHistory {
 
     private static class Counter {
         private int count = 0;
-        @SuppressWarnings({"rawtypes", "SuppressionAnnotation", "Guava"})
+        //? if < 1.12.2 {
+        /*@SuppressWarnings({"rawtypes", "SuppressionAnnotation", "Guava"})
         static Function LOADER = new LoadingMap.Feeder<Counter>() {
             @Override
             public Counter apply() {
                 return new Counter();
             }
         };
+        *///?}
         public int increment() {
             return ++count;
         }

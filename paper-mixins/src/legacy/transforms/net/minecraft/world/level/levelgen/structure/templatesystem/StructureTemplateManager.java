@@ -7,7 +7,13 @@ public final class StructureTemplateManager implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after StructureTemplateManager/readStructure(CompoundTag)/i", "before StructureTemplateManager/readStructure(CompoundTag)/return", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "StructureTemplateManager/readStructure(CompoundTag)/use i",
+            //?} else {
+            /*"after StructureTemplateManager/readStructure(CompoundTag)/i", "before StructureTemplateManager/readStructure(CompoundTag)/return",
+            *///?}
+            """
                 structureTemplate.load(this.blockLookup, ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry.STRUCTURE, nbt, i, SharedConstants.getCurrentVersion().getDataVersion().getVersion())); // Paper
         """);
     }

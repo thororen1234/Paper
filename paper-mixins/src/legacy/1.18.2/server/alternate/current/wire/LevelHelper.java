@@ -1,5 +1,8 @@
 package alternate.current.wire;
 
+//? if >= 1.20.4 {
+import org.bukkit.craftbukkit.block.CraftBlock;
+//?}
 import org.bukkit.event.block.BlockRedstoneEvent;
 
 import net.minecraft.core.BlockPos;
@@ -7,13 +10,25 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.ChunkStatus;
+//? if >= 1.20.6 {
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+//?} else {
+/*import net.minecraft.world.level.chunk.ChunkStatus;
+*///?}
 import net.minecraft.world.level.chunk.LevelChunkSection;
 
-public class LevelHelper {
+//? if >= 1.21.1 {
+class LevelHelper {
+//?} else {
+/*public class LevelHelper {
+*///?}
 
     static int doRedstoneEvent(ServerLevel level, BlockPos pos, int prevPower, int newPower) {
-        BlockRedstoneEvent event = new BlockRedstoneEvent(level.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()), prevPower, newPower);
+        //? if >= 1.20.4 {
+        BlockRedstoneEvent event = new BlockRedstoneEvent(CraftBlock.at(level, pos), prevPower, newPower);
+        //?} else {
+        /*BlockRedstoneEvent event = new BlockRedstoneEvent(level.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()), prevPower, newPower);
+        *///?}
         level.getCraftServer().getPluginManager().callEvent(event);
 
         return event.getNewCurrent();

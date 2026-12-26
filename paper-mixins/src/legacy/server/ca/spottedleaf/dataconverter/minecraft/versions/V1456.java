@@ -7,9 +7,17 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V1456 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V17W49B + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V17W49B + 1;
+    *///?}
 
+    //? if >= 1.20.6 {
     private static byte direction2dTo3d(final byte old) {
+    //?} else {
+    /*protected static byte direction2dTo3d(final byte old) {
+    *///?}
         switch (old) {
             case 0:
                 return 3;

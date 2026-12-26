@@ -25,9 +25,11 @@ public final class EntityTrackerEntry implements SourceMixin {
         source.insert("head EntityTrackerEntry/<init>(Entity, int, int, int, boolean)", """
                 entity.tracker = this; // Paper
         """);
+        //? if >= 1.11.2 {
         source.replace("EntityTrackerEntry/track(List<EntityHuman>)/new PacketPlayOutMount", """
                     this.broadcastIncludingSelf(new PacketPlayOutMount(this.tracker)); // CraftBukkit
         """);
+        //?}
         source.replace("before EntityTrackerEntry/track(List<EntityHuman>)/if [3/21]", "before EntityTrackerEntry/track(List<EntityHuman>)/entityitemframe", """
                 // PAIL : rename
                 if (this.tracker instanceof EntityItemFrame && this.a % 20 == 0) { // Paper
@@ -143,17 +145,35 @@ public final class EntityTrackerEntry implements SourceMixin {
                                 }
                                 // CraftBukkit end
         """);
-        source.insert("before EntityTrackerEntry/updatePlayer(EntityPlayer)/if [13/16]", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "before EntityTrackerEntry/updatePlayer(EntityPlayer)/if [13/16]",
+            //?} else {
+            /*"before EntityTrackerEntry/updatePlayer(EntityPlayer)/if [13/14]",
+            *///?}
+            """
                             // CraftBukkit start - Fix for nonsensical head yaw
                             this.headYaw = MathHelper.d(this.tracker.getHeadRotation() * 256.0F / 360.0F);
                             this.broadcast(new PacketPlayOutEntityHeadRotation(this.tracker, (byte) headYaw));
                             // CraftBukkit end
 
         """);
-        source.insert("tail EntityTrackerEntry/updatePlayer(EntityPlayer)/block [4/19]", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "tail EntityTrackerEntry/updatePlayer(EntityPlayer)/block [4/19]",
+            //?} else {
+            /*"tail EntityTrackerEntry/updatePlayer(EntityPlayer)/block [4/17]",
+            *///?}
+            """
                             updatePassengers(entityplayer); // Paper
         """);
-        source.insert("tail EntityTrackerEntry/updatePlayer(EntityPlayer)/block [19/19]", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "tail EntityTrackerEntry/updatePlayer(EntityPlayer)/block [19/19]",
+            //?} else {
+            /*"tail EntityTrackerEntry/updatePlayer(EntityPlayer)/block [17/17]",
+            *///?}
+            """
                         updatePassengers(entityplayer); // Paper
         """);
         source.insert("head EntityTrackerEntry/c(EntityPlayer)", """

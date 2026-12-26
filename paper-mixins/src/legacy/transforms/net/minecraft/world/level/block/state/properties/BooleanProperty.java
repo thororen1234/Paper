@@ -16,8 +16,15 @@ public final class BooleanProperty implements SourceMixin {
             }
             // Paper end - optimise iblockdata state lookup
         """);
-        source.replace("before BooleanProperty/equals(Object)", "after BooleanProperty/equals(Object)/object", """
+        source.replace("before BooleanProperty/equals(Object)", "after BooleanProperty/equals(Object)/object",
+        //? if >= 1.20.4 {
+            """
             public boolean equals_unused(Object object) { // Paper - Perf: Optimize hashCode/equals
         """);
+        //?} else {
+        /*    """
+            public boolean equals_unused(Object object) { // Paper
+        """);
+        *///?}
     }
 }

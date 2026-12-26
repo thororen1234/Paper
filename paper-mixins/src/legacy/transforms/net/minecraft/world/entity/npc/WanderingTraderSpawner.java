@@ -20,7 +20,13 @@ public final class WanderingTraderSpawner implements SourceMixin {
                 //}
                 // Paper end - Add Wandering Trader spawn rate config options
         """);
-        source.insert("after WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/world", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/access RULE_DO_TRADER_SPAWNING",
+            //?} else {
+            /*"after WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/world",
+            *///?}
+            """
                 // Paper start - Add Wandering Trader spawn rate config options
                 if (this.tickDelay == Integer.MIN_VALUE) {
                     this.tickDelay = world.paperConfig().entities.spawning.wanderingTrader.spawnMinuteLength;
@@ -40,16 +46,38 @@ public final class WanderingTraderSpawner implements SourceMixin {
         source.replace("head WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/block [6/11]", "before WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/access RULE_DOMOBSPAWNING", """
                         this.spawnDelay = world.paperConfig().entities.spawning.wanderingTrader.spawnDayLength;
         """);
-        source.replace("before WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/plus", "before WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/call nextInt", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/plus", "after WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/call setWanderingTraderSpawnChance",
+            //?} else {
+            /*"before WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/plus", "before WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/call nextInt",
+            *///?}
+            """
                             // this.serverLevelData.setWanderingTraderSpawnChance(this.spawnChance); // Paper - We don't need to save this value to disk if it gets set back to a hardcoded value anyways
                             this.spawnChance = Mth.clamp(i + world.paperConfig().entities.spawning.wanderingTrader.spawnChanceFailureIncrement, world.paperConfig().entities.spawning.wanderingTrader.spawnChanceMin, world.paperConfig().entities.spawning.wanderingTrader.spawnChanceMax);
         """);
-        source.replace("after WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/call spawn", "before WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/return [6/7]", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "after WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/call spawn", "after WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/assignment [4/4]",
+            //?} else {
+            /*"after WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/call spawn", "before WanderingTraderSpawner/tick(ServerLevel, boolean, boolean)/return [6/7]",
+            *///?}
+            """
                                 this.spawnChance = world.paperConfig().entities.spawning.wanderingTrader.spawnChanceMin;
                                 // Paper end - Add Wandering Trader spawn rate config options
         """);
-        source.replace("WanderingTraderSpawner/spawn(ServerLevel)/call spawn", """
+        //? if >= 1.21.3 {
+        source.replace("WanderingTraderSpawner/spawn(ServerLevel)/use org", """
+                        WanderingTrader entityvillagertrader = (WanderingTrader) EntityType.WANDERING_TRADER.spawn(world, trader -> trader.setDespawnDelay(48000), blockposition2, EntitySpawnReason.EVENT, false, false, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL); // CraftBukkit // Paper - set despawnTimer before spawn events called
+        """);
+        //?} else if >= 1.20.6 {
+        /*source.replace("WanderingTraderSpawner/spawn(ServerLevel)/call spawn", """
                         WanderingTrader entityvillagertrader = (WanderingTrader) EntityType.WANDERING_TRADER.spawn(world, trader -> trader.setDespawnDelay(48000), blockposition2, MobSpawnType.EVENT, false, false, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL); // CraftBukkit // Paper - set despawnTimer before spawn events called
         """);
+        *///?} else {
+        /*source.replace("WanderingTraderSpawner/spawn(ServerLevel)/call spawn", """
+                        WanderingTrader entityvillagertrader = (WanderingTrader) EntityType.WANDERING_TRADER.spawn(world, null, trader -> trader.setDespawnDelay(48000), blockposition2, MobSpawnType.EVENT, false, false, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL); // CraftBukkit // Paper - set despawnTimer before spawn events called
+        """);
+        *///?}
     }
 }

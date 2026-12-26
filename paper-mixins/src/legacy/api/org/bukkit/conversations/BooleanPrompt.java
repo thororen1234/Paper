@@ -7,7 +7,11 @@ import org.apache.commons.lang.BooleanUtils;
  * BooleanPrompt is the base class for any prompt that requires a boolean
  * response from the user.
  */
-public abstract class BooleanPrompt extends ValidatingPrompt{
+//? if >= 1.12.2 {
+public abstract class BooleanPrompt extends ValidatingPrompt {
+//?} else {
+/*public abstract class BooleanPrompt extends ValidatingPrompt{
+*///?}
 
     public BooleanPrompt() {
         super();

@@ -7,7 +7,17 @@ public final class PathFinder implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after PathFinder/findPath(PathNavigationRegion, Mob, Set<BlockPos>, float, int, float)/node", "after PathFinder/findPath(PathNavigationRegion, Mob, Set<BlockPos>, float, int, float)/map", """
+        //? if >= 1.19.4 {
+        source.replace("PathFinder/findPath(PathNavigationRegion, Mob, Set<BlockPos>, float, int, float)/map", """
+                    // Paper start - remove streams - and optimize collection
+                    List<Map.Entry<Target, BlockPos>> map = Lists.newArrayList();
+                    for (BlockPos pos : positions) {
+                        map.add(new java.util.AbstractMap.SimpleEntry<>(this.nodeEvaluator.getGoal(pos.getX(), pos.getY(), pos.getZ()), pos));
+                    }
+                    // Paper end
+        """);
+        //?} else {
+        /*source.replace("after PathFinder/findPath(PathNavigationRegion, Mob, Set<BlockPos>, float, int, float)/node", "after PathFinder/findPath(PathNavigationRegion, Mob, Set<BlockPos>, float, int, float)/map", """
                 // Paper start - remove streams - and optimize collection
                 List<Map.Entry<Target, BlockPos>> map = Lists.newArrayList();
                 for (BlockPos blockPos : positions) {
@@ -15,19 +25,34 @@ public final class PathFinder implements SourceMixin {
                 }
                 // Paper end
         """);
+        *///?}
         source.replace("head PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)", "after PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/profiler", """
             // Paper start - optimize collection
             private Path findPath(ProfilerFiller profiler, Node startNode, List<Map.Entry<Target, BlockPos>> positions, float followRange, int distance, float rangeMultiplier) {
         """);
-        source.replace("PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/set", """
+        source.replace("PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/set",
+        //? if >= 1.19.4 {
+            """
+                // Set<Target> set = positions.keySet();
+        """);
+        //?} else {
+        /*    """
                 //Set<Target> set = positions.keySet();
         """);
+        *///?}
         source.replace("after PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/assignment [1/9]", "after PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/assignment [2/9]", """
                 startNode.h = this.getBestH(startNode, positions); // Paper - optimize collection
         """);
-        source.replace("before PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/set2", "before PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/i", """
+        source.replace("before PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/set2", "before PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/i",
+        //? if >= 1.19.4 {
+            """
+                // Set<Node> set2 = ImmutableSet.of(); // Paper - unused - diff on change
+        """);
+        //?} else {
+        /*    """
                 //Set<Node> set2 = ImmutableSet.of(); // Paper - unused - diff on change
         """);
+        *///?}
         source.replace("after PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/i", "before PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/j", """
                 List<Map.Entry<Target, BlockPos>> entryList = Lists.newArrayListWithExpectedSize(positions.size()); // Paper - optimize collection
         """);

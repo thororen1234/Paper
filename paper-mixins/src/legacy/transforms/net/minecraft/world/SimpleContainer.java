@@ -7,7 +7,13 @@ public final class SimpleContainer implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after SimpleContainer/maxStack", "after SimpleContainer/bukkitOwner", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "SimpleContainer/use org",
+            //?} else {
+            /*"after SimpleContainer/maxStack", "after SimpleContainer/bukkitOwner",
+            *///?}
+            """
             protected @Nullable org.bukkit.inventory.InventoryHolder bukkitOwner; // Paper - annotation
         """);
         source.insert("head SimpleContainer/getOwner()", """

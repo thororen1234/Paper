@@ -7,7 +7,13 @@ public final class BeaconMenu implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after BeaconMenu/<init>(int, Container, ContainerData, ContainerLevelAccess)/type_cast", "head BeaconMenu/<init>(int, Container, ContainerData, ContainerLevelAccess)/anonymous", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before BeaconMenu/<init>(int, Container, ContainerData, ContainerLevelAccess)/anonymous", "after BeaconMenu/<init>(int, Container, ContainerData, ContainerLevelAccess)/use SimpleContainer",
+            //?} else {
+            /*"after BeaconMenu/<init>(int, Container, ContainerData, ContainerLevelAccess)/type_cast", "head BeaconMenu/<init>(int, Container, ContainerData, ContainerLevelAccess)/anonymous",
+            *///?}
+            """
                 this.beacon = new SimpleContainer(this.createBlockHolder(context), 1) { // CraftBukkit - decompile error // Paper - Add missing InventoryHolders
         """);
         source.insert("tail BeaconMenu/<init>(int, Container, ContainerData, ContainerLevelAccess)/anonymous", """
@@ -33,7 +39,13 @@ public final class BeaconMenu implements SourceMixin {
                 }
                 // Paper end
         """);
-        source.replace("after BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/call hasItem", "before BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/call remove", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/use primary", "after BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/use secondary",
+            //?} else {
+            /*"after BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/call hasItem", "before BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/call remove",
+            *///?}
+            """
                     // Paper start - Add PlayerChangeBeaconEffectEvent
                     io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent event = new io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent((org.bukkit.entity.Player) this.player.player.getBukkitEntity(), convert(primary), convert(secondary), this.access.getLocation().getBlock());
                     if (event.callEvent()) {
@@ -42,10 +54,22 @@ public final class BeaconMenu implements SourceMixin {
                         this.beaconData.set(2, BeaconMenu.encodeEffect(event.getSecondary() == null ? null : org.bukkit.craftbukkit.potion.CraftPotionEffectType.bukkitToMinecraftHolder(event.getSecondary())));// CraftBukkit - decompile error
                     if (event.willConsumeItem()) { // Paper
         """);
-        source.insert("after BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/call remove", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/use Level",
+            //?} else {
+            /*"after BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/call remove",
+            *///?}
+            """
                     } // Paper
         """);
-        source.insert("after BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/call execute", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "after BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/use Level",
+            //?} else {
+            /*"after BeaconMenu/updateEffects(Optional<Holder<MobEffect>>, Optional<Holder<MobEffect>>)/call execute",
+            *///?}
+            """
                     } // Paper end - Add PlayerChangeBeaconEffectEvent
         """);
     }

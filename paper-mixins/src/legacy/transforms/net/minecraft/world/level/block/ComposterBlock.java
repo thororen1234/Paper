@@ -7,14 +7,35 @@ public final class ComposterBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.21.3 {
         source.insert("after ComposterBlock/useItemOn(ItemStack, BlockState, Level, BlockPos, Player, InteractionHand, BlockHitResult)/iblockdata1", """
+                        // Paper start - handle cancelled events
+                        if (iblockdata1 == null) {
+                            return InteractionResult.PASS;
+                        }
+                        // Paper end
+        """);
+        source.replace("before ComposterBlock/insertItem(Entity, BlockState, ServerLevel, ItemStack, BlockPos)/iblockdata1", "after ComposterBlock/insertItem(Entity, BlockState, ServerLevel, ItemStack, BlockPos)/use org",
+        //?} else if >= 1.20.6 {
+        /*source.insert("after ComposterBlock/useItemOn(ItemStack, BlockState, Level, BlockPos, Player, InteractionHand, BlockHitResult)/iblockdata1", """
                         // Paper start - handle cancelled events
                         if (iblockdata1 == null) {
                             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
                         }
                         // Paper end
         """);
-        source.replace("after ComposterBlock/insertItem(Entity, BlockState, ServerLevel, ItemStack, BlockPos)/rand", "after ComposterBlock/insertItem(Entity, BlockState, ServerLevel, ItemStack, BlockPos)/equal_to", """
+        source.replace("after ComposterBlock/insertItem(Entity, BlockState, ServerLevel, ItemStack, BlockPos)/rand", "after ComposterBlock/insertItem(Entity, BlockState, ServerLevel, ItemStack, BlockPos)/equal_to",
+        *///?} else {
+        /*source.insert("after ComposterBlock/use(BlockState, Level, BlockPos, Player, InteractionHand, BlockHitResult)/iblockdata1", """
+                        // Paper start - handle cancelled events
+                        if (iblockdata1 == null) {
+                            return InteractionResult.PASS;
+                        }
+                        // Paper end
+        """);
+        source.replace("after ComposterBlock/insertItem(Entity, BlockState, ServerLevel, ItemStack, BlockPos)/rand", "after ComposterBlock/insertItem(Entity, BlockState, ServerLevel, ItemStack, BlockPos)/equal_to",
+        *///?}
+            """
                     BlockState iblockdata1 = null; // Paper
                     if (false && (state == iblockdata1 || !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(user, pos, iblockdata1))) { // Paper - move event call into addItem
         """);
@@ -31,7 +52,13 @@ public final class ComposterBlock implements SourceMixin {
         source.insert("before ComposterBlock/addItem(Entity, BlockState, LevelAccessor, BlockPos, ItemStack, double)", """
             @Nullable // Paper - make it nullable
         """);
-        source.replace("ComposterBlock/addItem(Entity, BlockState, LevelAccessor, BlockPos, ItemStack, double)/not_equal_to", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "ComposterBlock/addItem(Entity, BlockState, LevelAccessor, BlockPos, ItemStack, double)/use f",
+            //?} else {
+            /*"ComposterBlock/addItem(Entity, BlockState, LevelAccessor, BlockPos, ItemStack, double)/not_equal_to",
+            *///?}
+            """
                 // Paper start - Add CompostItemEvent and EntityCompostItemEvent
                 boolean willRaiseLevel = !((i != 0 || f <= 0.0F) && rand >= (double) f);
                 final io.papermc.paper.event.block.CompostItemEvent event;

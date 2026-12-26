@@ -25,22 +25,46 @@ public final class BlockPumpkin implements SourceMixin {
                         blockList.setTypeId(pos.getX(), pos.getY(), pos.getZ(), 0);
                         // CraftBukkit end
         """);
-        source.replace("after BlockPumpkin/c(World, BlockPosition)/plus [1/4]", "after BlockPumpkin/c(World, BlockPosition)/call addEntity [1/2]", """
+        source.replace(
+            //? if >= 1.12.2 {
+            "after BlockPumpkin/c(World, BlockPosition)/plus [1/4]", "before BlockPumpkin/c(World, BlockPosition)/call g [1/2]",
+            //?} else {
+            /*"after BlockPumpkin/c(World, BlockPosition)/plus [1/4]", "after BlockPumpkin/c(World, BlockPosition)/call addEntity [1/2]",
+            *///?}
+            """
                     // CraftBukkit start
                     if (world.addEntity(entitysnowman, SpawnReason.BUILD_SNOWMAN)) {
                         blockList.updateList();
         """);
-        source.insert("tail BlockPumpkin/c(World, BlockPosition)/block [2/12]", """
+        source.insert(
+            //? if >= 1.12.2 {
+            "tail BlockPumpkin/c(World, BlockPosition)/block [2/14]",
+            //?} else {
+            /*"tail BlockPumpkin/c(World, BlockPosition)/block [2/12]",
+            *///?}
+            """
                     } // CraftBukkit end
         """);
-        source.replace("after BlockPumpkin/c(World, BlockPosition)/k", "tail BlockPumpkin/c(World, BlockPosition)/block [9/12]", """
+        source.replace(
+            //? if >= 1.12.2 {
+            "after BlockPumpkin/c(World, BlockPosition)/k", "tail BlockPumpkin/c(World, BlockPosition)/block [10/14]",
+            //?} else {
+            /*"after BlockPumpkin/c(World, BlockPosition)/k", "tail BlockPumpkin/c(World, BlockPosition)/block [9/12]",
+            *///?}
+            """
                                 // CraftBukkit start
                                 // world.setTypeAndData(shapedetector_shapedetectorcollection.a(i, k, 0).getPosition(), Blocks.AIR.getBlockData(), 2);
                                 BlockPosition pos = shapedetector_shapedetectorcollection.a(i, k, 0).getPosition();
                                 blockList.setTypeId(pos.getX(), pos.getY(), pos.getZ(), 0);
                                 // CraftBukkit end
         """);
-        source.replace("after BlockPumpkin/c(World, BlockPosition)/plus [3/4]", "after BlockPumpkin/c(World, BlockPosition)/call addEntity [2/2]", """
+        source.replace(
+            //? if >= 1.12.2 {
+            "after BlockPumpkin/c(World, BlockPosition)/plus [3/4]", "before BlockPumpkin/c(World, BlockPosition)/call g [2/2]",
+            //?} else {
+            /*"after BlockPumpkin/c(World, BlockPosition)/plus [3/4]", "after BlockPumpkin/c(World, BlockPosition)/call addEntity [2/2]",
+            *///?}
+            """
                     // CraftBukkit start
                     if (world.addEntity(entityirongolem, SpawnReason.BUILD_IRONGOLEM)) {
                         blockList.updateList();

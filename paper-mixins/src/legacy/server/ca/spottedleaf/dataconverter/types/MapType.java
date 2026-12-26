@@ -3,8 +3,9 @@ package ca.spottedleaf.dataconverter.types;
 import java.util.Set;
 
 public interface MapType<K> {
-
+    //? if >= 1.19.4 {
     public TypeUtil getTypeUtil();
+    //?}
 
     @Override
     public int hashCode();
@@ -124,6 +125,7 @@ public interface MapType<K> {
         return this.getList(key, type, null);
     }
 
+    //? if >= 1.19.4 {
     public default ListType getOrCreateList(final K key, final ObjectType type) {
         ListType ret = this.getList(key, type);
         if (ret == null) {
@@ -132,7 +134,7 @@ public interface MapType<K> {
 
         return ret;
     }
-
+    //?}
     public default ListType getList(final K key, final ObjectType type, final ListType dfl) {
         final ListType ret = this.getListUnchecked(key, null);
         final ObjectType retType;
@@ -147,6 +149,7 @@ public interface MapType<K> {
 
     public <T> MapType<T> getMap(final K key);
 
+    //? if >= 1.19.4 {
     public default <T> MapType<T> getOrCreateMap(final K key) {
         MapType<T> ret = this.getMap(key);
         if (ret == null) {
@@ -155,7 +158,7 @@ public interface MapType<K> {
 
         return ret;
     }
-
+    //?}
     public <T> MapType<T> getMap(final K key, final MapType<T> dfl);
 
     public void setMap(final K key, final MapType<?> val);
@@ -163,11 +166,11 @@ public interface MapType<K> {
     public String getString(final K key);
 
     public String getString(final K key, final String dfl);
-
+    //? if >= 1.20.6 {
     public String getForcedString(final K key);
 
     public String getForcedString(final K key, final String dfl);
-
+    //?}
     public void setString(final K key, final String val);
 
     public default void setGeneric(final K key, final Object value) {

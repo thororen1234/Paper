@@ -11,7 +11,11 @@ import ca.spottedleaf.dataconverter.types.Types;
 
 public final class V106 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V15W32C + 2;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V15W32C + 2;
+    *///?}
 
     public static void register() {
         // V106 -> V15W32C + 2

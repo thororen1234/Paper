@@ -7,7 +7,11 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V2679 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V1_16_5 + 93;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V1_16_5 + 93;
+    *///?}
 
     public static void register() {
         MCTypeRegistry.BLOCK_STATE.addStructureConverter(new DataConverter<>(VERSION) {
@@ -33,6 +37,7 @@ public final class V2679 {
             }
         });
     }
-
+    //? if >= 1.20.6 {
     private V2679() {}
+    //?}
 }

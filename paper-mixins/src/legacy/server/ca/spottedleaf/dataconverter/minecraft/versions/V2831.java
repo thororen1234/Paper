@@ -11,7 +11,11 @@ import ca.spottedleaf.dataconverter.types.Types;
 
 public final class V2831 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V1_17_1 + 101;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V1_17_1 + 101;
+    *///?}
 
     public static void register() {
         MCTypeRegistry.UNTAGGED_SPAWNER.addStructureWalker(VERSION, (final MapType<String> root, final long fromVersion, final long toVersion) -> {
@@ -66,6 +70,7 @@ public final class V2831 {
             }
         });
     }
-
+    //? if >= 1.20.6 {
     private V2831() {}
+    //?}
 }

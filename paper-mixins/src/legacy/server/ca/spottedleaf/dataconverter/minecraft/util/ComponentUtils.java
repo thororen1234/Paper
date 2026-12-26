@@ -28,10 +28,11 @@ public final class ComponentUtils {
     }
 
     public static String retrieveTranslationString(final String possibleJson) {
+        //? if >= 1.21.3 {
         if (possibleJson == null) {
             return null;
         }
-
+        //?}
         try {
             final JsonElement element = JsonParser.parseString(possibleJson);
 

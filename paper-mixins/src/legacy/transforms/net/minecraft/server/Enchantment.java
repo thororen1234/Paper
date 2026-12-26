@@ -10,7 +10,13 @@ public final class Enchantment implements SourceMixin {
         source.replace("head Enchantment/getId(Enchantment)", "tail Enchantment/getId(Enchantment)", """
                 return Enchantment.enchantments.a(enchantment); // CraftBukkit - fix decompile error
         """);
-        source.insert("tail Enchantment/g()", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "tail Enchantment/g()",
+            //?} else {
+            /*"tail Enchantment/f()",
+            *///?}
+            """
                 // CraftBukkit start
                 for (Object enchantment : Enchantment.enchantments) {
                     org.bukkit.enchantments.Enchantment.registerEnchantment(new org.bukkit.craftbukkit.enchantments.CraftEnchantment((Enchantment) enchantment));

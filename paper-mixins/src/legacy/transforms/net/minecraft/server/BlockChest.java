@@ -16,6 +16,11 @@ public final class BlockChest implements SourceMixin {
                             Block block = type.getBlock();
                             // Paper end
         """);
+        //? if >= 1.12.2 {
+        source.replace("after BlockChest/a(World, BlockPosition, boolean)/equal_to", "head BlockChest/a(World, BlockPosition, boolean)/block [8/11]", """
+                                if (!flag && this.e(world, blockposition1)) { // Paper - check for allowBlocked flag - MC-99321
+        """);
+        //?}
         source.insert("head BlockChest/j(World, BlockPosition)", """
                 // Paper start - Option ti dsiable chest cat detection
                 if (world.paperConfig.disableChestCatDetection) {

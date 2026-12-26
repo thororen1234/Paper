@@ -11,7 +11,15 @@ public final class BlockPressurePlateWeighted implements SourceMixin {
 
         import org.bukkit.event.entity.EntityInteractEvent; // CraftBukkit
         """);
-        source.replace("head BlockPressurePlateWeighted/e(World, BlockPosition)", "after BlockPressurePlateWeighted/e(World, BlockPosition)/i", """
+        source.replace(
+            //? if >= 1.14.4 {
+            "BlockPressurePlateWeighted/b(World, BlockPosition)/i",
+            //?} else if >= 1.13.2 {
+            /*"head BlockPressurePlateWeighted/b(World, BlockPosition)", "after BlockPressurePlateWeighted/b(World, BlockPosition)/i",
+            *///?} else {
+            /*"head BlockPressurePlateWeighted/e(World, BlockPosition)", "after BlockPressurePlateWeighted/e(World, BlockPosition)/i",
+            *///?}
+            """
                 // CraftBukkit start
                 // int i = Math.min(world.a(Entity.class, BlockPressurePlateWeighted.c.a(blockposition)).size(), this.weight);
                 int i = 0;

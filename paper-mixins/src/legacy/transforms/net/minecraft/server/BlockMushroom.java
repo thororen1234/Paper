@@ -15,10 +15,18 @@ public final class BlockMushroom implements SourceMixin {
         import org.bukkit.event.block.BlockSpreadEvent;
         // CraftBukkit end
         """);
-        source.replace("head BlockMushroom/b(World, BlockPosition, IBlockData, Random)", "before BlockMushroom/b(World, BlockPosition, IBlockData, Random)/i", """
+        source.replace("head BlockMushroom/b(World, BlockPosition, IBlockData, Random)", "before BlockMushroom/b(World, BlockPosition, IBlockData, Random)/i",
+        //? if >= 1.9.4 {
+            """
                 final int sourceX = blockposition.getX(), sourceY = blockposition.getY(), sourceZ = blockposition.getZ(); // CraftBukkit
                 if (random.nextInt(Math.max(1, (int) (100.0F / world.spigotConfig.mushroomModifier) * 25)) == 0) { // Spigot
         """);
+        //?} else {
+        /*    """
+                final int sourceX = blockposition.getX(), sourceY = blockposition.getY(), sourceZ = blockposition.getZ(); // CraftBukkit
+                if (random.nextInt(Math.max(1, (int) world.growthOdds / world.spigotConfig.mushroomModifier * 25)) == 0) { // Spigot            int i = 5;
+        """);
+        *///?}
         source.replace("BlockMushroom/b(World, BlockPosition, IBlockData, Random)/call setTypeAndData", """
                         // CraftBukkit start
                         // world.setTypeAndData(blockposition2, this.getBlockData(), 2);
@@ -34,10 +42,22 @@ public final class BlockMushroom implements SourceMixin {
                         }
                         // CraftBukkit end
         """);
-        source.insert("after BlockMushroom/c(World, BlockPosition, IBlockData, Random)/access BROWN_MUSHROOM", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after BlockMushroom/c(World, BlockPosition, IBlockData, Random)/access BROWN_MUSHROOM",
+            //?} else {
+            /*"after BlockMushroom/d(World, BlockPosition, IBlockData, Random)/access BROWN_MUSHROOM",
+            *///?}
+            """
                     BlockSapling.treeType = TreeType.BROWN_MUSHROOM; // CraftBukkit
         """);
-        source.insert("after BlockMushroom/c(World, BlockPosition, IBlockData, Random)/access RED_MUSHROOM", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after BlockMushroom/c(World, BlockPosition, IBlockData, Random)/access RED_MUSHROOM",
+            //?} else {
+            /*"after BlockMushroom/d(World, BlockPosition, IBlockData, Random)/access RED_MUSHROOM",
+            *///?}
+            """
                     BlockSapling.treeType = TreeType.RED_MUSHROOM; // CraftBukkit
         """);
     }

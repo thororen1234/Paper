@@ -13,7 +13,11 @@ import java.util.regex.Pattern;
 
 public final class V2701 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V21W10A + 2;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V21W10A + 2;
+    *///?}
 
     private static final Pattern INDEX_PATTERN = Pattern.compile("\\[(\\d+)\\]");
 
@@ -55,6 +59,14 @@ public final class V2701 {
 
                     final MapType<String> feature = child.getMap("feature");
                     if (feature == null) {
+                    //? if < 1.18.2 {
+                    /*    continue;
+                    }
+
+                    final String featureName = feature.getString("name");
+
+                    if (featureName == null) {
+                    *///?}
                         continue;
                     }
 
@@ -107,7 +119,11 @@ public final class V2701 {
         return current instanceof String ? (String)current : "";
     }
 
+    //? if >= 1.20.6 {
     private static String convertToString(final MapType<String> feature) {
+    //?} else {
+    /*protected static String convertToString(final MapType<String> feature) {
+    *///?}
         return getReplacement(
                 getNestedString(feature, "type"),
                 getNestedString(feature, "name"),
@@ -200,6 +216,7 @@ public final class V2701 {
 
         return null;
     }
-
+    //? if >= 1.20.6 {
     private V2701() {}
+    //?}
 }

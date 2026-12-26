@@ -10,7 +10,13 @@ public final class ResourceLocation implements SourceMixin {
         source.insert("before ResourceLocation/namespace", """
             public static final String PAPER_NAMESPACE = "paper"; // Paper
         """);
-        source.insert("before ResourceLocation/<init>(String, String)/access namespace", """
+        source.insert(
+            //? if >= 1.21.1 {
+            "before ResourceLocation/<init>(String, String)/access namespace",
+            //?} else {
+            /*"head ResourceLocation/<init>(String, String, ResourceLocation.Dummy)",
+            *///?}
+            """
                 // Paper start - Validate ResourceLocation
                 // Check for the max network string length (capped at Short.MAX_VALUE) as well as the max bytes of a StringTag (length written as an unsigned short)
                 final String resourceLocation = namespace + ":" + path;

@@ -59,6 +59,7 @@ public final class V3685 {
         registerArrowEntity("minecraft:spectral_arrow");
         registerArrowEntity("minecraft:arrow");
     }
-
+    //? if >= 1.20.6 {
     private V3685() {}
+    //?}
 }

@@ -1,6 +1,13 @@
 package com.destroystokyo.paper.event.executor.asm;
 
-import com.destroystokyo.paper.utils.UnsafeUtils;
+//? if >= 1.16.5 {
+import org.jetbrains.annotations.NotNull;
+//?} else if >= 1.13.2 {
+/*import com.destroystokyo.paper.utils.UnsafeUtils;
+import org.jetbrains.annotations.NotNull;
+*///?} else {
+/*import com.destroystokyo.paper.utils.UnsafeUtils;
+*///?}
 
 public interface ClassDefiner {
 
@@ -23,8 +30,16 @@ public interface ClassDefiner {
      * @throws ClassFormatError     if the class data is invalid
      * @throws NullPointerException if any of the arguments are null
      */
-    public Class<?> defineClass(ClassLoader parentLoader, String name, byte[] data);
+    //? if >= 1.13.2 {
+    @NotNull
+    public Class<?> defineClass(@NotNull ClassLoader parentLoader, @NotNull String name, @NotNull byte[] data);
+    //?} else {
+    /*public Class<?> defineClass(ClassLoader parentLoader, String name, byte[] data);
+    *///?}
 
+    //? if >= 1.13.2 {
+    @NotNull
+    //?}
     public static ClassDefiner getInstance() {
         return SafeClassDefiner.INSTANCE;
     }

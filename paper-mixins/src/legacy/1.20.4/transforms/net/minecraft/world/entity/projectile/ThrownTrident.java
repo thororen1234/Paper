@@ -10,7 +10,20 @@ public final class ThrownTrident implements SourceMixin {
         source.insert("tail ThrownTrident/<init>(EntityType<? extends ThrownTrident>, Level)", """
                 this.setBaseDamage(net.minecraft.world.item.TridentItem.BASE_DAMAGE); // Paper - Allow trident custom damage
         """);
-        source.insert("after ThrownTrident/<init>(Level, LivingEntity, ItemStack)/call super", """
+        //? if >= 1.21.3 {
+        source.insert("before ThrownTrident/<init>(Level, LivingEntity, ItemStack)/access ID_LOYALTY", """
+                this.setBaseDamage(net.minecraft.world.item.TridentItem.BASE_DAMAGE); // Paper - Allow trident custom damage
+        """);
+        source.insert("before ThrownTrident/<init>(Level, double, double, double, ItemStack)/access ID_LOYALTY",
+        //?} else if >= 1.21.1 {
+        /*source.insert("after ThrownTrident/<init>(Level, LivingEntity, ItemStack)/type_cast", """
+                this.setBaseDamage(net.minecraft.world.item.TridentItem.BASE_DAMAGE); // Paper - Allow trident custom damage
+        """);
+        source.insert("after ThrownTrident/<init>(Level, double, double, double, ItemStack)/call super",
+        *///?} else {
+        /*source.insert("after ThrownTrident/<init>(Level, LivingEntity, ItemStack)/call super",
+        *///?}
+            """
                 this.setBaseDamage(net.minecraft.world.item.TridentItem.BASE_DAMAGE); // Paper - Allow trident custom damage
         """);
         source.insert("before ThrownTrident/findHitEntity(Vec3, Vec3)", """

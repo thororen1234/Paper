@@ -22,7 +22,11 @@ public final class V2202 {
 
                 final int[] oldBiomes = level.getInts("Biomes");
 
+                //? if >= 1.18.2 {
                 if (oldBiomes == null || oldBiomes.length != 256) {
+                //?} else {
+                /*if (oldBiomes == null) {
+                *///?}
                     return null;
                 }
 
@@ -35,7 +39,11 @@ public final class V2202 {
                         int k = (j << 2) + 2;
                         int l = (n << 2) + 2;
                         int m = l << 4 | k;
+                        //? if >= 1.18.2 {
                         newBiomes[n << 2 | j] = oldBiomes[m];
+                        //?} else {
+                        /*newBiomes[n << 2 | j] = m < oldBiomes.length ? oldBiomes[m] : -1;
+                        *///?}
                     }
                 }
 

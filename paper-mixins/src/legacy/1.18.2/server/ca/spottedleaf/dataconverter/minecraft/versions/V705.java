@@ -13,14 +13,23 @@ import ca.spottedleaf.dataconverter.minecraft.walkers.generic.WalkerUtils;
 import ca.spottedleaf.dataconverter.types.ObjectType;
 import ca.spottedleaf.dataconverter.types.ListType;
 import ca.spottedleaf.dataconverter.types.MapType;
+//? if >= 1.18.2 {
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
+//?} else {
+/*import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+*///?}
 import java.util.HashMap;
 import java.util.Map;
 
 public final class V705 {
 
+    //? if >= 1.18.2 {
     private static final Logger LOGGER = LogUtils.getLogger();
+    //?} else {
+    /*private static final Logger LOGGER = LogManager.getLogger();
+    *///?}
 
     protected static final int VERSION = MCVersions.V1_10_2 + 193;
 

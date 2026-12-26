@@ -46,8 +46,15 @@ public final class DispenseBehaviorProjectile implements SourceMixin {
                 ((Entity) iprojectile).projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource((TileEntityDispenser) isourceblock.getTileEntity());
                 // CraftBukkit end
         """);
-        source.replace("before DispenseBehaviorProjectile/b(ISourceBlock, ItemStack)/int_literal", "before DispenseBehaviorProjectile/b(ISourceBlock, ItemStack)/return", """
+        source.replace("before DispenseBehaviorProjectile/b(ISourceBlock, ItemStack)/int_literal", "before DispenseBehaviorProjectile/b(ISourceBlock, ItemStack)/return",
+        //? if >= 1.10.2 {
+            """
+                // itemstack.cloneAndSubtract(1); // CraftBukkit - Handled during event processing
+        """);
+        //?} else {
+        /*    """
                 // itemstack.a(1); // CraftBukkit - Handled during event processing
         """);
+        *///?}
     }
 }

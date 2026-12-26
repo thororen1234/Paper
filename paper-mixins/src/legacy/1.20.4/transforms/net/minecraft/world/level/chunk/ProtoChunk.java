@@ -35,8 +35,18 @@ public final class ProtoChunk implements SourceMixin {
         source.insert("after ProtoChunk/getBlockState(BlockPos)", """
             // Paper end
         """);
-        source.replace("after ProtoChunk/setBlockState(BlockPos, BlockState, boolean)/call hasDifferentLightProperties", "before ProtoChunk/setBlockState(BlockPos, BlockState, boolean)/call checkBlock", """
+        //? if >= 1.21.3 {
+        source.replace("ProtoChunk/setBlockState(BlockPos, BlockState, boolean)/access skyLightSources", """
+                                // Paper - rewrite chunk system
+        """);
+        //?} else if >= 1.21.1 {
+        /*source.replace("after ProtoChunk/setBlockState(BlockPos, BlockState, boolean)/call hasDifferentLightProperties", "before ProtoChunk/setBlockState(BlockPos, BlockState, boolean)/call checkBlock", """
+                                // Paper - rewrite chunk system
+        """);
+        *///?} else {
+        /*source.replace("after ProtoChunk/setBlockState(BlockPos, BlockState, boolean)/call hasDifferentLightProperties", "before ProtoChunk/setBlockState(BlockPos, BlockState, boolean)/call checkBlock", """
                                 // Paper - starlight - remove skyLightSources
         """);
+        *///?}
     }
 }

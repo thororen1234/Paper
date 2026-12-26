@@ -59,7 +59,13 @@ public final class BeaconBlockEntity implements SourceMixin {
                 // Paper start - fix MC-153086
                 if (this.levels > 0 && !this.beamSections.isEmpty()) {
         """);
-        source.insert("after BeaconBlockEntity/setRemoved()/call playSound", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before BeaconBlockEntity/setRemoved()/use super",
+            //?} else {
+            /*"after BeaconBlockEntity/setRemoved()/call playSound",
+            *///?}
+            """
                 }
                 // Paper end
         """);
@@ -101,7 +107,13 @@ public final class BeaconBlockEntity implements SourceMixin {
                     PotionEffect effect = CraftPotionUtil.toBukkit(new MobEffectInstance(holder, j, b0, true, true));
                     // Paper end - BeaconEffectEvent
         """);
-        source.replace("before BeaconBlockEntity/applyEffect(List, Holder<MobEffect>, int, int)/type_cast", "after BeaconBlockEntity/applyEffect(List, Holder<MobEffect>, int, int)/call addEffect", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before BeaconBlockEntity/applyEffect(List, Holder<MobEffect>, int, int)/call next", "after BeaconBlockEntity/applyEffect(List, Holder<MobEffect>, int, int)/use j",
+            //?} else {
+            /*"before BeaconBlockEntity/applyEffect(List, Holder<MobEffect>, int, int)/type_cast", "after BeaconBlockEntity/applyEffect(List, Holder<MobEffect>, int, int)/call addEffect",
+            *///?}
+            """
                         // Paper start - BeaconEffectEvent
                         entityhuman = (ServerPlayer) iterator.next();
                         BeaconEffectEvent event = new BeaconEffectEvent(block, effect, (org.bukkit.entity.Player) entityhuman.getBukkitEntity(), isPrimary);
@@ -116,7 +128,13 @@ public final class BeaconBlockEntity implements SourceMixin {
             private static void applyEffects(Level world, BlockPos pos, int beaconLevel, @Nullable Holder<MobEffect> primaryEffect, @Nullable Holder<MobEffect> secondaryEffect, @Nullable BeaconBlockEntity blockEntity) {
                 // Paper end - Custom beacon ranges
         """);
-        source.replace("after BeaconBlockEntity/applyEffects(Level, BlockPos, int, Holder<MobEffect>, Holder<MobEffect>)/j", "after BeaconBlockEntity/applyEffects(Level, BlockPos, int, Holder<MobEffect>, Holder<MobEffect>)/list", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "BeaconBlockEntity/applyEffects(Level, BlockPos, int, Holder<MobEffect>, Holder<MobEffect>)/list",
+            //?} else {
+            /*"after BeaconBlockEntity/applyEffects(Level, BlockPos, int, Holder<MobEffect>, Holder<MobEffect>)/j", "after BeaconBlockEntity/applyEffects(Level, BlockPos, int, Holder<MobEffect>, Holder<MobEffect>)/list",
+            *///?}
+            """
                     List list = BeaconBlockEntity.getHumansInRange(world, pos, beaconLevel, blockEntity); // Paper - Custom beacon ranges
         """);
         source.replace("BeaconBlockEntity/applyEffects(Level, BlockPos, int, Holder<MobEffect>, Holder<MobEffect>)/use b0", """

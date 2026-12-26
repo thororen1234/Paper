@@ -7,7 +7,13 @@ public final class ImposterProtoChunk implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before ImposterProtoChunk", "after ImposterProtoChunk/use ProtoChunk", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before ImposterProtoChunk", "after ImposterProtoChunk/use ProtoChunk",
+            //?} else {
+            /*"before ImposterProtoChunk", "head ImposterProtoChunk",
+            *///?}
+            """
         public class ImposterProtoChunk extends ProtoChunk implements ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk { // Paper - rewrite chunk system
         """);
         source.insert("before ImposterProtoChunk/getBlockEntity(BlockPos)", """

@@ -3,8 +3,10 @@ package ca.spottedleaf.dataconverter.types.json;
 import ca.spottedleaf.dataconverter.types.ListType;
 import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.ObjectType;
+//? if >= 1.19.4 {
 import ca.spottedleaf.dataconverter.types.TypeUtil;
 import ca.spottedleaf.dataconverter.types.Types;
+//?}
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -26,11 +28,13 @@ public final class JsonMapType implements MapType<String> {
     public JsonMapType(final JsonObject map, final boolean compressed) {
         this.map = map;
         this.compressed = compressed;
+    //? if >= 1.19.4 {
     }
 
     @Override
     public TypeUtil getTypeUtil() {
         return this.compressed ? Types.JSON_COMPRESSED : Types.JSON;
+    //?}
     }
 
     @Override
@@ -444,6 +448,7 @@ public final class JsonMapType implements MapType<String> {
     }
 
     @Override
+    //? if >= 1.20.6 {
     public String getForcedString(final String key) {
         return this.getForcedString(key, null);
     }
@@ -468,6 +473,7 @@ public final class JsonMapType implements MapType<String> {
     }
 
     @Override
+    //?}
     public void setString(final String key, final String val) {
         this.map.addProperty(key, val);
     }

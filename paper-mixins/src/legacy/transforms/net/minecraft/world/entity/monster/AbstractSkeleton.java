@@ -18,7 +18,13 @@ public final class AbstractSkeleton implements SourceMixin {
         source.replace("AbstractSkeleton/aiStep()/flag", """
                 boolean flag = shouldBurnInDay && this.isSunBurnTick(); // Paper - shouldBurnInDay API
         """);
-        source.replace("AbstractSkeleton/finalizeSpawn(ServerLevelAccessor, DifficultyInstance, MobSpawnType, SpawnGroupData)/multiply", """
+        source.replace(
+            //? if >= 1.20.6 {
+            "AbstractSkeleton/finalizeSpawn(ServerLevelAccessor, DifficultyInstance, MobSpawnType, SpawnGroupData)/multiply",
+            //?} else {
+            /*"AbstractSkeleton/finalizeSpawn(ServerLevelAccessor, DifficultyInstance, MobSpawnType, SpawnGroupData, CompoundTag)/multiply",
+            *///?}
+            """
                 this.setCanPickUpLoot(this.level().paperConfig().entities.behavior.mobsCanAlwaysPickUpLoot.skeletons || randomsource.nextFloat() < 0.55F * difficulty.getSpecialMultiplier()); // Paper - Add world settings for mobs picking up loot
         """);
         source.replace("AbstractSkeleton/performRangedAttack(LivingEntity, float)/event", """

@@ -7,7 +7,13 @@ public final class BlockStateBoolean implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before BlockStateBoolean/equals(Object)", "after BlockStateBoolean/equals(Object)/object", """
+        source.replace(
+            //? if >= 1.14.4 {
+            "before BlockStateBoolean/equals(Object)", "after BlockStateBoolean/equals(Object)/object",
+            //?} else {
+            /*"before BlockStateBoolean/equals(Object)", "head BlockStateBoolean/equals(Object)",
+            *///?}
+            """
             public boolean equals_unused(Object object) { // Paper
         """);
     }

@@ -7,8 +7,15 @@ public final class WebBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after WebBlock/entityInside(BlockState, Level, BlockPos, Entity)/pos", """
+        source.insert("after WebBlock/entityInside(BlockState, Level, BlockPos, Entity)/pos",
+        //? if >= 1.20.4 {
+            """
                 if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
         """);
+        //?} else {
+        /*    """
+                if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(world, pos)).callEvent()) { return; } // Paper
+        """);
+        *///?}
     }
 }

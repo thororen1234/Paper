@@ -9,7 +9,9 @@ import org.apache.commons.lang.Validate;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Fish;
-import org.bukkit.entity.LivingEntity;
+//? if < 1.12.2 {
+/*import org.bukkit.entity.LivingEntity;
+*///?}
 import org.bukkit.projectiles.ProjectileSource;
 
 public class CraftFish extends AbstractProjectile implements Fish {
@@ -73,8 +75,8 @@ public class CraftFish extends AbstractProjectile implements Fish {
         }
     }
     // Paper end
-
-    @Deprecated
+    //? if < 1.12.2 {
+    /*@Deprecated
     public LivingEntity _INVALID_getShooter() {
         return (LivingEntity) getShooter();
     }
@@ -83,4 +85,5 @@ public class CraftFish extends AbstractProjectile implements Fish {
     public void _INVALID_setShooter(LivingEntity shooter) {
         setShooter(shooter);
     }
+    *///?}
 }

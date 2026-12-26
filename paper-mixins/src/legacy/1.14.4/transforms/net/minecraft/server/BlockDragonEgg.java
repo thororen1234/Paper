@@ -11,7 +11,13 @@ public final class BlockDragonEgg implements SourceMixin {
 
         import org.bukkit.event.block.BlockFromToEvent; // CraftBukkit
         """);
-        source.insert("after BlockDragonEgg/d(IBlockData, World, BlockPosition)/call isAir", """
+        source.insert(
+            //? if >= 1.14.4 {
+            "after BlockDragonEgg/d(IBlockData, World, BlockPosition)/call isAir",
+            //?} else {
+            /*"after BlockDragonEgg/b(IBlockData, World, BlockPosition)/call isAir",
+            *///?}
+            """
                         // CraftBukkit start
                         org.bukkit.block.Block from = world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());
                         org.bukkit.block.Block to = world.getWorld().getBlockAt(blockposition1.getX(), blockposition1.getY(), blockposition1.getZ());

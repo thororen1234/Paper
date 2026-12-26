@@ -9,7 +9,11 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Represents a captured state of a chest.
  */
-public interface Chest extends Container, LootableBlockInventory { // Paper
+//? if >= 1.16.5 {
+public interface Chest extends Container, LootableBlockInventory, Lidded { // Paper
+//?} else {
+/*public interface Chest extends Container, LootableBlockInventory { // Paper
+*///?}
 
     /**
      * Gets the inventory of the chest block represented by this block state.

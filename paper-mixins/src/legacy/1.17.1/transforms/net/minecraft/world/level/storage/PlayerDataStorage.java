@@ -13,8 +13,15 @@ public final class PlayerDataStorage implements SourceMixin {
         source.replace("after PlayerDataStorage/load(Player)/usingWrongFile", "after PlayerDataStorage/load(Player)/logical_complement", """
                     if ( org.bukkit.Bukkit.getOnlineMode() && !file.exists() ) // Paper - Check online mode first
         """);
-        source.replace("PlayerDataStorage/load(Player)/call load", """
+        source.replace("PlayerDataStorage/load(Player)/call load",
+        //? if >= 1.19.4 {
+            """
+                    player.load(ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry.PLAYER, nbttagcompound, i, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion())); // Paper - replace player converter
+        """);
+        //?} else {
+        /*    """
                     player.load(ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry.PLAYER, nbttagcompound, i, net.minecraft.SharedConstants.getCurrentVersion().getWorldVersion())); // Paper - replace player converter
         """);
+        *///?}
     }
 }

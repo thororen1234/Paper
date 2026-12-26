@@ -18,7 +18,19 @@ public final class EntityBoat implements SourceMixin {
         import org.bukkit.event.vehicle.VehicleMoveEvent;
         // CraftBukkit end
         """);
-        source.insert("before EntityBoat/<init>(World)", """
+        //? if >= 1.11.2 {
+        source.insert("after EntityBoat/aI", """
+
+            // CraftBukkit start
+            // PAIL: Some of these haven't worked since a few updates, and since 1.9 they are less and less applicable.
+            public double maxSpeed = 0.4D;
+            public double occupiedDeceleration = 0.2D;
+            public double unoccupiedDeceleration = -1;
+            public boolean landBoats = false;
+            // CraftBukkit end
+        """);
+        //?} else {
+        /*source.insert("before EntityBoat/<init>(World)", """
             // CraftBukkit start
             // PAIL: Some of these haven't worked since a few updates, and since 1.9 they are less and less applicable.
             public double maxSpeed = 0.4D;
@@ -31,6 +43,7 @@ public final class EntityBoat implements SourceMixin {
         source.insert("tail EntityBoat/<init>(World, double, double, double)", """
                 this.world.getServer().getPluginManager().callEvent(new org.bukkit.event.vehicle.VehicleCreateEvent((Vehicle) this.getBukkitEntity())); // CraftBukkit
         """);
+        *///?}
         source.insert("before EntityBoat/damageEntity(DamageSource, float)/call d", """
                         // CraftBukkit start
                         Vehicle vehicle = (Vehicle) this.getBukkitEntity();
@@ -77,12 +90,27 @@ public final class EntityBoat implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        source.insert("before EntityBoat/m()", """
+        //? if >= 1.12.2 {
+        source.insert("before EntityBoat/B_()", """
+            private Location lastLocation; // CraftBukkit
+        """);
+        source.replace("after EntityBoat/B_()/if [4/13]", "before EntityBoat/B_()/access lastX", "");
+        source.insert("after EntityBoat/B_()/if [5/13]",
+        //?} else if >= 1.11.2 {
+        /*source.insert("before EntityBoat/A_()", """
+            private Location lastLocation; // CraftBukkit
+        """);
+        source.replace("after EntityBoat/A_()/if [4/11]", "before EntityBoat/A_()/access locX", "");
+        source.insert("after EntityBoat/A_()/if [5/11]",
+        *///?} else {
+        /*source.insert("before EntityBoat/m()", """
             private Location lastLocation; // CraftBukkit
 
         """);
         source.replace("after EntityBoat/m()/if [4/11]", "before EntityBoat/m()/access locX", "");
-        source.insert("after EntityBoat/m()/if [5/11]", """
+        source.insert("after EntityBoat/m()/if [5/11]",
+        *///?}
+            """
 
                 // CraftBukkit start
                 org.bukkit.Server server = this.world.getServer();

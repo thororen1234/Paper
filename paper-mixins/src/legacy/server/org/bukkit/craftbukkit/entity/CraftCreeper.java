@@ -13,12 +13,16 @@ public class CraftCreeper extends CraftMonster implements Creeper {
         super(server, entity);
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public boolean isPowered() {
         return getHandle().isPowered();
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public void setPowered(boolean powered) {
         CraftServer server = this.server;
         Creeper entity = (Creeper) this.getHandle().getBukkitEntity();
@@ -65,6 +69,7 @@ public class CraftCreeper extends CraftMonster implements Creeper {
     }
 
     @Override
+    //? if >= 1.14.4 {
     public void explode() {
         getHandle().explode();
     }
@@ -75,6 +80,7 @@ public class CraftCreeper extends CraftMonster implements Creeper {
     }
 
     @Override
+    //?}
     public EntityCreeper getHandle() {
         return (EntityCreeper) entity;
     }
@@ -84,7 +90,9 @@ public class CraftCreeper extends CraftMonster implements Creeper {
         return "CraftCreeper";
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public EntityType getType() {
         return EntityType.CREEPER;
     }
@@ -101,5 +109,10 @@ public class CraftCreeper extends CraftMonster implements Creeper {
     public int getFuseTicks() {
         return getHandle().fuseTicks;
     }
+    //? if < 1.14.4 {
+    /*public void explode() {
+        getHandle().explode();
+    }
+    *///?}
     // Paper end
 }

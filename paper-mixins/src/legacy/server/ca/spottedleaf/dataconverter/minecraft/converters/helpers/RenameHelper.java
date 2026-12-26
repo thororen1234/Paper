@@ -1,8 +1,12 @@
 package ca.spottedleaf.dataconverter.minecraft.converters.helpers;
 
+//? if >= 1.20.6 {
 import ca.spottedleaf.dataconverter.types.ListType;
+//?}
 import ca.spottedleaf.dataconverter.types.MapType;
+//? if >= 1.20.6 {
 import ca.spottedleaf.dataconverter.types.ObjectType;
+//?}
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -86,12 +90,17 @@ public final class RenameHelper {
         data.setString(key, renamed);
     }
 
+    //? if >= 1.20.6 {
     public static void renameListMapItems(final MapType<String> data, final String listPath, final String mapPath,
                                           final Function<String, String> renamer) {
         if (data == null) {
             return;
         }
+    //?} else {
+    /*private RenameHelper() {}
+    *///?}
 
+    //? if >= 1.20.6 {
         final ListType list = data.getList(listPath, ObjectType.MAP);
         if (list == null) {
             return;
@@ -103,4 +112,5 @@ public final class RenameHelper {
     }
 
     private RenameHelper() {}
+    //?}
 }

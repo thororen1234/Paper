@@ -40,7 +40,15 @@ public final class MobSpawnSettings implements SourceMixin {
                 }
                 // use toImmutableEnumMap collector
         """);
-        source.replace("after MobSpawnSettings/Builder/call of", "after MobSpawnSettings/Builder/spawners", """
+        source.replace(
+            //? if >= 1.21.4 {
+            "MobSpawnSettings/Builder/key",
+            //?} else if >= 1.21.3 {
+            /*"before MobSpawnSettings/Builder/type_cast", "after MobSpawnSettings/Builder/spawners",
+            *///?} else {
+            /*"after MobSpawnSettings/Builder/call of", "after MobSpawnSettings/Builder/spawners",
+            *///?}
+            """
                     .collect(Maps.toImmutableEnumMap(mobCategory -> (MobCategory)mobCategory, mobCategory -> new MobList())); // Use MobList instead of ArrayList
                 // Paper end - Perf: keep track of data in a pair set to give O(1) contains calls
         """);

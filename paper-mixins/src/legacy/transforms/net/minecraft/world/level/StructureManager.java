@@ -27,8 +27,14 @@ public final class StructureManager implements SourceMixin {
             public StructureStart getStructureWithPieceAt(BlockPos pos, Predicate<Holder<Structure>> predicate, @Nullable ServerLevelAccessor levelAccessor) {
                 // Paper end - Fix swamp hut cat generation deadlock
         """);
-        source.replace("StructureManager/getStructureWithPieceAt(BlockPos, Predicate<Holder<Structure>>)/call map", """
+        //? if >= 1.21.3 {
+        source.replace("StructureManager/getStructureWithPieceAt(BlockPos, Predicate<Holder<Structure>>)/call get", """
+                    new ChunkPos(pos), structure -> registry.get(registry.getId(structure)).map(predicate::test).orElse(false), levelAccessor // Paper - Fix swamp hut cat generation deadlock
+        """);
+        //?} else {
+        /*source.replace("StructureManager/getStructureWithPieceAt(BlockPos, Predicate<Holder<Structure>>)/call map", """
                     new ChunkPos(pos), structure -> registry.getHolder(registry.getId(structure)).map(predicate::test).orElse(false), levelAccessor // Paper - Fix swamp hut cat generation deadlock
         """);
+        *///?}
     }
 }

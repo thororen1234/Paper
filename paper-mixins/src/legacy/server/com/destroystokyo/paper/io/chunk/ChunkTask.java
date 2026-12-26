@@ -2,7 +2,11 @@ package com.destroystokyo.paper.io.chunk;
 
 import com.destroystokyo.paper.io.PaperFileIOThread;
 import com.destroystokyo.paper.io.PrioritizedTaskQueue;
-import net.minecraft.server.WorldServer;
+//? if >= 1.16.5 {
+import net.minecraft.server.level.WorldServer;
+//?} else {
+/*import net.minecraft.server.WorldServer;
+*///?}
 
 abstract class ChunkTask extends PrioritizedTaskQueue.PrioritizedTask implements Runnable {
 

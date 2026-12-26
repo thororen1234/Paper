@@ -7,12 +7,21 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V111 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V15W33B;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V15W33B;
+    *///?}
 
     public static void register() {
+        //? if >= 1.20.6 {
         final EntityRotationFix rotationFix = new EntityRotationFix(VERSION);
         MCTypeRegistry.ENTITY.addConverterForId("Painting", rotationFix);
         MCTypeRegistry.ENTITY.addConverterForId("ItemFrame", rotationFix);
+        //?} else {
+        /*MCTypeRegistry.ENTITY.addConverterForId("Painting", new EntityRotationFix("Painting"));
+        MCTypeRegistry.ENTITY.addConverterForId("ItemFrame", new EntityRotationFix("ItemFrame"));
+        *///?}
     }
 
     private V111() {}
@@ -26,8 +35,16 @@ public final class V111 {
                 {1, 0, 0}
         };
 
+        //? if >= 1.20.6 {
         public EntityRotationFix(final int version) {
             super(version);
+        //?} else {
+        /*protected final String id;
+
+        public EntityRotationFix(final String id) {
+            super(VERSION);
+            this.id = id;
+        *///?}
         }
 
         @Override

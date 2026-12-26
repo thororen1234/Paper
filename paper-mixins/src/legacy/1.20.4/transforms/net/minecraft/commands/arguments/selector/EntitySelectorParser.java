@@ -18,5 +18,10 @@ public final class EntitySelectorParser implements SourceMixin {
                 this.parsingEntityArgumentSuggestions = parsingEntityArgumentSuggestions;
                 // Paper end - tell clients to ask server for suggestions for EntityArguments
         """);
+        //? if >= 1.21.1 {
+        source.replace("after EntitySelectorParser/allowSelectors(S)/instance_of", "after EntitySelectorParser/allowSelectors(S)/int_literal", """
+                    if (source instanceof net.minecraft.commands.CommandSourceStack stack ? stack.bypassSelectorPermissions || stack.hasPermission(2, "minecraft.command.selector") : icompletionprovider.hasPermission(2)) { // Paper - Fix EntityArgument permissions
+        """);
+        //?}
     }
 }

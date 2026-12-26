@@ -13,8 +13,10 @@ public final class CrashReport implements SourceMixin {
         source.insert("head CrashReport/forThrowable(Throwable, String)", """
                 if (cause instanceof ThreadDeath) com.destroystokyo.paper.util.SneakyThrow.sneaky(cause); // Paper
         """);
+        //? if >= 1.20.4 {
         source.replace("head CrashReport/preload()", "after CrashReport/preload()/call allocate", """
                 // MemoryReserve.allocate(); // Paper - Disable memory reserve allocating
         """);
+        //?}
     }
 }

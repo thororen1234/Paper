@@ -7,14 +7,26 @@ public final class WorldData implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after use javax",
+            //?} else {
+            /*"after use java",
+            *///?}
+            """
         // CraftBukkit start
         import org.bukkit.Bukkit;
         import org.bukkit.event.weather.ThunderChangeEvent;
         import org.bukkit.event.weather.WeatherChangeEvent;
         // CraftBukkit end
         """);
-        source.insert("after WorldData/O", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after WorldData/O",
+            //?} else {
+            /*"after WorldData/K",
+            *///?}
+            """
             public WorldServer world; // CraftBukkit
         """);
         source.insert("head WorldData/setThundering(boolean)", """
@@ -53,7 +65,9 @@ public final class WorldData implements SourceMixin {
                 }
                 // CraftBukkit end
         """);
-        source.insert("tail WorldData", """
+        source.insert("tail WorldData",
+        //? if >= 1.9.4 {
+            """
 
             // CraftBukkit start - Check if the name stored in NBT is the correct one
             public void checkName( String name ) {
@@ -63,5 +77,17 @@ public final class WorldData implements SourceMixin {
             }
             // CraftBukkit end
         """);
+        //?} else {
+        /*    """
+
+            // CraftBukkit start - Check if the name stored in NBT is the correct one
+            public void checkName( String name ) {
+                if ( !this.n.equals( name ) ) {
+                    this.n = name;
+                }
+            }
+            // CraftBukkit end
+        """);
+        *///?}
     }
 }

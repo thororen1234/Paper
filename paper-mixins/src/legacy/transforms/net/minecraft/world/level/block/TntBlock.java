@@ -32,6 +32,7 @@ public final class TntBlock implements SourceMixin {
                     }
                     // Paper end - TNTPrimeEvent
         """);
+        //? if >= 1.20.6 {
         source.insert("before TntBlock/useItemOn(ItemStack, BlockState, Level, BlockPos, Player, InteractionHand, BlockHitResult)/call explode", """
                     // Paper start - TNTPrimeEvent
                     org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
@@ -40,6 +41,16 @@ public final class TntBlock implements SourceMixin {
                     }
                     // Paper end - TNTPrimeEvent
         """);
+        //?} else {
+        /*source.insert("before TntBlock/use(BlockState, Level, BlockPos, Player, InteractionHand, BlockHitResult)/call explode", """
+                    // Paper start - TNTPrimeEvent
+                    org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(world, pos);
+                    if (!new com.destroystokyo.paper.event.block.TNTPrimeEvent(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.ITEM, player.getBukkitEntity()).callEvent()) {
+                        return InteractionResult.FAIL;
+                    }
+                    // Paper end - TNTPrimeEvent
+        """);
+        *///?}
         source.replace("before TntBlock/onProjectileHit(Level, BlockState, BlockHitResult, Projectile)/conditional_or", "before TntBlock/onProjectileHit(Level, BlockState, BlockHitResult, Projectile)/return", """
                         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(projectile, blockposition, state.getFluidState().createLegacyBlock()) || !CraftEventFactory.callTNTPrimeEvent(world, blockposition, PrimeCause.PROJECTILE, projectile, null)) { // Paper - fix wrong block state
         """);

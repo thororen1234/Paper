@@ -10,7 +10,11 @@ import java.util.Map;
 
 public final class V1800 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V1_13_2 + 169;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V1_13_2 + 169;
+    *///?}
 
     public static final Map<String, String> RENAMED_ITEM_IDS = new HashMap<>(
             ImmutableMap.<String, String>builder()
@@ -20,17 +24,30 @@ public final class V1800 {
                     .build()
     );
 
+    //? if < 1.20.6 {
+    /*private V1800() {}
+    *///?}
     private static void registerMob(final String id) {
+        //? if >= 1.20.6 {
         V100.registerEquipment(VERSION, id);
+        //?} else {
+        /*MCTypeRegistry.ENTITY.addWalker(VERSION, id, new DataWalkerItemLists("ArmorItems", "HandItems"));
+        *///?}
     }
 
     public static void register() {
         ConverterAbstractItemRename.register(VERSION, RENAMED_ITEM_IDS::get);
 
         registerMob("minecraft:panda");
+        //? if >= 1.20.6 {
         MCTypeRegistry.ENTITY.addWalker(VERSION, "minecraft:pillager", new DataWalkerItemLists("Inventory"));
         V100.registerEquipment(VERSION, "minecraft:pillager");
+        //?} else {
+        /*MCTypeRegistry.ENTITY.addWalker(VERSION, "minecraft:pillager", new DataWalkerItemLists("Inventory", "ArmorItems", "HandItems"));
+        *///?}
     }
 
+    //? if >= 1.20.6 {
     private V1800() {}
+    //?}
 }

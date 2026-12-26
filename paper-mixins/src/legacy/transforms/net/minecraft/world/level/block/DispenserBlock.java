@@ -10,7 +10,13 @@ public final class DispenserBlock implements SourceMixin {
         source.insert("after DispenserBlock/dispenseFrom(ServerLevel, BlockPos)/less_than", """
                     if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFailedDispenseEvent(world, pos)) {// Paper - BlockFailedDispenseEvent is called here
         """);
-        source.insert("after DispenserBlock/dispenseFrom(ServerLevel, BlockPos)/call gameEvent", """
+        source.insert(
+            //? if >= 1.19.4 {
+            "after DispenserBlock/dispenseFrom(ServerLevel, BlockPos)/null_literal",
+            //?} else {
+            /*"after DispenserBlock/dispenseFrom(ServerLevel, BlockPos)/call gameEvent",
+            *///?}
+            """
                     } // Paper
         """);
         source.insert("before DispenserBlock/dispenseFrom(ServerLevel, BlockPos)/assignment", """

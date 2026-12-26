@@ -40,7 +40,13 @@ public final class BaseContainerBlockEntity implements SourceMixin {
                 } else { // logic below is replaced by logic above
                 // Paper end - Add BlockLockCheckEvent
         """);
-        source.replace("after BaseContainerBlockEntity/canUnlock(Player, LockCode, Component)/parenthesized", "after BaseContainerBlockEntity/canUnlock(Player, LockCode, Component)/string_literal", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "BaseContainerBlockEntity/canUnlock(Player, LockCode, Component)/string_literal",
+            //?} else {
+            /*"after BaseContainerBlockEntity/canUnlock(Player, LockCode, Component)/parenthesized", "after BaseContainerBlockEntity/canUnlock(Player, LockCode, Component)/string_literal",
+            *///?}
+            """
                     player.displayClientMessage(Component.translatable("container.isLocked", containerName), true); // Paper - diff on change
         """);
         source.insert("tail BaseContainerBlockEntity/canUnlock(Player, LockCode, Component)", """

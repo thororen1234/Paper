@@ -7,7 +7,13 @@ public final class PathfinderGoalHurtByTarget implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("head PathfinderGoalHurtByTarget/c()", "after PathfinderGoalHurtByTarget/c()/call setGoalTarget", """
+        source.replace(
+            //? if >= 1.9.4 {
+            "head PathfinderGoalHurtByTarget/c()", "after PathfinderGoalHurtByTarget/c()/call setGoalTarget",
+            //?} else {
+            /*"head PathfinderGoalHurtByTarget/c()", "before PathfinderGoalHurtByTarget/c()/call be",
+            *///?}
+            """
                 this.e.setGoalTarget(this.e.getLastDamager(), org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY, true); // CraftBukkit - reason
         """);
         source.replace("head PathfinderGoalHurtByTarget/a(EntityCreature, EntityLiving)", "tail PathfinderGoalHurtByTarget/a(EntityCreature, EntityLiving)", """

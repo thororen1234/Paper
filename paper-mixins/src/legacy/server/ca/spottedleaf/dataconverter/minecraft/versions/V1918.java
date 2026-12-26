@@ -8,7 +8,13 @@ import ca.spottedleaf.dataconverter.types.Types;
 
 public final class V1918 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V18W49A + 2;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V18W49A + 2;
+
+    private V1918() {}
+    *///?}
 
     private static String getProfessionString(final int professionId, final int careerId) {
         if (professionId == 0) {
@@ -60,6 +66,7 @@ public final class V1918 {
         MCTypeRegistry.ENTITY.addConverterForId("minecraft:villager", converter);
         MCTypeRegistry.ENTITY.addConverterForId("minecraft:zombie_villager", converter);
     }
-
+    //? if >= 1.20.6 {
     private V1918() {}
+    //?}
 }

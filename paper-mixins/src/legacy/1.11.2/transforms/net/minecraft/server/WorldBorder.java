@@ -7,7 +7,13 @@ public final class WorldBorder implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after WorldBorder/l", """
+        source.insert(
+            //? if >= 1.13.2 {
+            "after WorldBorder/i",
+            //?} else {
+            /*"after WorldBorder/l",
+            *///?}
+            """
             public WorldServer world; // CraftBukkit
         """);
         source.replace("before WorldBorder/a(BlockPosition)", "head WorldBorder/a(BlockPosition)", """

@@ -3,15 +3,27 @@ package ca.spottedleaf.dataconverter.minecraft.versions;
 import ca.spottedleaf.dataconverter.converters.DataConverter;
 import ca.spottedleaf.dataconverter.minecraft.MCVersions;
 import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
+//? if >= 1.20.6 {
 import ca.spottedleaf.dataconverter.minecraft.walkers.generic.WalkerUtils;
+//?} else {
+/*import ca.spottedleaf.dataconverter.minecraft.walkers.itemstack.DataWalkerItemLists;
+*///?}
 import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V702 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V1_10_2 + 190;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V1_10_2 + 190;
+    *///?}
 
     private static void registerMob(final String id) {
+        //? if >= 1.20.6 {
         V100.registerEquipment(VERSION, id);
+        //?} else {
+        /*MCTypeRegistry.ENTITY.addWalker(VERSION, id, new DataWalkerItemLists("ArmorItems", "HandItems"));
+        *///?}
     }
 
     public static void register() {
@@ -45,10 +57,12 @@ public final class V702 {
         });
 
         registerMob("ZombieVillager");
+        //? if >= 1.20.6 {
         MCTypeRegistry.ENTITY.addWalker(VERSION, "ZombieVillager", (final MapType<String> root, final long fromVersion, final long toVersion) -> {
             WalkerUtils.convertList(MCTypeRegistry.VILLAGER_TRADE, root.getMap("Offers"), "Recipes", fromVersion, toVersion);
             return null;
         });
+        //?}
         registerMob( "Husk");
     }
 

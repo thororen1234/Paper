@@ -27,7 +27,13 @@ public final class EntitySheep implements SourceMixin {
         source.insert("tail EntitySheep/<init>(World)", """
                 this.container.resultInventory = new InventoryCraftResult(); // CraftBukkit - add result slot for event
         """);
-        source.insert("before EntitySheep/a(EntityHuman, EnumHand)/call setSheared", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "before EntitySheep/a(EntityHuman, EnumHand)/call setSheared",
+            //?} else {
+            /*"before EntitySheep/a(EntityHuman, EnumHand, ItemStack)/call setSheared",
+            *///?}
+            """
                         // CraftBukkit start
                         PlayerShearEntityEvent event = new PlayerShearEntityEvent((org.bukkit.entity.Player) entityhuman.getBukkitEntity(), this.getBukkitEntity());
                         this.world.getServer().getPluginManager().callEvent(event);
@@ -38,13 +44,31 @@ public final class EntitySheep implements SourceMixin {
                         // CraftBukkit end
 
         """);
-        source.insert("after EntitySheep/a(EntityHuman, EnumHand)/j", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "after EntitySheep/a(EntityHuman, EnumHand)/j",
+            //?} else {
+            /*"after EntitySheep/a(EntityHuman, EnumHand, ItemStack)/j",
+            *///?}
+            """
                             this.forceDrops = true; // CraftBukkit
         """);
-        source.insert("after EntitySheep/a(EntityHuman, EnumHand)/entityitem", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "after EntitySheep/a(EntityHuman, EnumHand)/entityitem",
+            //?} else {
+            /*"after EntitySheep/a(EntityHuman, EnumHand, ItemStack)/entityitem",
+            *///?}
+            """
                             this.forceDrops = false; // CraftBukkit
         """);
-        source.insert("head EntitySheep/A()", """
+        source.insert(
+            //? if >= 1.10.2 {
+            "head EntitySheep/A()",
+            //?} else {
+            /*"head EntitySheep/B()",
+            *///?}
+            """
                 // CraftBukkit start
                 SheepRegrowWoolEvent event = new SheepRegrowWoolEvent((org.bukkit.entity.Sheep) this.getBukkitEntity());
                 this.world.getServer().getPluginManager().callEvent(event);

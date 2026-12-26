@@ -3,8 +3,10 @@ package ca.spottedleaf.dataconverter.types.json;
 import ca.spottedleaf.dataconverter.types.ListType;
 import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.ObjectType;
+//? if >= 1.19.4 {
 import ca.spottedleaf.dataconverter.types.TypeUtil;
 import ca.spottedleaf.dataconverter.types.Types;
+//?}
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -23,11 +25,13 @@ public final class JsonListType implements ListType {
     public JsonListType(final JsonArray array, final boolean compressed) {
         this.array = array;
         this.compressed = compressed;
+    //? if >= 1.19.4 {
     }
 
     @Override
     public TypeUtil getTypeUtil() {
         return this.compressed ? Types.JSON_COMPRESSED : Types.JSON;
+    //?}
     }
 
     @Override

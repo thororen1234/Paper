@@ -7,7 +7,13 @@ public final class BlockPlant implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("head BlockPlant/updateState(IBlockData, EnumDirection, IBlockData, GeneratorAccess, BlockPosition, BlockPosition)/block", "tail BlockPlant/updateState(IBlockData, EnumDirection, IBlockData, GeneratorAccess, BlockPosition, BlockPosition)", """
+        source.replace(
+            //? if >= 1.14.4 {
+            "head BlockPlant/updateState(IBlockData, EnumDirection, IBlockData, GeneratorAccess, BlockPosition, BlockPosition)/block", "tail BlockPlant/updateState(IBlockData, EnumDirection, IBlockData, GeneratorAccess, BlockPosition, BlockPosition)",
+            //?} else {
+            /*"head BlockPlant/updateState(IBlockData, EnumDirection, IBlockData, GeneratorAccess, BlockPosition, BlockPosition)", "tail BlockPlant/updateState(IBlockData, EnumDirection, IBlockData, GeneratorAccess, BlockPosition, BlockPosition)",
+            *///?}
+            """
                 // CraftBukkit start
                 if (!iblockdata.canPlace(generatoraccess, blockposition)) {
                     if (!(generatoraccess instanceof WorldServer && ((WorldServer) generatoraccess).hasPhysicsEvent) || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPhysicsEvent(generatoraccess, blockposition).isCancelled()) { // Paper

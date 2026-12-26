@@ -4,14 +4,22 @@ import co.aikar.timings.Timing;
 import com.destroystokyo.paper.io.PaperFileIOThread;
 import com.destroystokyo.paper.io.IOUtil;
 import com.destroystokyo.paper.io.PrioritizedTaskQueue;
-import net.minecraft.server.ChunkRegionLoader;
+//? if < 1.16.5 {
+/*import net.minecraft.server.ChunkRegionLoader;
 import net.minecraft.server.IAsyncTaskHandler;
 import net.minecraft.server.IChunkAccess;
 import net.minecraft.server.NBTTagCompound;
 import net.minecraft.server.WorldServer;
+*///?}
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+//? if >= 1.16.5 {
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.server.level.WorldServer;
+import net.minecraft.world.level.chunk.IChunkAccess;
+import net.minecraft.world.level.chunk.storage.ChunkRegionLoader;
+//?}
 
 public final class ChunkSaveTask extends ChunkTask {
 

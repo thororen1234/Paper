@@ -4,6 +4,9 @@ import org.bukkit.entity.Entity;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.entity.EntityEvent;
+//? if >= 1.13.2 {
+import org.jetbrains.annotations.NotNull;
+//?}
 
 /**
  * Called when an entity attempts to ride another entity.
@@ -16,12 +19,19 @@ public class EntityMountEvent extends EntityEvent implements Cancellable
     private boolean cancelled;
     private final Entity mount;
 
-    public EntityMountEvent(Entity what, Entity mount)
+    //? if >= 1.13.2 {
+    public EntityMountEvent(@NotNull Entity what, @NotNull Entity mount)
+    //?} else {
+    /*public EntityMountEvent(Entity what, Entity mount)
+    *///?}
     {
         super( what );
         this.mount = mount;
     }
 
+    //? if >= 1.13.2 {
+    @NotNull
+    //?}
     public Entity getMount()
     {
         return mount;
@@ -39,12 +49,18 @@ public class EntityMountEvent extends EntityEvent implements Cancellable
         this.cancelled = cancel;
     }
 
+    //? if >= 1.13.2 {
+    @NotNull
+    //?}
     @Override
     public HandlerList getHandlers()
     {
         return handlers;
     }
 
+    //? if >= 1.13.2 {
+    @NotNull
+    //?}
     public static HandlerList getHandlerList()
     {
         return handlers;

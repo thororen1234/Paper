@@ -24,7 +24,9 @@ public class ShapelessRecipe implements Recipe, Keyed {
 
     @Deprecated
     public ShapelessRecipe(@NotNull ItemStack result) {
+        //? if >= 1.14.4 {
         Preconditions.checkArgument(result.getType() != Material.AIR, "Recipe must have non-AIR result.");
+        //?}
         this.key = NamespacedKey.randomKey();
         new Throwable("Warning: A plugin is creating a recipe using a Deprecated method. This will cause you to receive warnings stating 'Tried to load unrecognized recipe: bukkit:<ID>'. Please ask the author to give their recipe a static key using NamespacedKey.").printStackTrace();
         this.output = new ItemStack(result);
@@ -45,7 +47,9 @@ public class ShapelessRecipe implements Recipe, Keyed {
      * @see ShapelessRecipe#addIngredient(int,Material,int)
      */
     public ShapelessRecipe(@NotNull NamespacedKey key, @NotNull ItemStack result) {
+        //? if >= 1.14.4 {
         Preconditions.checkArgument(result.getType() != Material.AIR, "Recipe must have non-AIR result.");
+        //?}
         this.key = key;
         this.output = new ItemStack(result);
     }
@@ -146,7 +150,11 @@ public class ShapelessRecipe implements Recipe, Keyed {
     // Paper start
     @NotNull
     public ShapelessRecipe addIngredient(@NotNull ItemStack item) {
-        return addIngredient(1, item);
+        //? if >= 1.16.5 {
+        return addIngredient(item.getAmount(), item);
+        //?} else {
+        /*return addIngredient(1, item);
+        *///?}
     }
 
     @NotNull
@@ -290,7 +298,9 @@ public class ShapelessRecipe implements Recipe, Keyed {
      *
      * @return The result stack.
      */
+    //? if >= 1.14.4 {
     @Override
+    //?}
     @NotNull
     public ItemStack getResult() {
         return output.clone();

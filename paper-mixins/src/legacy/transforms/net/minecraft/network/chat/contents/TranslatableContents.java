@@ -7,7 +7,13 @@ public final class TranslatableContents implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after TranslatableContents/visit(FormattedText.ContentConsumer<T>)/visitor", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before TranslatableContents/visit(FormattedText.ContentConsumer<T>)/call decompose",
+            //?} else {
+            /*"after TranslatableContents/visit(FormattedText.ContentConsumer<T>)/visitor",
+            *///?}
+            """
                 // Paper start - Count visited parts
                 try {
                     return this.visit(new TranslatableContentConsumer<>(visitor));

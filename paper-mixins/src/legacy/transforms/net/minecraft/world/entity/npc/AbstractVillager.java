@@ -31,10 +31,22 @@ public final class AbstractVillager implements SourceMixin {
             // Paper end - Add PlayerTradeEvent and PlayerPurchaseEvent
 
         """);
-        source.replace("after AbstractVillager/notifyTrade(MerchantOffer)/offer", "before AbstractVillager/notifyTrade(MerchantOffer)/assignment", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "AbstractVillager/notifyTrade(MerchantOffer)/call increaseUses",
+            //?} else {
+            /*"after AbstractVillager/notifyTrade(MerchantOffer)/offer", "before AbstractVillager/notifyTrade(MerchantOffer)/assignment",
+            *///?}
+            """
                 // offer.increaseUses(); // Paper - Add PlayerTradeEvent and PlayerPurchaseEvent
         """);
-        source.replace("after AbstractVillager/notifyTrade(MerchantOffer)/assignment", "before AbstractVillager/notifyTrade(MerchantOffer)/if", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "AbstractVillager/notifyTrade(MerchantOffer)/call rewardTradeXp",
+            //?} else {
+            /*"after AbstractVillager/notifyTrade(MerchantOffer)/assignment", "before AbstractVillager/notifyTrade(MerchantOffer)/if",
+            *///?}
+            """
                 // this.rewardTradeXp(offer); // Paper - Add PlayerTradeEvent and PlayerPurchaseEvent
         """);
         source.replace("AbstractVillager/addOffersFromItemListings(MerchantOffers, VillagerTrades.ItemListing[], int)/call add", """

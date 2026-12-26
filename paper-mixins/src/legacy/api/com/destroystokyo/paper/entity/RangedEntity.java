@@ -1,10 +1,16 @@
 package com.destroystokyo.paper.entity;
 
 import org.bukkit.entity.LivingEntity;
+//? if >= 1.13.2 {
 import org.bukkit.entity.Mob;
 import org.jetbrains.annotations.NotNull;
+//?}
 
+//? if >= 1.13.2 {
 public interface RangedEntity extends Mob {
+//?} else {
+/*public interface RangedEntity extends SentientNPC {
+*///?}
     /**
      * Attack the specified entity using a ranged attack.
      *
@@ -12,7 +18,11 @@ public interface RangedEntity extends Mob {
      * @param charge How "charged" the attack is (how far back the bow was pulled for Bow attacks).
      *               This should be a value between 0 and 1, represented as targetDistance/maxDistance.
      */
+    //? if >= 1.13.2 {
     void rangedAttack(@NotNull LivingEntity target, float charge);
+    //?} else {
+    /*void rangedAttack(LivingEntity target, float charge);
+    *///?}
 
     /**
      * Sets that the Entity is "charging" up an attack, by raising its hands

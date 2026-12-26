@@ -126,13 +126,25 @@ class TimingHandler implements Timing {
         TimingHandler last;
         while ((last = TIMING_STACK.removeLast()) != this) {
             last.timingDepth = 0;
-            String reportTo;
+            //? if < 1.15.2 {
+            /*String reportTo;
+            *///?}
             if ("Minecraft".equalsIgnoreCase(last.identifier.group)) {
-                reportTo = "Paper! This is a potential bug in Paper";
+                //? if >= 1.15.2 {
+                Logger.getGlobal().log(Level.SEVERE, "TIMING_STACK_CORRUPTION - Look above this for any errors and report this to Paper unless it has a plugin in the stack trace (" + last.identifier + " did not stopTiming)");
+                //?} else {
+                /*reportTo = "Paper! This is a potential bug in Paper";
+                *///?}
             } else {
-                reportTo = "the plugin " + last.identifier.group + "(Look for errors above this in the logs)";
+                //? if >= 1.15.2 {
+                Logger.getGlobal().log(Level.SEVERE, "TIMING_STACK_CORRUPTION - Report this to the plugin " + last.identifier.group + " (Look for errors above this in the logs) (" + last.identifier + " did not stopTiming)", new Throwable());
+                //?} else {
+                /*reportTo = "the plugin " + last.identifier.group + "(Look for errors above this in the logs)";
+                *///?}
             }
-            Logger.getGlobal().log(Level.SEVERE, "TIMING_STACK_CORRUPTION - Report this to " + reportTo + " (" + last.identifier + " did not stopTiming)", new Throwable());
+            //? if < 1.15.2 {
+            /*Logger.getGlobal().log(Level.SEVERE, "TIMING_STACK_CORRUPTION - Report this to " + reportTo + " (" + last.identifier + " did not stopTiming)", new Throwable());
+            *///?}
             boolean found = TIMING_STACK.contains(this);
             if (!found) {
                 // We aren't even in the stack... Don't pop everything

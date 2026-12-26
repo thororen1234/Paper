@@ -28,6 +28,7 @@ public final class V3683 {
 
         MCTypeRegistry.ENTITY.addWalker(VERSION, "minecraft:tnt", new DataWalkerTypePaths<>(MCTypeRegistry.BLOCK_STATE, "block_state"));
     }
-
+    //? if >= 1.20.6 {
     private V3683() {}
+    //?}
 }

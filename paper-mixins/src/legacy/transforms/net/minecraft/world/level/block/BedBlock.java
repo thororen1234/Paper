@@ -10,7 +10,13 @@ public final class BedBlock implements SourceMixin {
         source.insert("before BedBlock/useWithoutItem(BlockState, Level, BlockPos, Player, BlockHitResult)/call kickVillagerOutOfBed", """
                         if (!BedBlock.canSetSpawn(world)) return this.explodeBed(state, world, pos); // Paper - check explode first
         """);
-        source.insert("after BedBlock/useWithoutItem(BlockState, Level, BlockPos, Player, BlockHitResult)/call startSleepInBed", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "after BedBlock/useWithoutItem(BlockState, Level, BlockPos, Player, BlockHitResult)/access ifLeft",
+            //?} else {
+            /*"after BedBlock/useWithoutItem(BlockState, Level, BlockPos, Player, BlockHitResult)/call startSleepInBed",
+            *///?}
+            """
                             // Paper start - PlayerBedFailEnterEvent
                             if (entityhuman_enumbedresult != null) {
                                 io.papermc.paper.event.player.PlayerBedFailEnterEvent event = new io.papermc.paper.event.player.PlayerBedFailEnterEvent((org.bukkit.entity.Player) player.getBukkitEntity(), io.papermc.paper.event.player.PlayerBedFailEnterEvent.FailReason.values()[entityhuman_enumbedresult.ordinal()], org.bukkit.craftbukkit.block.CraftBlock.at(world, finalblockposition), !world.dimensionType().bedWorks(), io.papermc.paper.adventure.PaperAdventure.asAdventure(entityhuman_enumbedresult.getMessage()));

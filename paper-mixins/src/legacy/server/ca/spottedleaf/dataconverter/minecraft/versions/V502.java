@@ -9,7 +9,11 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public final class V502 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V16W20A + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V16W20A + 1;
+    *///?}
 
     public static void register() {
         ConverterAbstractItemRename.register(VERSION, (final String name) -> {

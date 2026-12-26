@@ -10,9 +10,15 @@ public final class StateHolder implements SourceMixin {
         source.insert("after StateHolder/propertiesCodec", """
             protected final io.papermc.paper.util.table.ZeroCollidingReferenceStateTable optimisedTable; // Paper - optimise state lookup
         """);
+        //? if >= 1.20.6 {
         source.insert("tail StateHolder/<init>(O, Reference2ObjectArrayMap<Property<?>, Comparable<?>>, MapCodec<S>)", """
                 this.optimisedTable = new io.papermc.paper.util.table.ZeroCollidingReferenceStateTable(this, propertyMap); // Paper - optimise state lookup
         """);
+        //?} else {
+        /*source.insert("tail StateHolder/<init>(O, ImmutableMap<Property<?>, Comparable<?>>, MapCodec<S>)", """
+                this.optimisedTable = new io.papermc.paper.util.table.ZeroCollidingReferenceStateTable(this, entries); // Paper - optimise state lookup
+        """);
+        *///?}
         source.replace("head StateHolder/hasProperty(Property<T>)", "tail StateHolder/hasProperty(Property<T>)", """
                 return this.optimisedTable.get(property) != null; // Paper - optimise state lookup
         """);

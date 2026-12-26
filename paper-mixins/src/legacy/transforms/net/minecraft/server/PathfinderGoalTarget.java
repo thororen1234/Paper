@@ -7,9 +7,16 @@ public final class PathfinderGoalTarget implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.11.2 {
         source.insert("after use javax", """
         import org.bukkit.event.entity.EntityTargetEvent; // CraftBukkit
         """);
+        //?} else {
+        /*source.insert("after package", """
+
+        import org.bukkit.event.entity.EntityTargetEvent;
+        """);
+        *///?}
         source.replace("PathfinderGoalTarget/b()/call setGoalTarget", """
                                 this.e.setGoalTarget(entityliving, EntityTargetEvent.TargetReason.CLOSEST_ENTITY, true); // CraftBukkit
         """);

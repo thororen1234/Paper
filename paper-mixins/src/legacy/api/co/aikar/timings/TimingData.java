@@ -24,7 +24,9 @@
 package co.aikar.timings;
 
 import java.util.List;
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
+//?}
 
 import static co.aikar.util.JSONUtil.toArray;
 
@@ -83,7 +85,9 @@ class TimingData {
         return new TimingData(this);
     }
 
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     List<Object> export() {
         List<Object> list = toArray(
             id,

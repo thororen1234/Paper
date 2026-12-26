@@ -37,8 +37,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+//?}
 
 public final class TimingsManager {
     static final Map<TimingIdentifier, TimingHandler> TIMING_MAP = LoadingMap.of(
@@ -130,8 +132,12 @@ public final class TimingsManager {
         historyStart = System.currentTimeMillis();
     }
 
+    //? if >= 1.13.2 {
     @NotNull
     static TimingHandler getHandler(@Nullable String group, @NotNull String name, @Nullable Timing parent) {
+    //?} else {
+    /*static TimingHandler getHandler(String group, String name, Timing parent) {
+    *///?}
         return TIMING_MAP.get(new TimingIdentifier(group, name, parent));
     }
 
@@ -145,8 +151,12 @@ public final class TimingsManager {
      * @param command    Command to get timings for
      * @return TimingHandler
      */
+    //? if >= 1.13.2 {
     @NotNull
     public static Timing getCommandTiming(@Nullable String pluginName, @NotNull Command command) {
+    //?} else {
+    /*public static Timing getCommandTiming(String pluginName, Command command) {
+    *///?}
         Plugin plugin = null;
         final Server server = Bukkit.getServer();
         if (!(  server == null || pluginName == null ||
@@ -173,8 +183,12 @@ public final class TimingsManager {
      * @param clazz Class to check
      * @return Plugin if created by a plugin
      */
+    //? if >= 1.13.2 {
     @Nullable
     public static Plugin getPluginByClassloader(@Nullable Class<?> clazz) {
+    //?} else {
+    /*public static Plugin getPluginByClassloader(Class<?> clazz) {
+    *///?}
         if (clazz == null) {
             return null;
         }

@@ -7,7 +7,13 @@ public final class InventoryMerchant implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use java", """
+        source.insert(
+            //? if >= 1.13.2 {
+            "after use javax",
+            //?} else {
+            /*"after use java",
+            *///?}
+            """
         // CraftBukkit start
         import java.util.List;
         import org.bukkit.Location;
@@ -52,6 +58,11 @@ public final class InventoryMerchant implements SourceMixin {
             }
             // CraftBukkit end
         """);
+        //? if >= 1.13.2 {
+        source.replace("head InventoryMerchant/getDisplayName()", "tail InventoryMerchant/getDisplayName()", """
+                return merchant.getScoreboardDisplayName(); // CraftBukkit
+        """);
+        //?}
         source.replace("head InventoryMerchant/getMaxStackSize()", "tail InventoryMerchant/getMaxStackSize()", """
                 return maxStack; // CraftBukkit
         """);

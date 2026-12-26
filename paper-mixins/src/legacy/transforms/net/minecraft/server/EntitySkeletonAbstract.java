@@ -7,7 +7,13 @@ public final class EntitySkeletonAbstract implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after EntitySkeletonAbstract/a(EntityLiving, float)/call shoot", """
+        source.insert(
+            //? if >= 1.15.2 {
+            "before EntitySkeletonAbstract/a(EntityLiving, float)/divide",
+            //?} else {
+            /*"after EntitySkeletonAbstract/a(EntityLiving, float)/call shoot",
+            *///?}
+            """
                 // CraftBukkit start
                 org.bukkit.event.entity.EntityShootBowEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityShootBowEvent(this, this.getItemInMainHand(), this.getItemInOffHand(), entityarrow, 0.8F); // Paper
                 if (event.isCancelled()) {
@@ -20,7 +26,13 @@ public final class EntitySkeletonAbstract implements SourceMixin {
                 }
                 // CraftBukkit end
         """);
-        source.replace("after EntitySkeletonAbstract/a(EntityLiving, float)/call nextFloat", "tail EntitySkeletonAbstract/a(EntityLiving, float)", """
+        source.replace(
+            //? if >= 1.15.2 {
+            "after EntitySkeletonAbstract/a(EntityLiving, float)/divide", "tail EntitySkeletonAbstract/a(EntityLiving, float)",
+            //?} else {
+            /*"after EntitySkeletonAbstract/a(EntityLiving, float)/call nextFloat", "tail EntitySkeletonAbstract/a(EntityLiving, float)",
+            *///?}
+            """
                 // this.world.addEntity(entityarrow); // CraftBukkit - moved up
         """);
     }

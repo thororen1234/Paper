@@ -7,7 +7,13 @@ public final class ClientboundSystemChatPacket implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after ClientboundSystemChatPacket/<init>(net.md_5.bungee.api.chat.BaseComponent[], boolean)", "before ClientboundSystemChatPacket/type()", """
+        source.replace(
+            //? if >= 1.20.6 {
+            "after ClientboundSystemChatPacket/<init>(net.md_5.bungee.api.chat.BaseComponent[], boolean)", "before ClientboundSystemChatPacket/type()",
+            //?} else {
+            /*"after ClientboundSystemChatPacket/<init>(net.md_5.bungee.api.chat.BaseComponent[], boolean)", "before ClientboundSystemChatPacket/<init>(FriendlyByteBuf)",
+            *///?}
+            """
             // Spigot end
             // Paper start
             public ClientboundSystemChatPacket(net.kyori.adventure.text.Component content, boolean overlay) {

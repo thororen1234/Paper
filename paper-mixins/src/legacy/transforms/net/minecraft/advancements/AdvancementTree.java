@@ -7,7 +7,13 @@ public final class AdvancementTree implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before AdvancementTree/remove(AdvancementNode)/call info", "before AdvancementTree/remove(AdvancementNode)/call id", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "AdvancementTree/remove(AdvancementNode)/call info",
+            //?} else {
+            /*"before AdvancementTree/remove(AdvancementNode)/call info", "before AdvancementTree/remove(AdvancementNode)/call id",
+            *///?}
+            """
                 AdvancementTree.LOGGER.debug("Forgot about advancement {}", advancement.holder()); // Paper - Improve logging and errors
         """);
         source.replace("after AdvancementTree/addAll(Collection<AdvancementHolder>)/while_loop", "tail AdvancementTree/addAll(Collection<AdvancementHolder>)", """

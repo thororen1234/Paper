@@ -13,8 +13,15 @@ public final class ChunkProviderHell implements SourceMixin {
                                     l1 > (n.paperConfig.generateFlatBedrock ? 0 : this.p.nextInt(5))) {
                                 // Paper end
         """);
-        source.replace("head ChunkProviderHell/recreateStructures(Chunk, int, int)", "tail ChunkProviderHell/recreateStructures(Chunk, int, int)", """
+        source.replace("head ChunkProviderHell/recreateStructures(Chunk, int, int)", "tail ChunkProviderHell/recreateStructures(Chunk, int, int)",
+        //? if >= 1.10.2 {
+            """
                 if (this.n.paperConfig.generateFortress) this.I.a(this.n, i, j, (ChunkSnapshot) null);
         """);
+        //?} else {
+        /*    """
+                if (this.n.paperConfig.generateFortress) this.H.a(this.n, i, j, (ChunkSnapshot) null); // Paper
+        """);
+        *///?}
     }
 }

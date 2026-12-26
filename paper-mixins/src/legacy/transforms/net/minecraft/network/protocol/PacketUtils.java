@@ -31,10 +31,12 @@ public final class PacketUtils implements SourceMixin {
                         packetProcessing.push(listener); // Paper - detailed watchdog information
                         try { // Paper - detailed watchdog information
         """);
-        source.replace("before PacketUtils/ensureRunningOnSameThread(Packet<T>, T, BlockableEventLoop<?>)/try", "before PacketUtils/ensureRunningOnSameThread(Packet<T>, T, BlockableEventLoop<?>)/call handle", """
+        //? if < 1.21.3 {
+        /*source.replace("before PacketUtils/ensureRunningOnSameThread(Packet<T>, T, BlockableEventLoop<?>)/try", "before PacketUtils/ensureRunningOnSameThread(Packet<T>, T, BlockableEventLoop<?>)/call handle", """
                             co.aikar.timings.Timing timing = co.aikar.timings.MinecraftTimings.getPacketTiming(packet); // Paper - timings
                             try (co.aikar.timings.Timing ignored = timing.startTiming()) { // Paper - timings
         """);
+        *///?}
         source.insert("after PacketUtils/ensureRunningOnSameThread(Packet<T>, T, BlockableEventLoop<?>)/if [3/5]", """
                         // Paper start - detailed watchdog information
                         } finally {

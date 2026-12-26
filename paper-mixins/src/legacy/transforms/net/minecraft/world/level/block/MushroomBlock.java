@@ -10,7 +10,13 @@ public final class MushroomBlock implements SourceMixin {
         source.insert("after MushroomBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/blockposition2", """
                     final BlockPos sourcePos = pos; // Paper - Use correct source for mushroom block spread event
         """);
-        source.replace("MushroomBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call handleBlockSpreadEvent", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "MushroomBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/use org",
+            //?} else {
+            /*"MushroomBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call handleBlockSpreadEvent",
+            *///?}
+            """
                         org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockSpreadEvent(world, sourcePos, blockposition2, state, 2); // CraftBukkit // Paper - Use correct source for mushroom block spread event
         """);
     }

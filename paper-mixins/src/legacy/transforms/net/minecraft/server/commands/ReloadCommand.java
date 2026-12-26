@@ -10,7 +10,13 @@ public final class ReloadCommand implements SourceMixin {
         source.replace("head ReloadCommand/reloadPacks(Collection<String>, CommandSourceStack)", "after ReloadCommand/reloadPacks(Collection<String>, CommandSourceStack)/throwable", """
                 source.getServer().reloadResources(dataPacks, io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause.COMMAND).exceptionally((throwable) -> { // Paper - Add ServerResourcesReloadedEvent
         """);
-        source.replace("after ReloadCommand/reload(MinecraftServer)/collection1", "tail ReloadCommand/reload(MinecraftServer)", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before ReloadCommand/reload(MinecraftServer)/use collection1", "tail ReloadCommand/reload(MinecraftServer)",
+            //?} else {
+            /*"after ReloadCommand/reload(MinecraftServer)/collection1", "tail ReloadCommand/reload(MinecraftServer)",
+            *///?}
+            """
                 minecraftserver.reloadResources(collection1, io.papermc.paper.event.server.ServerResourcesReloadedEvent.Cause.PLUGIN); // Paper - Add ServerResourcesReloadedEvent
         """);
     }

@@ -11,7 +11,13 @@ import net.minecraft.util.Mth;
 
 public final class V2527 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V20W16A + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V20W16A + 1;
+
+    private V2527() {}
+    *///?}
 
     public static void register() {
         MCTypeRegistry.CHUNK.addStructureConverter(new DataConverter<>(VERSION) {
@@ -118,6 +124,7 @@ public final class V2527 {
             return padded;
         }
     }
-
+    //? if >= 1.20.6 {
     private V2527() {}
+    //?}
 }

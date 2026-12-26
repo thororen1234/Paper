@@ -10,9 +10,11 @@ public final class Creeper implements SourceMixin {
         source.replace("Creeper/readAdditionalSaveData(CompoundTag)/call ignite", """
                     this.entityData.set(Creeper.DATA_IS_IGNITED, true); // Paper - set directly to avoid firing event
         """);
+        //? if >= 1.20.6 {
         source.replace("Creeper/explodeCreeper()/call getX", """
                     this.level().explode(this, this.getX(), this.getY(), this.getZ(), event.getRadius(), event.getFire(), Level.ExplosionInteraction.MOB); // CraftBukkit // Paper - fix DamageSource API (revert to vanilla, no, just no, don't change this)
         """);
+        //?}
         source.insert("after Creeper/explodeCreeper()/int_literal", """
                         this.entityData.set(DATA_IS_IGNITED, Boolean.valueOf(false)); // Paper
         """);

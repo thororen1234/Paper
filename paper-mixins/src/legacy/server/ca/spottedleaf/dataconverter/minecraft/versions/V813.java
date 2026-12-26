@@ -7,9 +7,17 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V813 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V16W40A;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V16W40A;
+    *///?}
 
+    //? if >= 1.20.6 {
     private static final String[] SHULKER_ID_BY_COLOUR = new String[] {
+    //?} else {
+    /*public static final String[] SHULKER_ID_BY_COLOUR = new String[] {
+    *///?}
             "minecraft:white_shulker_box",
             "minecraft:orange_shulker_box",
             "minecraft:magenta_shulker_box",

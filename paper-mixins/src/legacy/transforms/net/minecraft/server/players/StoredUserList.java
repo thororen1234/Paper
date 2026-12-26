@@ -7,10 +7,22 @@ public final class StoredUserList implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after StoredUserList/file", "after StoredUserList/map", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "StoredUserList/map",
+            //?} else {
+            /*"after StoredUserList/file", "after StoredUserList/map",
+            *///?}
+            """
             private final Map<String, V> map = Maps.newConcurrentMap(); // Paper - Use ConcurrentHashMap in JsonList
         """);
-        source.replace("after StoredUserList/get(K)/key", "tail StoredUserList/get(K)", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "head StoredUserList/get(K)/block", "tail StoredUserList/get(K)",
+            //?} else {
+            /*"after StoredUserList/get(K)/key", "tail StoredUserList/get(K)",
+            *///?}
+            """
                 // Paper start - Use ConcurrentHashMap in JsonList
                 return (V) this.map.computeIfPresent(this.getKeyForUser(key), (k, v) -> {
                     return v.hasExpired() ? null : v;

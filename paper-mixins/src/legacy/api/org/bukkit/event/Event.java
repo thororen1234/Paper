@@ -1,8 +1,14 @@
 package org.bukkit.event;
 
+//? if >= 1.13.2 {
 import org.bukkit.plugin.Plugin;
+//?} else {
+/*import org.bukkit.Bukkit;
+*///?}
 import org.bukkit.plugin.PluginManager;
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
+//?}
 
 /**
  * Represents an event.
@@ -42,7 +48,11 @@ public abstract class Event {
      * @return false if event was cancelled, if cancellable. otherwise true.
      */
     public boolean callEvent() {
+        //? if >= 1.13.2 {
         org.bukkit.Bukkit.getPluginManager().callEvent(this);
+        //?} else {
+        /*Bukkit.getPluginManager().callEvent(this);
+        *///?}
         if (this instanceof Cancellable) {
             return !((Cancellable) this).isCancelled();
         } else {
@@ -58,7 +68,9 @@ public abstract class Event {
      *
      * @return name of this event
      */
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     public String getEventName() {
         if (name == null) {
             name = getClass().getSimpleName();
@@ -66,7 +78,9 @@ public abstract class Event {
         return name;
     }
 
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     public abstract HandlerList getHandlers();
 
     /**

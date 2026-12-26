@@ -1,11 +1,15 @@
 package co.aikar.timings;
 
 import static co.aikar.timings.TimingsManager.*;
-
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
-
+//?}
 public class FullServerTickHandler extends TimingHandler {
+    //? if >= 1.12.2 {
     private static final TimingIdentifier IDENTITY = new TimingIdentifier("Minecraft", "Full Server Tick", null);
+    //?} else {
+    /*private static final TimingIdentifier IDENTITY = new TimingIdentifier("Minecraft", "Full Server Tick", null, false);
+    *///?}
     final TimingData minuteData;
     double avgFreeMemory = -1D;
     double avgUsedMemory = -1D;
@@ -16,7 +20,9 @@ public class FullServerTickHandler extends TimingHandler {
         TIMING_MAP.put(IDENTITY, this);
     }
 
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     @Override
     public Timing startTiming() {
         if (TimingsManager.needsFullReset) {
@@ -53,7 +59,12 @@ public class FullServerTickHandler extends TimingHandler {
         long start = System.nanoTime();
         TimingsManager.tick();
         long diff = System.nanoTime() - start;
+        //? if >= 1.12.2 {
         TIMINGS_TICK.addDiff(diff, null);
+        //?} else {
+        /*CURRENT = TIMINGS_TICK;
+        TIMINGS_TICK.addDiff(diff);
+        *///?}
         // addDiff for TIMINGS_TICK incremented this, bring it back down to 1 per tick.
         record.setCurTickCount(record.getCurTickCount()-1);
 
@@ -75,7 +86,9 @@ public class FullServerTickHandler extends TimingHandler {
             TimingsManager.HISTORY.add(new TimingHistory());
             TimingsManager.resetTimings();
         }
+        //? if >= 1.11.2 {
         TimingsExport.reportTimings();
+        //?}
     }
 
     boolean isViolated() {

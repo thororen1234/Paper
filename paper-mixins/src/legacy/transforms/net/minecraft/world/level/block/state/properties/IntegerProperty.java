@@ -19,8 +19,15 @@ public final class IntegerProperty implements SourceMixin {
             }
             // Paper end - optimise iblockdata state lookup
         """);
-        source.replace("before IntegerProperty/equals(Object)", "after IntegerProperty/equals(Object)/object", """
+        source.replace("before IntegerProperty/equals(Object)", "after IntegerProperty/equals(Object)/object",
+        //? if >= 1.20.4 {
+            """
             public boolean equals_unused(Object object) { // Paper - Perf: Optimize hashCode/equals
         """);
+        //?} else {
+        /*    """
+            public boolean equals_unused(Object object) { // Paper
+        """);
+        *///?}
     }
 }

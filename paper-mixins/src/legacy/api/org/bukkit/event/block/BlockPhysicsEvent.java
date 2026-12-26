@@ -1,7 +1,12 @@
 package org.bukkit.event.block;
 
+//? if < 1.14.4 {
+/*import org.bukkit.block.Block;
+*///?}
 import org.bukkit.Material;
+//? if >= 1.14.4 {
 import org.bukkit.block.Block;
+//?}
 import org.bukkit.block.data.BlockData;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -71,12 +76,16 @@ public class BlockPhysicsEvent extends BlockEvent implements Cancellable {
         return changed.getMaterial();
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public boolean isCancelled() {
         return cancel;
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public void setCancelled(boolean cancel) {
         this.cancel = cancel;
     }

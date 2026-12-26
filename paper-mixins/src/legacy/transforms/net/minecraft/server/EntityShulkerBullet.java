@@ -32,5 +32,10 @@ public final class EntityShulkerBullet implements SourceMixin {
             }
             // CraftBukkit end
         """);
+        //? if >= 1.12.2 {
+        source.insert("head EntityShulkerBullet/a(MovingObjectPosition)", """
+                org.bukkit.craftbukkit.event.CraftEventFactory.callProjectileHitEvent(this, movingobjectposition); // Craftbukkit - Call event
+        """);
+        //?}
     }
 }

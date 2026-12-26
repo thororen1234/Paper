@@ -7,7 +7,13 @@ public final class InventorySubcontainer implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after access List", """
+        source.insert(
+            //? if >= 1.13.2 {
+            "after use javax",
+            //?} else {
+            /*"after access List",
+            *///?}
+            """
 
         // CraftBukkit start
         import java.util.List;
@@ -16,7 +22,13 @@ public final class InventorySubcontainer implements SourceMixin {
         import org.bukkit.entity.HumanEntity;
         // CraftBukkit end
         """);
-        source.insert("before InventorySubcontainer/<init>(String, boolean, int)", """
+        source.insert(
+            //? if >= 1.13.2 {
+            "before InventorySubcontainer/<init>(IChatBaseComponent, int)",
+            //?} else {
+            /*"before InventorySubcontainer/<init>(String, boolean, int)",
+            *///?}
+            """
             // CraftBukkit start - add fields and methods
             public List<HumanEntity> transaction = new java.util.ArrayList<HumanEntity>();
             private int maxStack = MAX_STACK;
@@ -52,7 +64,17 @@ public final class InventorySubcontainer implements SourceMixin {
             }
 
         """);
-        source.insert("head InventorySubcontainer/<init>(String, boolean, int)", """
+        //? if >= 1.13.2 {
+        source.insert("head InventorySubcontainer/<init>(IChatBaseComponent, int)", """
+                this(ichatbasecomponent, i, null);
+            }
+
+            public InventorySubcontainer(IChatBaseComponent ichatbasecomponent, int i, org.bukkit.inventory.InventoryHolder owner) {
+                this.bukkitOwner = owner;
+                // CraftBukkit end
+        """);
+        //?} else {
+        /*source.insert("head InventorySubcontainer/<init>(String, boolean, int)", """
                 this(s, flag, i, null);
             }
 
@@ -60,5 +82,6 @@ public final class InventorySubcontainer implements SourceMixin {
                 this.bukkitOwner = owner;
                 // CraftBukkit end
         """);
+        *///?}
     }
 }

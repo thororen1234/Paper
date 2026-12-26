@@ -144,7 +144,11 @@ public class TimingHistory {
                                         public JSONPair apply(Map.Entry<EntityType, Counter> entry) {
                                             entityTypeSet.add(entry.getKey());
                                             return pair(
+                                                    //? if >= 1.14.4 {
                                                     String.valueOf(entry.getKey().ordinal()),
+                                                    //?} else {
+                                                    /*String.valueOf(entry.getKey().getTypeId()),
+                                                    *///?}
                                                     entry.getValue().count()
                                             );
                                         }
@@ -157,7 +161,11 @@ public class TimingHistory {
                                         public JSONPair apply(Map.Entry<Material, Counter> entry) {
                                             tileEntityTypeSet.add(entry.getKey());
                                             return pair(
+                                                    //? if >= 1.14.4 {
                                                     String.valueOf(entry.getKey().ordinal()),
+                                                    //?} else {
+                                                    /*String.valueOf(entry.getKey().getId()),
+                                                    *///?}
                                                     entry.getValue().count()
                                             );
                                         }

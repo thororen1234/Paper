@@ -25,6 +25,7 @@ public final class StructurePlacement implements SourceMixin {
                 }
                 // Paper end - Add missing structure set seed configs
         """);
+        //? if >= 1.20.6 {
         source.replace("StructurePlacement/isStructureChunk(ChunkGeneratorStructureState, int, int)/call getLevelSeed", """
                     && this.applyAdditionalChunkRestrictions(chunkX, chunkZ, calculator.getLevelSeed(), saltOverride) // Paper - Add missing structure set seed configs
         """);
@@ -34,6 +35,11 @@ public final class StructurePlacement implements SourceMixin {
                 return !(this.frequency < 1.0F) || this.frequencyReductionMethod.shouldGenerate(seed, this.salt, chunkX, chunkZ, this.frequency, saltOverride);
                 // Paper end - Add missing structure set seed configs
         """);
+        //?} else {
+        /*source.replace("StructurePlacement/isStructureChunk(ChunkGeneratorStructureState, int, int)/less_than", """
+                    && (!(this.frequency < 1.0F) || this.frequencyReductionMethod.shouldGenerate(calculator.getLevelSeed(), this.salt, chunkX, chunkZ, this.frequency, saltOverride)) // Paper - Add missing structure set seed configs
+        """);
+        *///?}
         source.replace("before StructurePlacement/probabilityReducer(long, int, int, int, float)", "head StructurePlacement/probabilityReducer(long, int, int, int, float)", """
             private static boolean probabilityReducer(long seed, int salt, int chunkX, int chunkZ, float frequency, @org.jetbrains.annotations.Nullable Integer saltOverride) { // Paper - Add missing structure set seed configs; ignore here
         """);

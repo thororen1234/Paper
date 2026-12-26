@@ -1,6 +1,9 @@
 package org.bukkit.craftbukkit.command;
 
 import java.util.Set;
+//? if >= 1.16.5 {
+import java.util.UUID;
+//?}
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
@@ -89,8 +92,23 @@ public abstract class ServerCommandSender implements CommandSender {
         return Bukkit.getServer();
     }
 
+    //? if >= 1.16.5 {
+    @Override
+    public void sendMessage(UUID uuid, String message) {
+        this.sendMessage(message); // ServerCommandSenders have no use for senders
+    }
+
+    @Override
+    public void sendMessage(UUID uuid, String[] messages) {
+        this.sendMessage(messages); // ServerCommandSenders have no use for senders
+    }
+    //?}
     // Spigot start
-    private final Spigot spigot = new Spigot()
+    //? if >= 1.16.5 {
+    private final org.bukkit.command.CommandSender.Spigot spigot = new org.bukkit.command.CommandSender.Spigot()
+    //?} else {
+    /*private final Spigot spigot = new Spigot()
+    *///?}
     {
         @Override
         public void sendMessage(net.md_5.bungee.api.chat.BaseComponent component)
@@ -103,10 +121,27 @@ public abstract class ServerCommandSender implements CommandSender {
         {
             ServerCommandSender.this.sendMessage(net.md_5.bungee.api.chat.TextComponent.toLegacyText(components));
         }
+        //? if >= 1.16.5 {
+        @Override
+        public void sendMessage(UUID sender, net.md_5.bungee.api.chat.BaseComponent... components)
+        {
+            this.sendMessage(components);
+        }
+
+        @Override
+        public void sendMessage(UUID sender, net.md_5.bungee.api.chat.BaseComponent component)
+        {
+            this.sendMessage(component);
+        }
+        //?}
     };
 
     @Override
-    public Spigot spigot()
+    //? if >= 1.16.5 {
+    public org.bukkit.command.CommandSender.Spigot spigot()
+    //?} else {
+    /*public Spigot spigot()
+    *///?}
     {
         return spigot;
     }

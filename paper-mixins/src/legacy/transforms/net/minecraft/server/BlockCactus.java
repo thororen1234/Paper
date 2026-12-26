@@ -11,13 +11,28 @@ public final class BlockCactus implements SourceMixin {
 
         import org.bukkit.craftbukkit.event.CraftEventFactory; // CraftBukkit
         """);
-        source.replace("before BlockCactus/b(World, BlockPosition, IBlockData, Random)/less_than", "before BlockCactus/b(World, BlockPosition, IBlockData, Random)/j", """
+        source.replace("before BlockCactus/b(World, BlockPosition, IBlockData, Random)/less_than", "before BlockCactus/b(World, BlockPosition, IBlockData, Random)/j",
+        //? if >= 1.9.4 {
+            """
                     if (i < world.paperConfig.cactusMaxHeight) { // Paper - Configurable growth height
         """);
-        source.replace("before BlockCactus/b(World, BlockPosition, IBlockData, Random)/if [3/3]", "before BlockCactus/b(World, BlockPosition, IBlockData, Random)/iblockdata1", """
+        //?} else {
+        /*    """
+                    if (i < world.paperSpigotConfig.cactusMaxHeight) { // PaperSpigot - Configurable max growth height for cactus blocks) {
+        """);
+        *///?}
+        source.replace("before BlockCactus/b(World, BlockPosition, IBlockData, Random)/if [3/3]", "before BlockCactus/b(World, BlockPosition, IBlockData, Random)/iblockdata1",
+        //? if >= 1.9.4 {
+            """
                         if (j >= (byte) range(3, ((100.0F / world.spigotConfig.cactusModifier) * 15) + 0.5F, 15)) { // Spigot
                             // world.setTypeUpdate(blockposition1, this.getBlockData()); // CraftBukkit
         """);
+        //?} else {
+        /*    """
+                        if (j >= (byte) range(3, (world.growthOdds / world.spigotConfig.cactusModifier * 15) + 0.5F, 15)) { // Spigot
+                            // world.setTypeUpdate(blockposition1, this.getBlockData()); // CraftBukkit
+        """);
+        *///?}
         source.insert("before BlockCactus/b(World, BlockPosition, IBlockData, Random)/int_literal [5/6]", """
                             CraftEventFactory.handleBlockGrowEvent(world, blockposition1.getX(), blockposition1.getY(), blockposition1.getZ(), this, 0); // CraftBukkit
         """);

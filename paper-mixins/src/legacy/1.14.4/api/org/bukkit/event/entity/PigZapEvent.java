@@ -25,12 +25,16 @@ public class PigZapEvent extends EntityZapEvent implements Cancellable {
         this.pigzombie = pigzombie;
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public boolean isCancelled() {
         return canceled;
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public void setCancelled(boolean cancel) {
         canceled = cancel;
     }

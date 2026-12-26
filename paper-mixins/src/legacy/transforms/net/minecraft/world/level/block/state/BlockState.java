@@ -7,7 +7,13 @@ public final class BlockState implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("before BlockState/<init>(Block, Reference2ObjectArrayMap<Property<?>, Comparable<?>>, MapCodec<BlockState>)", """
+        source.insert(
+            //? if >= 1.20.6 {
+            "before BlockState/<init>(Block, Reference2ObjectArrayMap<Property<?>, Comparable<?>>, MapCodec<BlockState>)",
+            //?} else {
+            /*"before BlockState/<init>(Block, ImmutableMap<Property<?>, Comparable<?>>, MapCodec<BlockState>)",
+            *///?}
+            """
             // Paper start - optimise getType calls
             org.bukkit.Material cachedMaterial;
 

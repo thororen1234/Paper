@@ -8,7 +8,11 @@ import java.util.Locale;
 
 public final class V816 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V16W43A;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V16W43A;
+    *///?}
 
     public static void register() {
         MCTypeRegistry.OPTIONS.addStructureConverter(new DataConverter<>(VERSION) {

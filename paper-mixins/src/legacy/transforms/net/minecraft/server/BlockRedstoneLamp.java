@@ -7,7 +7,13 @@ public final class BlockRedstoneLamp implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after use javax",
+            //?} else {
+            /*"after use java",
+            *///?}
+            """
 
         import org.bukkit.craftbukkit.event.CraftEventFactory; // CraftBukkit
         """);
@@ -18,7 +24,13 @@ public final class BlockRedstoneLamp implements SourceMixin {
                         }
                         // CraftBukkit end
         """);
-        source.insert("before BlockRedstoneLamp/a(IBlockData, World, BlockPosition, Block)/call getBlockData", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "before BlockRedstoneLamp/a(IBlockData, World, BlockPosition, Block)/call getBlockData",
+            //?} else {
+            /*"before BlockRedstoneLamp/doPhysics(World, BlockPosition, IBlockData, Block)/call getBlockData",
+            *///?}
+            """
                         // CraftBukkit start
                         if (CraftEventFactory.callRedstoneChange(world, blockposition.getX(), blockposition.getY(), blockposition.getZ(), 0, 15).getNewCurrent() != 15) {
                             return;

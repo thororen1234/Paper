@@ -526,13 +526,19 @@ public final class ConverterItemStackToDataComponents {
             }
         }
 
+        //? if >= 1.21.1 {
         if (newAttributes.size() > 0) {
+        //?} else {
+        /*final boolean hideModifiers = (flags & TOOLTIP_FLAG_HIDE_MODIFIERS) != 0;
+        if (newAttributes.size() > 0 || hideModifiers) {
+        *///?}
             final MapType<String> newModifiers = type.createEmptyMap();
             item.componentSetMap("minecraft:attribute_modifiers", newModifiers);
 
             newModifiers.setList("modifiers", newAttributes);
-
+            //? if >= 1.21.1 {
             final boolean hideModifiers = (flags & TOOLTIP_FLAG_HIDE_MODIFIERS) != 0;
+            //?}
             if (hideModifiers) {
                 newModifiers.setBoolean("show_in_tooltip", false);
             }

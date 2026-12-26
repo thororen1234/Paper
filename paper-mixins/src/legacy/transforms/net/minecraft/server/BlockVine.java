@@ -11,9 +11,11 @@ public final class BlockVine implements SourceMixin {
 
         import org.bukkit.craftbukkit.event.CraftEventFactory; // CraftBukkit
         """);
+        //? if >= 1.10.2 {
         source.replace("before BlockVine/b(World, BlockPosition, IBlockData, Random)/call nextInt", "before BlockVine/b(World, BlockPosition, IBlockData, Random)/flag", """
                     if (world.random.nextInt(Math.max(1, (int) (100.0F / world.spigotConfig.vineModifier) * 4)) == 0) { // Spigot
         """);
+        //?}
         source.replace("head BlockVine/b(World, BlockPosition, IBlockData, Random)/block [13/33]", "tail BlockVine/b(World, BlockPosition, IBlockData, Random)/block [13/33]", """
                                     // CraftBukkit start - Call BlockSpreadEvent
                                     // world.setTypeAndData(blockposition1, iblockdata1, 2);

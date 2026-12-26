@@ -1,6 +1,8 @@
 package ca.spottedleaf.moonrise.patches.chunk_system.entity;
 
+//? if >= 1.21.3 {
 import ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkData;
+//?}
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Shulker;
@@ -20,10 +22,11 @@ public interface ChunkSystemEntity {
 
     public void moonrise$setChunkStatus(final FullChunkStatus status);
 
+    //? if >= 1.21.3 {
     public ChunkData moonrise$getChunkData();
 
     public void moonrise$setChunkData(final ChunkData chunkData);
-
+    //?}
     public int moonrise$getSectionX();
 
     public void moonrise$setSectionX(final int x);

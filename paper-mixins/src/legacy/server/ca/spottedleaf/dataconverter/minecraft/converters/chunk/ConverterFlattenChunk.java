@@ -9,7 +9,9 @@ import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.ObjectType;
 import ca.spottedleaf.dataconverter.types.Types;
 import com.mojang.datafixers.DataFixUtils;
+//? if >= 1.18.2 {
 import com.mojang.logging.LogUtils;
+//?}
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -17,7 +19,12 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntIterator;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import net.minecraft.util.datafix.PackedBitStorage;
+//? if >= 1.18.2 {
 import org.slf4j.Logger;
+//?} else {
+/*import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+*///?}
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.HashMap;
@@ -29,7 +36,11 @@ import static it.unimi.dsi.fastutil.HashCommon.arraySize;
 
 public final class ConverterFlattenChunk extends DataConverter<MapType<String>, MapType<String>> {
 
+    //? if >= 1.18.2 {
     private static final Logger LOGGER = LogUtils.getLogger();
+    //?} else {
+    /*private static final Logger LOGGER = LogManager.getLogger();
+    *///?}
 
     static final BitSet VIRTUAL_SET = new BitSet(256);
     static final BitSet IDS_NEEDING_FIX_SET = new BitSet(256);

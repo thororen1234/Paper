@@ -7,7 +7,13 @@ public final class BlockItem implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after BlockItem/place(BlockPlaceContext)/if [3/9]", """
+        source.insert(
+            //? if >= 1.20.6 {
+            "after BlockItem/place(BlockPlaceContext)/if [3/9]",
+            //?} else {
+            /*"after BlockItem/place(BlockPlaceContext)/if [3/10]",
+            *///?}
+            """
                         final org.bukkit.block.BlockState oldBlockstate = blockstate != null ? blockstate : org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(blockactioncontext1.getLevel(), blockactioncontext1.getClickedPos()); // Paper - Reset placed block on exception
         """);
         source.insert("after BlockItem/place(BlockPlaceContext)/call updateBlockStateFromTag", """
@@ -26,7 +32,13 @@ public final class BlockItem implements SourceMixin {
                                 }
                                 // Paper end - Reset placed block on exception
         """);
-        source.replace("before BlockItem/place(BlockPlaceContext)/if [10/11]", "before BlockItem/place(BlockPlaceContext)/call updateInventory", """
+        source.replace(
+            //? if >= 1.20.6 {
+            "before BlockItem/place(BlockPlaceContext)/if [10/11]", "before BlockItem/place(BlockPlaceContext)/call updateInventory",
+            //?} else {
+            /*"before BlockItem/place(BlockPlaceContext)/if [10/12]", "before BlockItem/place(BlockPlaceContext)/call updateInventory",
+            *///?}
+            """
                                         if (true) { // Paper - if the event is called here, the inventory should be updated
         """);
         source.replace("after BlockItem/place(BlockPlaceContext)/soundeffecttype", "before BlockItem/place(BlockPlaceContext)/call of", """

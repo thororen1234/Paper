@@ -1,7 +1,8 @@
 package org.bukkit.entity;
-
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+//?}
 
 public interface Tameable extends Entity {
 
@@ -32,7 +33,9 @@ public interface Tameable extends Entity {
      *
      * @return the owners UUID, or null if not owned
      */
+    //? if >= 1.13.2 {
     @NotNull
+    //?}
     public java.util.UUID getOwnerUniqueId();
     // Paper end
 
@@ -44,7 +47,9 @@ public interface Tameable extends Entity {
      *
      * @return the owning AnimalTamer, or null if not owned
      */
+    //? if >= 1.13.2 {
     @Nullable
+    //?}
     public AnimalTamer getOwner();
 
     /**
@@ -56,6 +61,10 @@ public interface Tameable extends Entity {
      *
      * @param tamer the AnimalTamer who should own this
      */
+    //? if >= 1.13.2 {
     public void setOwner(@Nullable AnimalTamer tamer);
+    //?} else {
+    /*public void setOwner(AnimalTamer tamer);
+    *///?}
 
 }

@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.profile;
 
+//? if >= 1.16.5 {
+import com.mojang.authlib.Environment;
+//?}
 import com.destroystokyo.paper.event.profile.FillProfileEvent;
 import com.destroystokyo.paper.event.profile.PreFillProfileEvent;
 import com.mojang.authlib.GameProfile;
@@ -10,8 +13,13 @@ import com.mojang.authlib.yggdrasil.YggdrasilMinecraftSessionService;
 import java.util.Map;
 
 public class PaperMinecraftSessionService extends YggdrasilMinecraftSessionService {
-    protected PaperMinecraftSessionService(YggdrasilAuthenticationService authenticationService) {
+    //? if >= 1.16.5 {
+    protected PaperMinecraftSessionService(YggdrasilAuthenticationService authenticationService, Environment environment) {
+        super(authenticationService, environment);
+    //?} else {
+    /*protected PaperMinecraftSessionService(YggdrasilAuthenticationService authenticationService) {
         super(authenticationService);
+    *///?}
     }
 
     @Override

@@ -67,5 +67,11 @@ public interface FallingBlock extends Entity {
      * @deprecated replaced by {@link Entity#getOrigin()}
      */
     @Deprecated
-    public org.bukkit.Location getSourceLoc();
+    //? if >= 1.12.2 {
+    default org.bukkit.Location getSourceLoc() {
+        return this.getOrigin();
+    }
+    //?} else {
+    /*public org.bukkit.Location getSourceLoc();
+    *///?}
 }

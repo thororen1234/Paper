@@ -63,7 +63,11 @@ public class TimedEventExecutor implements EventExecutor {
 
 
         final String eventName = eventClass.getSimpleName();
+        //? if >= 1.9.4 {
         boolean verbose = "BlockPhysicsEvent".equals(eventName);
+        //?} else {
+        /*boolean verbose = "BlockPhysicsEvent".equals(eventName) || "Drain".equals(eventName) || "Fill".equals(eventName);
+        *///?}
         this.timings = Timings.ofSafe(plugin.getName(), (verbose ? "## " : "") +
             "Event: " + id + " (" + eventName + ")", null);
     }

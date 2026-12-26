@@ -13,8 +13,19 @@ public final class PistonMovingBlockEntity implements SourceMixin {
                                         entity.activatedImmunityTick = Math.max(entity.activatedImmunityTick, net.minecraft.server.MinecraftServer.currentTick + 10);
                                         // Paper end
         """);
-        source.replace("after PistonMovingBlockEntity/tick(Level, BlockPos, BlockState, PistonMovingBlockEntity)/call isAir", "before PistonMovingBlockEntity/tick(Level, BlockPos, BlockState, PistonMovingBlockEntity)/call updateOrDestroy", """
+        source.replace("after PistonMovingBlockEntity/tick(Level, BlockPos, BlockState, PistonMovingBlockEntity)/call isAir", "before PistonMovingBlockEntity/tick(Level, BlockPos, BlockState, PistonMovingBlockEntity)/call updateOrDestroy",
+        //? if >= 1.20.4 {
+            """
                                 world.setBlock(pos, blockEntity.movedState, io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowPistonDuplication ? 84 : (84 | Block.UPDATE_CLIENTS)); // Paper - fix a variety of piston desync dupes; force notify (flag 2), it's possible the set type by the piston block (which doesn't notify) set this block to air
         """);
+        //?} else if >= 1.19.4 {
+        /*    """
+                                world.setBlock(pos, blockEntity.movedState, io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowPistonDuplication ? 84 : (84 | 2)); // Paper - force notify (flag 2), it's possible the set type by the piston block (which doesn't notify) set this block to air
+        """);
+        *///?} else {
+        /*    """
+                                world.setBlock(pos, blockEntity.movedState, com.destroystokyo.paper.PaperConfig.allowPistonDuplication ? 84 : (84 | 2)); // Paper - force notify (flag 2), it's possible the set type by the piston block (which doesn't notify) set this block to air
+        """);
+        *///?}
     }
 }

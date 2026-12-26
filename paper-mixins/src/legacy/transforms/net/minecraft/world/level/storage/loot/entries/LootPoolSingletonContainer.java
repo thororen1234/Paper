@@ -7,7 +7,13 @@ public final class LootPoolSingletonContainer implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after LootPoolSingletonContainer/EntryBase/getWeight(float)/luck", "tail LootPoolSingletonContainer/EntryBase/getWeight(float)", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "head LootPoolSingletonContainer/EntryBase/getWeight(float)/block", "tail LootPoolSingletonContainer/EntryBase/getWeight(float)",
+            //?} else {
+            /*"after LootPoolSingletonContainer/EntryBase/getWeight(float)/luck", "tail LootPoolSingletonContainer/EntryBase/getWeight(float)",
+            *///?}
+            """
                     // Paper start - Configurable LootPool luck formula
                     // SEE: https://luckformula.emc.gs for details and data
                     if (LootPoolSingletonContainer.this.lastLuck != null && LootPoolSingletonContainer.this.lastLuck == luck) {

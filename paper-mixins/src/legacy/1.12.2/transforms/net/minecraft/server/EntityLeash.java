@@ -11,9 +11,11 @@ public final class EntityLeash implements SourceMixin {
 
         import org.bukkit.craftbukkit.event.CraftEventFactory;
         """);
+        //? if >= 1.12.2 {
         source.insert("tail EntityLeash/updateBoundingBox()", """
                 if (valid) world.entityJoinedWorld(this, false); // CraftBukkit
         """);
+        //?}
         source.insert("before EntityLeash/b(EntityHuman, EnumHand)/call setLeashHolder", """
                             // CraftBukkit start
                             if (CraftEventFactory.callPlayerLeashEntityEvent(entityinsentient, this, entityhuman).isCancelled()) {

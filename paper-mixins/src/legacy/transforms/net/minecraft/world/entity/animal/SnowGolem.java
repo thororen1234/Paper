@@ -7,7 +7,13 @@ public final class SnowGolem implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before SnowGolem/mobInteract(Player, InteractionHand)/call handlePlayerShearEntityEvent", "tail SnowGolem/mobInteract(Player, InteractionHand)/block [3/5]", """
+        source.replace(
+            //? if >= 1.20.6 {
+            "before SnowGolem/mobInteract(Player, InteractionHand)/call handlePlayerShearEntityEvent", "tail SnowGolem/mobInteract(Player, InteractionHand)/block [3/5]",
+            //?} else {
+            /*"before SnowGolem/mobInteract(Player, InteractionHand)/call handlePlayerShearEntityEvent", "tail SnowGolem/mobInteract(Player, InteractionHand)/block [3/6]",
+            *///?}
+            """
                     // Paper start - custom shear drops
                     java.util.List<ItemStack> drops = this.generateDefaultDrops();
                     org.bukkit.event.player.PlayerShearEntityEvent event = CraftEventFactory.handlePlayerShearEntityEvent(player, this, itemstack, hand, drops);
@@ -37,7 +43,9 @@ public final class SnowGolem implements SourceMixin {
             public void shear(SoundSource shearedSoundCategory, java.util.List<ItemStack> drops) {
                 // Paper end - custom shear drops
         """);
-        source.replace("after SnowGolem/shear(SoundSource)/call setPumpkin", "tail SnowGolem/shear(SoundSource)/block [2/2]", """
+        source.replace("after SnowGolem/shear(SoundSource)/call setPumpkin", "tail SnowGolem/shear(SoundSource)/block [2/2]",
+        //? if >= 1.20.6 {
+            """
                     // Paper start - custom shear drops (moved drop generation to separate method)
                     for (final ItemStack drop : drops) {
                         this.forceDrops = true;
@@ -46,5 +54,16 @@ public final class SnowGolem implements SourceMixin {
                     }
                     // Paper end - custom shear drops
         """);
+        //?} else {
+        /*    """
+                    // Paper start - custom shear drops (moved drop generation to separate method)
+                    for (final ItemStack drop : drops) {
+                        this.forceDrops = true;
+                        this.spawnAtLocation(drop, 1.7F);
+                        this.forceDrops = false;
+                    }
+                    // Paper end - custom shear drops
+        """);
+        *///?}
     }
 }

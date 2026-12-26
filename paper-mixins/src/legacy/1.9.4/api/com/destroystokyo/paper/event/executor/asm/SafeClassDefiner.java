@@ -5,6 +5,9 @@ import java.util.concurrent.ConcurrentMap;
 
 import com.google.common.base.Preconditions;
 
+//? if >= 1.12.2 {
+import com.google.common.collect.MapMaker;
+//?}
 import org.objectweb.asm.Type;
 
 public class SafeClassDefiner implements ClassDefiner {
@@ -12,7 +15,11 @@ public class SafeClassDefiner implements ClassDefiner {
 
     private SafeClassDefiner() {}
 
-    private final ConcurrentMap<ClassLoader, GeneratedClassLoader> loaders = new ConcurrentHashMap<>();
+    //? if >= 1.12.2 {
+    private final ConcurrentMap<ClassLoader, GeneratedClassLoader> loaders = new MapMaker().weakKeys().makeMap();
+    //?} else {
+    /*private final ConcurrentMap<ClassLoader, GeneratedClassLoader> loaders = new ConcurrentHashMap<>();
+    *///?}
 
     @Override
     public Class<?> defineClass(ClassLoader parentLoader, String name, byte[] data) {

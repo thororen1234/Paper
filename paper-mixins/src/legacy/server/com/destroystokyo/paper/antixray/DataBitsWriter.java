@@ -3,7 +3,11 @@ package com.destroystokyo.paper.antixray;
 public class DataBitsWriter {
 
     private byte[] dataBits;
+    //? if >= 1.13.2 {
     private int bitsPerObject;
+    //?} else {
+    /*private int bitsPerValue;
+    *///?}
     private long mask;
     private int longInDataBitsIndex;
     private int bitInLongIndex;
@@ -14,9 +18,15 @@ public class DataBitsWriter {
         this.dataBits = dataBits;
     }
 
+    //? if >= 1.13.2 {
     public void setBitsPerObject(int bitsPerObject) {
         this.bitsPerObject = bitsPerObject;
         mask = (1 << bitsPerObject) - 1;
+    //?} else {
+    /*public void setBitsPerValue(int bitsPerValue) {
+        this.bitsPerValue = bitsPerValue;
+        mask = (1 << bitsPerValue) - 1;
+    *///?}
     }
 
     public void setIndex(int index) {
@@ -56,7 +66,11 @@ public class DataBitsWriter {
     public void write(int value) {
         current = current & ~(mask << bitInLongIndex) | (value & mask) << bitInLongIndex;
         dirty = true;
+        //? if >= 1.13.2 {
         bitInLongIndex += bitsPerObject;
+        //?} else {
+        /*bitInLongIndex += bitsPerValue;
+        *///?}
 
         if (bitInLongIndex > 63) {
             finish();
@@ -65,14 +79,22 @@ public class DataBitsWriter {
             init();
 
             if (bitInLongIndex > 0) {
+                //? if >= 1.13.2 {
                 current = current & ~(mask >>> bitsPerObject - bitInLongIndex) | (value & mask) >>> bitsPerObject - bitInLongIndex;
+                //?} else {
+                /*current = current & ~(mask >>> bitsPerValue - bitInLongIndex) | (value & mask) >>> bitsPerValue - bitInLongIndex;
+                *///?}
                 dirty = true;
             }
         }
     }
 
     public void skip() {
+        //? if >= 1.13.2 {
         bitInLongIndex += bitsPerObject;
+        //?} else {
+        /*bitInLongIndex += bitsPerValue;
+        *///?}
 
         if (bitInLongIndex > 63) {
             finish();

@@ -27,15 +27,24 @@ public class CraftFirework extends CraftEntity implements Firework {
         ItemStack item = getHandle().getDataWatcher().get(EntityFireworks.FIREWORK_ITEM);
 
         if (item.isEmpty()) {
-            item = new ItemStack(Items.FIREWORKS);
+            //? if >= 1.13.2 {
+            item = new ItemStack(Items.FIREWORK_ROCKET);
+            //?} else {
+            /*item = new ItemStack(Items.FIREWORKS);
+            *///?}
             getHandle().getDataWatcher().set(EntityFireworks.FIREWORK_ITEM, item);
         }
 
         this.item = CraftItemStack.asCraftMirror(item);
 
         // Ensure the item is a firework...
-        if (this.item.getType() != Material.FIREWORK) {
+        //? if >= 1.13.2 {
+        if (this.item.getType() != Material.FIREWORK_ROCKET) {
+            this.item.setType(Material.FIREWORK_ROCKET);
+        //?} else {
+        /*if (this.item.getType() != Material.FIREWORK) {
             this.item.setType(Material.FIREWORK);
+        *///?}
         }
     }
 

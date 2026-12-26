@@ -7,7 +7,13 @@ public final class DefinedStructure implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("before DefinedStructure/a(World, BlockPosition, DefinedStructureProcessor, DefinedStructureInfo, int)/call a [5/9]", """
+        source.insert(
+            //? if >= 1.12.2 {
+            "before DefinedStructure/a(World, BlockPosition, DefinedStructureProcessor, DefinedStructureInfo, int)/call load",
+            //?} else {
+            /*"before DefinedStructure/a(World, BlockPosition, DefinedStructureProcessor, DefinedStructureInfo, int)/call a [5/9]",
+            *///?}
+            """
                                         tileentity.isLoadingStructure = true; // Paper
         """);
         source.insert("tail DefinedStructure/a(World, BlockPosition, DefinedStructureProcessor, DefinedStructureInfo, int)/block [10/16]", """

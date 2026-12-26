@@ -2,7 +2,9 @@ package org.bukkit.util;
 
 import org.bukkit.Server;
 import org.bukkit.event.server.ServerListPingEvent;
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.Nullable;
+//?}
 
 /**
  * This is a cached version of a server-icon. It's internal representation
@@ -14,9 +16,12 @@ import org.jetbrains.annotations.Nullable;
  * @see ServerListPingEvent#setServerIcon(CachedServerIcon)
  */
 public interface CachedServerIcon {
-
+    //? if >= 1.13.2 {
     @Nullable
     public String getData(); // Paper
+    //?} else {
+    /*public String getData(); // Spigot
+    *///?}
 
     // Paper start
     default boolean isEmpty() {

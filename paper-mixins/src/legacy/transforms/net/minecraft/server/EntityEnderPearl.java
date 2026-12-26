@@ -7,7 +7,17 @@ public final class EntityEnderPearl implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after package", """
+        //? if >= 1.12.2 {
+        source.insert("after use javax", """
+        // CraftBukkit start
+        import org.bukkit.Bukkit;
+        import org.bukkit.craftbukkit.event.CraftEventFactory;
+        import org.bukkit.event.entity.CreatureSpawnEvent;
+        import org.bukkit.event.player.PlayerTeleportEvent;
+        // CraftBukkit end
+        """);
+        //?} else {
+        /*source.insert("after package", """
 
         // CraftBukkit start
         import org.bukkit.Bukkit;
@@ -16,6 +26,7 @@ public final class EntityEnderPearl implements SourceMixin {
         import org.bukkit.event.player.PlayerTeleportEvent;
         // CraftBukkit end
         """);
+        *///?}
         source.replace("after EntityEnderPearl/a(MovingObjectPosition)/call isSleeping", "after EntityEnderPearl/a(MovingObjectPosition)/entityendermite", """
                             // CraftBukkit start - Fire PlayerTeleportEvent
                             org.bukkit.craftbukkit.entity.CraftPlayer player = entityplayer.getBukkitEntity();
@@ -46,7 +57,13 @@ public final class EntityEnderPearl implements SourceMixin {
                                 entityliving.damageEntity(DamageSource.FALL, 5.0F);
                                 CraftEventFactory.entityDamage = null;
         """);
-        source.replace("after EntityEnderPearl/a(MovingObjectPosition)/if [9/11]", "after EntityEnderPearl/a(MovingObjectPosition)/access FALL", """
+        source.replace(
+            //? if >= 1.12.2 {
+            "after EntityEnderPearl/a(MovingObjectPosition)/if [10/12]", "after EntityEnderPearl/a(MovingObjectPosition)/access FALL",
+            //?} else {
+            /*"after EntityEnderPearl/a(MovingObjectPosition)/if [9/11]", "after EntityEnderPearl/a(MovingObjectPosition)/access FALL",
+            *///?}
+            """
                             // CraftBukkit end
         """);
     }

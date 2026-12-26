@@ -72,11 +72,16 @@ public class PrioritizedTaskQueue<T extends PrioritizedTaskQueue.PrioritizedTask
      *                               This can also be thrown if the queue has shutdown.
      */
     public void add(final T task) throws IllegalStateException {
+        //? if >= 1.15.2 {
         int priority = task.getPriority();
         if (priority != COMPLETING_PRIORITY) {
             task.setQueue(this);
             this.queues[priority].add(task);
         }
+        //?} else {
+        /*task.onQueue(this);
+        this.queues[task.getPriority()].add(task);
+        *///?}
         if (this.shutdown.get()) {
             // note: we're not actually sure at this point if our task will go through
             throw new IllegalStateException("Queue has shutdown, refusing to execute task " + IOUtil.genericToString(task));
@@ -253,8 +258,15 @@ public class PrioritizedTaskQueue<T extends PrioritizedTaskQueue.PrioritizedTask
             }
         }
 
+        //? if >= 1.15.2 {
         void setQueue(final PrioritizedTaskQueue queue) {
             this.queue.set(queue);
+        //?} else {
+        /*void onQueue(final PrioritizedTaskQueue queue) {
+            if (this.queue.getAndSet(queue) != null) {
+                throw new IllegalStateException("Already queued!");
+            }
+        *///?}
         }
 
         /* priority */

@@ -13,7 +13,13 @@ public final class BlockStateEnum implements SourceMixin {
         source.replace("BlockStateEnum/<init>(String, Class<T>, Collection<T>)/t0", """
                     T t0 = iterator.next(); // Paper - Decompile fix
         """);
-        source.replace("before BlockStateEnum/equals(Object)", "after BlockStateEnum/equals(Object)/object", """
+        source.replace(
+            //? if >= 1.14.4 {
+            "before BlockStateEnum/equals(Object)", "after BlockStateEnum/equals(Object)/object",
+            //?} else {
+            /*"before BlockStateEnum/equals(Object)", "head BlockStateEnum/equals(Object)",
+            *///?}
+            """
             public boolean equals_unused(Object object) { // Paper
         """);
     }

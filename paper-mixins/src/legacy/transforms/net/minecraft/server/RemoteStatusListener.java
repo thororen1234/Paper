@@ -7,18 +7,42 @@ public final class RemoteStatusListener implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after RemoteStatusListener/i", "after RemoteStatusListener/m", """
+        source.replace("after RemoteStatusListener/i", "after RemoteStatusListener/m",
+        //? if >= 1.14.4 {
+            """
             private final int j; private int getServerPort() { return this.j; } // Paper - OBFHELPER
             private final int k; private int getMaxPlayers() { return this.k; } // Paper - OBFHELPER
             private final String l; private String getMotd() { return this.l; } // Paper - OBFHELPER
             private final String m; private String getWorldName() { return this.m; } // Paper - OBFHELPER
         """);
-        source.replace("after RemoteStatusListener/q", "after RemoteStatusListener/r", """
+        //?} else {
+        /*    """
+            private final int j; private int getServerPort() { return j; } // Paper - OBFHELPER
+            private final int k; private int getMaxPlayers() { return k; } // Paper - OBFHELPER
+            private final String l; private String getMotd() { return l; } // Paper - OBFHELPER
+            private final String m; private String getWorldName() { return m; } // Paper - OBFHELPER
+        """);
+        *///?}
+        source.replace("after RemoteStatusListener/q", "after RemoteStatusListener/r",
+        //? if >= 1.14.4 {
+            """
             private String r; private String getServerHost() { return this.r; } // Paper - OBFHELPER
         """);
-        source.replace("after RemoteStatusListener/u", "after RemoteStatusListener/v", """
+        //?} else {
+        /*    """
+            private String r; private String getServerHost() { return r; } // Paper - OBFHELPER
+        """);
+        *///?}
+        source.replace("after RemoteStatusListener/u", "after RemoteStatusListener/v",
+        //? if >= 1.14.4 {
+            """
             private final RemoteStatusReply v; private RemoteStatusReply getCachedFullResponse() { return this.v; } // Paper - OBFHELPER
         """);
+        //?} else {
+        /*    """
+            private final RemoteStatusReply v; private RemoteStatusReply getCachedFullResponse() { return v; } // Paper - OBFHELPER
+        """);
+        *///?}
         source.insert("before RemoteStatusListener/a(DatagramPacket)/access l", """
                             /* Paper start - GS4 Query event
         """);

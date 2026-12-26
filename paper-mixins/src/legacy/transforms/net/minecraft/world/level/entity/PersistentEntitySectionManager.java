@@ -10,7 +10,25 @@ public final class PersistentEntitySectionManager implements SourceMixin {
         source.insert("head PersistentEntitySectionManager/addEntityUuid(T)", """
                 org.spigotmc.AsyncCatcher.catchOp("Entity add by UUID"); // Paper
         """);
-        source.insert("head PersistentEntitySectionManager/addEntity(T, boolean)", """
+        source.insert("head PersistentEntitySectionManager/addEntity(T, boolean)",
+        //? if >= 1.21.1 {
+            """
+                org.spigotmc.AsyncCatcher.catchOp("Entity add"); // Paper
+                // Paper start - chunk system hooks
+                if (existing) {
+                    // I don't want to know why this is a generic type.
+                    Entity entityCasted = (Entity)entity;
+                    boolean wasRemoved = entityCasted.isRemoved();
+                    boolean screened = ca.spottedleaf.moonrise.common.util.ChunkSystem.screenEntity((net.minecraft.server.level.ServerLevel)entityCasted.level(), entityCasted);
+                    if ((!wasRemoved && entityCasted.isRemoved()) || !screened) {
+                        // removed by callback
+                        return false;
+                    }
+                }
+                // Paper end - chunk system hooks
+        """);
+        //?} else if >= 1.20.4 {
+        /*    """
                 org.spigotmc.AsyncCatcher.catchOp("Entity add"); // Paper
                 // Paper start - chunk system hooks
                 if (existing) {
@@ -25,6 +43,23 @@ public final class PersistentEntitySectionManager implements SourceMixin {
                 }
                 // Paper end - chunk system hooks
         """);
+        *///?} else {
+        /*    """
+                org.spigotmc.AsyncCatcher.catchOp("Entity add"); // Paper
+                // Paper start - chunk system hooks
+                if (existing) {
+                    // I don't want to know why this is a generic type.
+                    Entity entityCasted = (Entity)entity;
+                    boolean wasRemoved = entityCasted.isRemoved();
+                    io.papermc.paper.chunk.system.ChunkSystem.onEntityPreAdd((net.minecraft.server.level.ServerLevel)entityCasted.level, entityCasted);
+                    if (!wasRemoved && entityCasted.isRemoved()) {
+                        // removed by callback
+                        return false;
+                    }
+                }
+                // Paper end - chunk system hooks
+        """);
+        *///?}
         source.insert("head PersistentEntitySectionManager/startTicking(T)", """
                 org.spigotmc.AsyncCatcher.catchOp("Entity start ticking"); // Paper
         """);

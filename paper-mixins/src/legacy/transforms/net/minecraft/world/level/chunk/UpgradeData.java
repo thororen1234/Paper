@@ -28,13 +28,23 @@ public final class UpgradeData implements SourceMixin {
             // Paper end - filter out relocated neighbour ticks
 
         """);
-        source.insert("after UpgradeData/upgrade(LevelChunk)/enhanced_for_loop", """
+        //? if >= 1.21.3 {
+        source.insert("before UpgradeData/upgrade(LevelChunk)/level", """
+                // Paper start - filter out relocated neighbour ticks
+                filterTickList(chunk.locX, chunk.locZ, this.neighborBlockTicks);
+                filterTickList(chunk.locX, chunk.locZ, this.neighborFluidTicks);
+                // Paper end - filter out relocated neighbour ticks
+
+        """);
+        //?} else {
+        /*source.insert("after UpgradeData/upgrade(LevelChunk)/enhanced_for_loop", """
 
                 // Paper start - filter out relocated neighbour ticks
                 filterTickList(chunk.locX, chunk.locZ, this.neighborBlockTicks);
                 filterTickList(chunk.locX, chunk.locZ, this.neighborFluidTicks);
                 // Paper end - filter out relocated neighbour ticks
         """);
+        *///?}
         source.insert("before UpgradeData/upgrade(LevelChunk)/logic", """
                 UpgradeData.BlockFixers.values(); // Paper - force the class init so that we don't access CHUNKY_FIXERS before all BlockFixers are initialised
         """);

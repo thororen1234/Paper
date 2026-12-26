@@ -7,6 +7,11 @@ public final class SpreadingSnowyDirtBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if < 1.20.6 {
+        /*source.insert("before access server", """
+        import net.minecraft.server.MinecraftServer;
+        """);
+        *///?}
         source.insert("head SpreadingSnowyDirtBlock/canBeGrass(BlockState, LevelReader, BlockPos)", """
             // Paper start - Perf: optimize dirt and snow spreading
                 return canBeGrass(world.getChunk(pos), state, world, pos);
@@ -28,7 +33,9 @@ public final class SpreadingSnowyDirtBlock implements SourceMixin {
         source.replace("before SpreadingSnowyDirtBlock/canPropagate(BlockState, LevelReader, BlockPos)/return", "tail SpreadingSnowyDirtBlock/canPropagate(BlockState, LevelReader, BlockPos)", """
                 return SpreadingSnowyDirtBlock.canBeGrass(chunk, state, world, pos) && !chunk.getFluidState(blockposition1).is(FluidTags.WATER); // Paper - Perf: optimize dirt and snow spreading
         """);
-        source.replace("after SpreadingSnowyDirtBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/pos", "after SpreadingSnowyDirtBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call canBeGrass", """
+        source.replace("after SpreadingSnowyDirtBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/pos", "after SpreadingSnowyDirtBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call canBeGrass",
+        //? if >= 1.20.6 {
+            """
                 if (this instanceof GrassBlock && world.paperConfig().tickRates.grassSpread != 1 && (world.paperConfig().tickRates.grassSpread < 1 || (net.minecraft.server.MinecraftServer.currentTick + pos.hashCode()) % world.paperConfig().tickRates.grassSpread != 0)) { return; } // Paper - Configurable random tick rates for blocks
                 // Paper start - Perf: optimize dirt and snow spreading
                 final net.minecraft.world.level.chunk.ChunkAccess cachedBlockChunk = world.getChunkIfLoaded(pos);
@@ -38,6 +45,18 @@ public final class SpreadingSnowyDirtBlock implements SourceMixin {
                 if (!SpreadingSnowyDirtBlock.canBeGrass(cachedBlockChunk, state, world, pos)) {
                     // Paper end - Perf: optimize dirt and snow spreading
         """);
+        //?} else {
+        /*    """
+                if (this instanceof GrassBlock && world.paperConfig().tickRates.grassSpread != 1 && (world.paperConfig().tickRates.grassSpread < 1 || (MinecraftServer.currentTick + pos.hashCode()) % world.paperConfig().tickRates.grassSpread != 0)) { return; } // Paper - Configurable random tick rates for blocks
+                // Paper start - Perf: optimize dirt and snow spreading
+                net.minecraft.world.level.chunk.ChunkAccess cachedBlockChunk = world.getChunkIfLoaded(pos);
+                if (cachedBlockChunk == null) { // Is this needed?
+                    return;
+                }
+                if (!SpreadingSnowyDirtBlock.canBeGrass(cachedBlockChunk, state, world, pos)) {
+                // Paper end - Perf: optimize dirt and snow spreading
+        """);
+        *///?}
         source.replace("after SpreadingSnowyDirtBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/minus", "after SpreadingSnowyDirtBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/type_cast", """
                             // Paper start - Perf: optimize dirt and snow spreading
                             if (pos.getX() == blockposition1.getX() && pos.getY() == blockposition1.getY() && pos.getZ() == blockposition1.getZ()) {

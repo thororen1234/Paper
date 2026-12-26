@@ -1,12 +1,19 @@
 package org.bukkit.block;
 
 import com.destroystokyo.paper.loottable.LootableBlockInventory;
+//? if < 1.14.4 {
+/*import org.bukkit.Nameable;
+*///?}
 import org.bukkit.loot.Lootable;
 
 /**
  * Represents a captured state of a dropper.
  */
+//? if >= 1.14.4 {
 public interface Dropper extends Container, LootableBlockInventory { // Paper
+//?} else {
+/*public interface Dropper extends Container, Nameable, LootableBlockInventory { // Paper
+*///?}
 
     /**
      * Tries to drop a randomly selected item from the dropper's inventory,

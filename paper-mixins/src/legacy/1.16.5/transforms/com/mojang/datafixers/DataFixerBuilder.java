@@ -13,7 +13,13 @@ public final class DataFixerBuilder implements SourceMixin {
         source.insert("head DataFixerBuilder/<init>(int)", """
                 minDataFixPrecacheVersion = Integer.getInteger("Paper.minPrecachedDatafixVersion", dataVersion+1) * 10; // Paper - default to precache nothing - mojang stores versions * 10 to allow for 'sub versions'
         """);
-        source.insert("before DataFixerBuilder/build(Executor)/schema", """
+        source.insert(
+            //? if >= 1.19.4 {
+            "before DataFixerBuilder/buildOptimized(Set<DSL.TypeReference>, Executor)/schema",
+            //?} else {
+            /*"before DataFixerBuilder/build(Executor)/schema",
+            *///?}
+            """
                     if (versionKey < minDataFixPrecacheVersion) continue; // Paper
         """);
     }

@@ -7,7 +7,13 @@ public final class ResolvableProfile implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after ResolvableProfile/access CODEC", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before ResolvableProfile/access PROPERTY_MAP",
+            //?} else {
+            /*"after ResolvableProfile/access CODEC",
+            *///?}
+            """
                             UUIDUtil.STRING_CODEC.lenientOptionalFieldOf("Id").forGetter($ -> Optional.empty()), // Paper
         """);
         source.replace("after ResolvableProfile/call group", "after ResolvableProfile/call apply [1/3]", """

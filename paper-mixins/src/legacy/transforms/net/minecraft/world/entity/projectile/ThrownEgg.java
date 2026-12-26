@@ -7,7 +7,13 @@ public final class ThrownEgg implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after ThrownEgg/onHit(HitResult)/if [5/9]", "before ThrownEgg/onHit(HitResult)/i", """
+        source.replace(
+            //? if >= 1.21.1 {
+            "after ThrownEgg/onHit(HitResult)/if [5/9]", "before ThrownEgg/onHit(HitResult)/i",
+            //?} else {
+            /*"after ThrownEgg/onHit(HitResult)/if [5/8]", "before ThrownEgg/onHit(HitResult)/i",
+            *///?}
+            """
                         // CraftBukkit end
                         // Paper start - Add ThrownEggHatchEvent
                         com.destroystokyo.paper.event.entity.ThrownEggHatchEvent event = new com.destroystokyo.paper.event.entity.ThrownEggHatchEvent((org.bukkit.entity.Egg) getBukkitEntity(), hatching, b0, hatchingType);

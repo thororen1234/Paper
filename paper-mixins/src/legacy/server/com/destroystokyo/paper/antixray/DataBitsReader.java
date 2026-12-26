@@ -1,9 +1,17 @@
 package com.destroystokyo.paper.antixray;
 
-public class DataBitsReader {
+//? if >= 1.15.2 {
+public final class DataBitsReader {
+//?} else {
+/*public class DataBitsReader {
+*///?}
 
     private byte[] dataBits;
+    //? if >= 1.13.2 {
     private int bitsPerObject;
+    //?} else {
+    /*private int bitsPerValue;
+    *///?}
     private int mask;
     private int longInDataBitsIndex;
     private int bitInLongIndex;
@@ -13,9 +21,15 @@ public class DataBitsReader {
         this.dataBits = dataBits;
     }
 
+    //? if >= 1.13.2 {
     public void setBitsPerObject(int bitsPerObject) {
         this.bitsPerObject = bitsPerObject;
         mask = (1 << bitsPerObject) - 1;
+    //?} else {
+    /*public void setBitsPerValue(int bitsPerValue) {
+        this.bitsPerValue = bitsPerValue;
+        mask = (1 << bitsPerValue) - 1;
+    *///?}
     }
 
     public void setIndex(int index) {
@@ -39,7 +53,11 @@ public class DataBitsReader {
 
     public int read() {
         int value = (int) (current >>> bitInLongIndex) & mask;
+        //? if >= 1.13.2 {
         bitInLongIndex += bitsPerObject;
+        //?} else {
+        /*bitInLongIndex += bitsPerValue;
+        *///?}
 
         if (bitInLongIndex > 63) {
             bitInLongIndex -= 64;
@@ -47,7 +65,11 @@ public class DataBitsReader {
             init();
 
             if (bitInLongIndex > 0) {
+                //? if >= 1.13.2 {
                 value |= current << bitsPerObject - bitInLongIndex & mask;
+                //?} else {
+                /*value |= current << bitsPerValue - bitInLongIndex & mask;
+                *///?}
             }
         }
 

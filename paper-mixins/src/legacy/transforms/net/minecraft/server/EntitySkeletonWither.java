@@ -13,5 +13,10 @@ public final class EntitySkeletonWither implements SourceMixin {
         source.insert("after EntitySkeletonWither/die(DamageSource)/if [1/2]", """
                 super.die(damagesource); // CraftBukkit - moved from above
         """);
+        //? if >= 1.13.2 {
+        source.replace("EntitySkeletonWither/B(Entity)/type_cast", """
+                        ((EntityLiving) entity).addEffect(new MobEffect(MobEffects.WITHER, 200), org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK); // CraftBukkit
+        """);
+        //?}
     }
 }

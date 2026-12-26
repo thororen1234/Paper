@@ -12,7 +12,11 @@ import ca.spottedleaf.dataconverter.types.Types;
 
 public final class V135 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V15W40B + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V15W40B + 1;
+    *///?}
 
     public static void register() {
         // In this update they changed the "Riding" value to be "Passengers", which is now a list. So it added
@@ -45,8 +49,9 @@ public final class V135 {
                 WalkerUtils.convert(MCTypeRegistry.ENTITY, rootVehicle, "Entity", fromVersion, toVersion);
             }
 
+            //? if >= 1.21.3 {
             WalkerUtils.convertList(MCTypeRegistry.ENTITY, data, "ender_pearls", fromVersion, toVersion);
-
+            //?}
             return null;
         });
 

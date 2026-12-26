@@ -11,9 +11,17 @@ import ca.spottedleaf.dataconverter.types.Types;
 
 public final class V1466 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V18W06A;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V18W06A;
+    *///?}
 
+    //? if >= 1.20.6 {
     private static short packOffsetCoordinates(final int x, final int y, final int z) {
+    //?} else {
+    /*protected static short packOffsetCoordinates(final int x, final int y, final int z) {
+    *///?}
         return (short)((x & 15) | ((y & 15) << 4) | ((z & 15) << 8));
     }
 

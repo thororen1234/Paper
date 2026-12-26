@@ -13,7 +13,13 @@ public final class Settings implements SourceMixin {
         source.insert("before Settings/store(Path)/return", """
                         Settings.LOGGER.warn("Can not write to file {}, skipping.", path); // Paper - log message file is read-only
         """);
-        source.replace("Settings/store(Path)/bufferedwriter", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "Settings/store(Path)/use Files",
+            //?} else {
+            /*"Settings/store(Path)/bufferedwriter",
+            *///?}
+            """
                     // Paper start - allow skipping server.properties comments
                     java.io.OutputStream outputstream = Files.newOutputStream(path);
                     java.io.BufferedOutputStream bufferedOutputStream =  !skipComments ? new java.io.BufferedOutputStream(outputstream) : new java.io.BufferedOutputStream(outputstream) {

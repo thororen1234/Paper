@@ -7,7 +7,9 @@ import ca.spottedleaf.dataconverter.types.ListType;
 import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.ObjectType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextComponent;
+//? if < 1.19.4 {
+/*import net.minecraft.network.chat.TextComponent;
+*///?}
 
 public final class V1803 {
 
@@ -37,7 +39,11 @@ public final class V1803 {
                 }
 
                 for (int i = 0, len = lore.size(); i < len; ++i) {
-                    lore.setString(i, Component.Serializer.toJson(new TextComponent(lore.getString(i))));
+                    //? if >= 1.19.4 {
+                    lore.setString(i, Component.Serializer.toJson(Component.literal(lore.getString(i))));
+                    //?} else {
+                    /*lore.setString(i, Component.Serializer.toJson(new TextComponent(lore.getString(i))));
+                    *///?}
                 }
 
                 return null;

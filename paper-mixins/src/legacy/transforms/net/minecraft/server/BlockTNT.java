@@ -21,12 +21,23 @@ public final class BlockTNT implements SourceMixin {
                         EntityTNTPrimed entitytntprimed = new EntityTNTPrimed(world, (double) ((float) blockposition.getX() + 0.5F), y, (double) ((float) blockposition.getZ() + 0.5F), entityliving);
                         // Paper end
         """);
-        source.insert("before BlockTNT/a(World, BlockPosition, IBlockData, Entity)/call a", """
+        source.insert("before BlockTNT/a(World, BlockPosition, IBlockData, Entity)/call a",
+        //? if >= 1.10.2 {
+            """
                         // CraftBukkit start
                         if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entityarrow, blockposition, Blocks.AIR, 0).isCancelled()) {
                             return;
                         }
                         // CraftBukkit end
         """);
+        //?} else {
+        /*    """
+                        // CraftBukkit start
+                        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entityarrow, blockposition.getX(), blockposition.getY(), blockposition.getZ(), Blocks.AIR, 0).isCancelled()) {
+                            return;
+                        }
+                        // CraftBukkit end
+        """);
+        *///?}
     }
 }

@@ -7,7 +7,13 @@ public final class BehaviorUtils implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after BehaviorUtils/getLivingEntityFromUUIDMemory(LivingEntity, MemoryModuleType<UUID>)/type_cast", "before BehaviorUtils/getLivingEntityFromUUIDMemory(LivingEntity, MemoryModuleType<UUID>)/entityliving1", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "after BehaviorUtils/getLivingEntityFromUUIDMemory(LivingEntity, MemoryModuleType<UUID>)/use uuid", "before BehaviorUtils/getLivingEntityFromUUIDMemory(LivingEntity, MemoryModuleType<UUID>)/entityliving1",
+            //?} else {
+            /*"after BehaviorUtils/getLivingEntityFromUUIDMemory(LivingEntity, MemoryModuleType<UUID>)/type_cast", "before BehaviorUtils/getLivingEntityFromUUIDMemory(LivingEntity, MemoryModuleType<UUID>)/entityliving1",
+            *///?}
+            """
                 }).map((entity1) -> { // Paper - remap fix
         """);
         source.replace("before BehaviorUtils/getLivingEntityFromUUIDMemory(LivingEntity, MemoryModuleType<UUID>)/if", "after BehaviorUtils/getLivingEntityFromUUIDMemory(LivingEntity, MemoryModuleType<UUID>)/instance_of", """

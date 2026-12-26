@@ -14,13 +14,24 @@ public final class DispenseBehaviorItem implements SourceMixin {
         import org.bukkit.event.block.BlockDispenseEvent;
         // CraftBukkit end
         """);
-        source.replace("before DispenseBehaviorItem/b(ISourceBlock, ItemStack)/call getWorld", "before DispenseBehaviorItem/b(ISourceBlock, ItemStack)/return", """
+        source.replace("before DispenseBehaviorItem/b(ISourceBlock, ItemStack)/call getWorld", "before DispenseBehaviorItem/b(ISourceBlock, ItemStack)/return",
+        //? if >= 1.11.2 {
+            """
+                // CraftBukkit start
+                if (!a(isourceblock.getWorld(), itemstack1, 6, enumdirection, isourceblock)) {
+                    itemstack.add(1);
+                }
+                // CraftBukkit end
+        """);
+        //?} else {
+        /*    """
                 // CraftBukkit start
                 if (!a(isourceblock.getWorld(), itemstack1, 6, enumdirection, isourceblock)) {
                     itemstack.count++;
                 }
                 // CraftBukkit end
         """);
+        *///?}
         source.replace("before DispenseBehaviorItem/a(World, ItemStack, int, EnumDirection, IPosition)", "head DispenseBehaviorItem/a(World, ItemStack, int, EnumDirection, IPosition)", """
             // CraftBukkit start - void -> boolean return, IPosition -> ISourceBlock last argument
             public static boolean a(World world, ItemStack itemstack, int i, EnumDirection enumdirection, ISourceBlock isourceblock) {

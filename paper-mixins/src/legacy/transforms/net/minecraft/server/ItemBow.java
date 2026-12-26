@@ -7,9 +7,16 @@ public final class ItemBow implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        //? if >= 1.11.2 {
+        source.insert("after package", """
+
         import org.bukkit.event.entity.EntityCombustEvent; // CraftBukkit
         """);
+        //?} else {
+        /*source.insert("after use javax", """
+        import org.bukkit.event.entity.EntityCombustEvent; // CraftBukkit
+        """);
+        *///?}
         source.replace("ItemBow/a(ItemStack, World, EntityLiving, int)/call setOnFire", """
                                 // CraftBukkit start - call EntityCombustEvent
                                 EntityCombustEvent event = new EntityCombustEvent(entityarrow.getBukkitEntity(), 100);

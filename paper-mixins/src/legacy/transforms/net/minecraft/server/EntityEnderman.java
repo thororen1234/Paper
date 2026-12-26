@@ -35,10 +35,18 @@ public final class EntityEnderman implements SourceMixin {
                         }
                         // CraftBukkit end
         """);
-        source.insert("after EntityEnderman/PathfinderGoalEndermanPlaceBlock/e()/call a", """
+        source.insert("after EntityEnderman/PathfinderGoalEndermanPlaceBlock/e()/call a",
+        //? if >= 1.10.2 {
+            """
                         // CraftBukkit start - Place event
                         if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this.a, blockposition, this.a.getCarried().getBlock(), this.a.getCarried().getBlock().toLegacyData(this.a.getCarried())).isCancelled()) {
         """);
+        //?} else {
+        /*    """
+                        // CraftBukkit start - Place event
+                        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(this.a, blockposition.getX(), blockposition.getY(), blockposition.getZ(), this.a.getCarried().getBlock(), this.a.getCarried().getBlock().toLegacyData(this.a.getCarried())).isCancelled()) {
+        """);
+        *///?}
         source.insert("after EntityEnderman/PathfinderGoalEndermanPlaceBlock/e()/type_cast", """
                         }
                         // CraftBukkit end

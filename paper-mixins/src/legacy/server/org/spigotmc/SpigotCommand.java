@@ -2,7 +2,11 @@ package org.spigotmc;
 
 import java.io.File;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.WorldServer;
+//? if >= 1.16.5 {
+import net.minecraft.server.level.WorldServer;
+//?} else {
+/*import net.minecraft.server.WorldServer;
+*///?}
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -31,7 +35,11 @@ public class SpigotCommand extends Command {
 
             MinecraftServer console = MinecraftServer.getServer();
             org.spigotmc.SpigotConfig.init((File) console.options.valueOf("spigot-settings"));
+            //? if >= 1.13.2 {
             for (WorldServer world : console.getWorlds()) {
+            //?} else {
+            /*for (WorldServer world : console.worlds) {
+            *///?}
                 world.spigotConfig.init();
             }
             console.server.reloadCount++;

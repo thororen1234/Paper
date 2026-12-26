@@ -7,14 +7,27 @@ import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
 import ca.spottedleaf.dataconverter.types.ObjectType;
 import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.Types;
+//? if >= 1.18.2 {
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
+//?} else {
+/*import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+*///?}
 
 public final class V102 {
 
+    //? if >= 1.18.2 {
     private static final Logger LOGGER = LogUtils.getLogger();
+    //?} else {
+    /*private static final Logger LOGGER = LogManager.getLogger();
+    *///?}
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V15W32A + 2;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V15W32A + 2;
+    *///?}
 
     public static void register() {
         // V102 -> V15W32A + 2

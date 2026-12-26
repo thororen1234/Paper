@@ -3,8 +3,13 @@ package com.destroystokyo.paper.event.entity;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.Cancellable;
-import org.bukkit.event.Event;
+//? if < 1.12.2 {
+/*import org.bukkit.event.Event;
+*///?}
 import org.bukkit.event.HandlerList;
+//? if >= 1.12.2 {
+import org.bukkit.event.entity.EntityEvent;
+//?}
 
 /**
  * Fired when an Entity decides to start moving towards a location.
@@ -12,12 +17,20 @@ import org.bukkit.event.HandlerList;
  * This event does not fire for the entities actual movement. Only when it
  * is choosing to start moving to a location.
  */
-public class EntityPathfindEvent extends Event implements Cancellable {
+//? if >= 1.12.2 {
+public class EntityPathfindEvent extends EntityEvent implements Cancellable {
+//?} else {
+/*public class EntityPathfindEvent extends Event implements Cancellable {
     private final Entity entity;
+*///?}
     private final Entity targetEntity;
     private final Location loc;
     public EntityPathfindEvent(Entity entity, Location loc, Entity targetEntity) {
-        this.entity = entity;
+        //? if >= 1.12.2 {
+        super(entity);
+        //?} else {
+        /*this.entity = entity;
+        *///?}
         this.targetEntity = targetEntity;
         this.loc = loc;
     }

@@ -1,12 +1,20 @@
 package org.bukkit.craftbukkit.entity;
 
-import com.destroystokyo.paper.entity.CraftRangedEntity;
+//? if >= 1.16.5 {
+import net.minecraft.world.entity.animal.EntitySnowman;
+//?} else {
+/*import com.destroystokyo.paper.entity.CraftRangedEntity;
 import net.minecraft.server.EntitySnowman;
+*///?}
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Snowman;
 
-public class CraftSnowman extends CraftGolem implements Snowman, CraftRangedEntity<EntitySnowman> { // Paper
+//? if >= 1.16.5 {
+public class CraftSnowman extends CraftGolem implements Snowman, com.destroystokyo.paper.entity.CraftRangedEntity<EntitySnowman> { // Paper
+//?} else {
+/*public class CraftSnowman extends CraftGolem implements Snowman, CraftRangedEntity<EntitySnowman> { // Paper
+*///?}
     public CraftSnowman(CraftServer server, EntitySnowman entity) {
         super(server, entity);
     }
@@ -31,6 +39,9 @@ public class CraftSnowman extends CraftGolem implements Snowman, CraftRangedEnti
         return "CraftSnowman";
     }
 
+    //? if >= 1.14.4 {
+    @Override
+    //?}
     public EntityType getType() {
         return EntityType.SNOWMAN;
     }

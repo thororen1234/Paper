@@ -7,7 +7,13 @@ public final class Cat implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before Cat/finalizeSpawn(ServerLevelAccessor, DifficultyInstance, MobSpawnType, SpawnGroupData)/if", "before Cat/finalizeSpawn(ServerLevelAccessor, DifficultyInstance, MobSpawnType, SpawnGroupData)/type_cast", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before Cat/finalizeSpawn(ServerLevelAccessor, DifficultyInstance, EntitySpawnReason, SpawnGroupData)/if", "after Cat/finalizeSpawn(ServerLevelAccessor, DifficultyInstance, EntitySpawnReason, SpawnGroupData)/call isValid",
+            //?} else {
+            /*"before Cat/finalizeSpawn(ServerLevelAccessor, DifficultyInstance, MobSpawnType, SpawnGroupData)/if", "before Cat/finalizeSpawn(ServerLevelAccessor, DifficultyInstance, MobSpawnType, SpawnGroupData)/type_cast",
+            *///?}
+            """
                 if (worldserver.structureManager().getStructureWithPieceAt(this.blockPosition(), StructureTags.CATS_SPAWN_AS_BLACK, world).isValid()) { // Paper - Fix swamp hut cat generation deadlock
         """);
         source.insert("after Cat/mobInteract(Player, InteractionHand)/call getCollarColor", """

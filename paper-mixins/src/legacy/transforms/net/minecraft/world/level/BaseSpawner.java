@@ -21,10 +21,22 @@ public final class BaseSpawner implements SourceMixin {
                 if (tickDelay == -1) { return; } // If disabled
                 // Paper end - Configurable mob spawner tick rate
         """);
-        source.replace("after BaseSpawner/serverTick(ServerLevel, BlockPos)/call isNearPlayer", "head BaseSpawner/serverTick(ServerLevel, BlockPos)/block [3/23]", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "after BaseSpawner/serverTick(ServerLevel, BlockPos)/call isNearPlayer", "after BaseSpawner/serverTick(ServerLevel, BlockPos)/equal_to [1/4]",
+            //?} else {
+            /*"after BaseSpawner/serverTick(ServerLevel, BlockPos)/call isNearPlayer", "head BaseSpawner/serverTick(ServerLevel, BlockPos)/block [3/23]",
+            *///?}
+            """
                     if (this.spawnDelay < -tickDelay) { // Paper - Configurable mob spawner tick rate
         """);
-        source.replace("after BaseSpawner/serverTick(ServerLevel, BlockPos)/greater_than", "after BaseSpawner/serverTick(ServerLevel, BlockPos)/prefix_decrement", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "BaseSpawner/serverTick(ServerLevel, BlockPos)/prefix_decrement",
+            //?} else {
+            /*"after BaseSpawner/serverTick(ServerLevel, BlockPos)/greater_than", "after BaseSpawner/serverTick(ServerLevel, BlockPos)/prefix_decrement",
+            *///?}
+            """
                         this.spawnDelay -= tickDelay; // Paper - Configurable mob spawner tick rate
         """);
         source.insert("after BaseSpawner/serverTick(ServerLevel, BlockPos)/if [6/19]", """
@@ -53,7 +65,13 @@ public final class BaseSpawner implements SourceMixin {
                                 flag = true; // Paper
                                 // CraftBukkit start
         """);
-        source.replace("before BaseSpawner/serverTick(ServerLevel, BlockPos)/assignment [2/2]", "tail BaseSpawner/serverTick(ServerLevel, BlockPos)/block [8/23]", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before BaseSpawner/serverTick(ServerLevel, BlockPos)/use flag [1/2]", "tail BaseSpawner/serverTick(ServerLevel, BlockPos)/block [8/23]",
+            //?} else {
+            /*"before BaseSpawner/serverTick(ServerLevel, BlockPos)/assignment [2/2]", "tail BaseSpawner/serverTick(ServerLevel, BlockPos)/block [8/23]",
+            *///?}
+            """
                                 //flag = true; // Paper - moved up above cancellable event
         """);
         source.insert("head BaseSpawner/load(Level, BlockPos, CompoundTag)", """
@@ -74,11 +92,23 @@ public final class BaseSpawner implements SourceMixin {
                     this.spawnCount = nbt.getShort("SpawnCount");
                 } else // Paper end
         """);
-        source.replace("before BaseSpawner/load(Level, BlockPos, CompoundTag)/access minSpawnDelay", "before BaseSpawner/load(Level, BlockPos, CompoundTag)/access spawnCount", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before BaseSpawner/load(Level, BlockPos, CompoundTag)/access minSpawnDelay", "after BaseSpawner/load(Level, BlockPos, CompoundTag)/access maxSpawnDelay",
+            //?} else {
+            /*"before BaseSpawner/load(Level, BlockPos, CompoundTag)/access minSpawnDelay", "before BaseSpawner/load(Level, BlockPos, CompoundTag)/access spawnCount",
+            *///?}
+            """
                     this.minSpawnDelay = nbt.getInt("MinSpawnDelay"); // Paper - short -> int
                     this.maxSpawnDelay = nbt.getInt("MaxSpawnDelay"); // Paper - short -> int
         """);
-        source.replace("head BaseSpawner/save(CompoundTag)", "before BaseSpawner/save(CompoundTag)/access spawnCount", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "head BaseSpawner/save(CompoundTag)", "after BaseSpawner/save(CompoundTag)/access maxSpawnDelay",
+            //?} else {
+            /*"head BaseSpawner/save(CompoundTag)", "before BaseSpawner/save(CompoundTag)/access spawnCount",
+            *///?}
+            """
                 // Paper start
                 if (spawnDelay > Short.MAX_VALUE) {
                     nbt.putInt("Paper.Delay", this.spawnDelay);

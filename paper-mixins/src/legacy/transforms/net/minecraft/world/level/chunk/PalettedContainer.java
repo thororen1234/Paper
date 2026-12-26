@@ -7,9 +7,16 @@ public final class PalettedContainer implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("before PalettedContainer/data", """
+        //? if >= 1.21.1 {
+        source.replace("PalettedContainer/data", """
+            private final T @org.jetbrains.annotations.Nullable [] presetValues; // Paper - Anti-Xray - Add preset values
+            public volatile PalettedContainer.Data<T> data; // Paper - optimise collisions - public
+        """);
+        //?} else {
+        /*source.insert("before PalettedContainer/data", """
             private final T @org.jetbrains.annotations.Nullable [] presetValues; // Paper - Anti-Xray - Add preset values
         """);
+        *///?}
         source.replace("after PalettedContainer/strategy", "after PalettedContainer/string_literal", """
             // private final ThreadingDetector threadingDetector = new ThreadingDetector("PalettedContainer"); // Paper - unused
         """);
@@ -157,7 +164,8 @@ public final class PalettedContainer implements SourceMixin {
         source.replace("head PalettedContainer/recreate()/block", "tail PalettedContainer/recreate()", """
                 return new PalettedContainer<>(this.registry, this.data.palette.valueFor(0), this.strategy, this.presetValues); // Paper - Anti-Xray - Add preset values
         """);
-        source.insert("before PalettedContainer/CountConsumer", """
+        //? if < 1.21.1 {
+        /*source.insert("before PalettedContainer/CountConsumer", """
             // Paper start
             public void forEachLocation(PalettedContainer.CountConsumer<T> consumer) {
                 this.data.storage.forEach((int location, int data) -> {
@@ -167,6 +175,7 @@ public final class PalettedContainer implements SourceMixin {
             // Paper end
 
         """);
+        *///?}
         source.replace("before PalettedContainer/Data/write(FriendlyByteBuf)", "head PalettedContainer/Data/write(FriendlyByteBuf)", """
                 // Paper start - Anti-Xray - Add chunk packet info
                 public void write(FriendlyByteBuf buf, @Nullable com.destroystokyo.paper.antixray.ChunkPacketInfo<T> chunkPacketInfo, int chunkSectionIndex) {

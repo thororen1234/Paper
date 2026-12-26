@@ -10,9 +10,16 @@ public final class PersistentCollection implements SourceMixin {
         source.insert("before access Lists", """
         import com.destroystokyo.paper.exception.ServerInternalException;
         """);
-        source.replace("after PersistentCollection/a", "after PersistentCollection/c", """
+        source.replace("after PersistentCollection/a", "after PersistentCollection/c",
+        //? if >= 1.10.2 {
+            """
             public final List<PersistentBase> c = Lists.newArrayList(); // Spigot
         """);
+        //?} else {
+        /*    """
+            public List<PersistentBase> c = Lists.newArrayList(); // Spigot
+        """);
+        *///?}
         source.insert("after PersistentCollection/get(Class<? extends PersistentBase>, String)/call printStackTrace", """
                             ServerInternalException.reportInternalException(exception1); // Paper
         """);

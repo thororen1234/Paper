@@ -38,6 +38,7 @@ public final class V2538 {
             }
         });
     }
-
+    //? if >= 1.20.6 {
     private V2538() {}
+    //?}
 }

@@ -7,7 +7,13 @@ public final class EmptyLevelChunk implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before EmptyLevelChunk", "after EmptyLevelChunk/use LevelChunk", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before EmptyLevelChunk", "after EmptyLevelChunk/use LevelChunk",
+            //?} else {
+            /*"before EmptyLevelChunk", "head EmptyLevelChunk",
+            *///?}
+            """
         public class EmptyLevelChunk extends LevelChunk implements ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk { // Paper - rewrite chunk system
         """);
         source.insert("before EmptyLevelChunk/getBlockState(BlockPos)", """

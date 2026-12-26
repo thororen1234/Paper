@@ -15,5 +15,8 @@ public final class PacketPlayInCloseWindow implements SourceMixin {
             }
             // CraftBukkit end
         """);
+        //? if < 1.9.4 {
+        /*source.replace("after PacketPlayInCloseWindow/b(PacketDataSerializer)", "tail PacketPlayInCloseWindow", "");
+        *///?}
     }
 }

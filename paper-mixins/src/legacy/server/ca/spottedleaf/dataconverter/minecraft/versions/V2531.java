@@ -7,7 +7,13 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V2531 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V20W17A + 2;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V20W17A + 2;
+
+    private V2531() {}
+    *///?}
 
     private static boolean isConnected(final String facing) {
         return !"none".equals(facing);
@@ -58,6 +64,7 @@ public final class V2531 {
             }
         });
     }
-
+    //? if >= 1.20.6 {
     private V2531() {}
+    //?}
 }

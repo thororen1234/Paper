@@ -7,6 +7,7 @@ public final class ContainerHorse implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.9.4 {
         source.insert("after use javax", """
         // CraftBukkit start
         import org.bukkit.craftbukkit.inventory.CraftInventory;
@@ -14,6 +15,16 @@ public final class ContainerHorse implements SourceMixin {
         import org.bukkit.inventory.InventoryView;
         // CraftBukkit end
         """);
+        //?} else {
+        /*source.insert("after package", """
+
+        // CraftBukkit start
+        import org.bukkit.craftbukkit.inventory.CraftInventory;
+        import org.bukkit.craftbukkit.inventory.CraftInventoryView;
+        import org.bukkit.inventory.InventoryView;
+        // CraftBukkit end
+        """);
+        *///?}
         source.insert("before ContainerHorse/<init>(IInventory, IInventory, EntityHorse, EntityHuman)", """
             // CraftBukkit start
             org.bukkit.craftbukkit.inventory.CraftInventoryView bukkitEntity;

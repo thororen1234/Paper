@@ -16,7 +16,13 @@ public final class BambooStalkBlock implements SourceMixin {
         source.replace("before BambooStalkBlock/performBonemeal(ServerLevel, RandomSource, BlockPos, BlockState)/if", "after BambooStalkBlock/performBonemeal(ServerLevel, RandomSource, BlockPos, BlockState)/call is", """
                     if (k >= world.paperConfig().maxGrowthHeight.bamboo.max || !iblockdata1.is(Blocks.BAMBOO) || (Integer) iblockdata1.getValue(BambooStalkBlock.STAGE) == 1 || !world.isEmptyBlock(blockposition1.above())) { // CraftBukkit - If the BlockSpreadEvent was cancelled, we have no bamboo here // Paper - Configurable cactus/bamboo/reed growth height
         """);
-        source.replace("after BambooStalkBlock/growBamboo(BlockState, Level, BlockPos, RandomSource, int)/j", "after BambooStalkBlock/growBamboo(BlockState, Level, BlockPos, RandomSource, int)/k", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "BambooStalkBlock/growBamboo(BlockState, Level, BlockPos, RandomSource, int)/k",
+            //?} else {
+            /*"after BambooStalkBlock/growBamboo(BlockState, Level, BlockPos, RandomSource, int)/j", "after BambooStalkBlock/growBamboo(BlockState, Level, BlockPos, RandomSource, int)/k",
+            *///?}
+            """
                 int k = (height < world.paperConfig().maxGrowthHeight.bamboo.min || random.nextFloat() >= 0.25F) && height != (world.paperConfig().maxGrowthHeight.bamboo.max - 1) ? 0 : 1; // Paper - Configurable cactus/bamboo/reed growth height
         """);
         source.replace("BambooStalkBlock/getHeightAboveUpToMax(BlockGetter, BlockPos)/plus", """

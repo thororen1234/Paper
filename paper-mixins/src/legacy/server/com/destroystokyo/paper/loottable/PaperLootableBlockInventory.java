@@ -1,8 +1,14 @@
 package com.destroystokyo.paper.loottable;
 
-import net.minecraft.server.BlockPosition;
+//? if >= 1.16.5 {
+import net.minecraft.core.BlockPosition;
+import net.minecraft.world.level.World;
+import net.minecraft.world.level.block.entity.TileEntityLootable;
+//?} else {
+/*import net.minecraft.server.BlockPosition;
 import net.minecraft.server.TileEntityLootable;
 import net.minecraft.server.World;
+*///?}
 import org.bukkit.Chunk;
 import org.bukkit.block.Block;
 

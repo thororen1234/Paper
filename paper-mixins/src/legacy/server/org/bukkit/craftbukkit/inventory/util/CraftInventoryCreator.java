@@ -25,9 +25,14 @@ public final class CraftInventoryCreator {
         converterMap.put(InventoryType.MERCHANT, DEFAULT_CONVERTER);
         converterMap.put(InventoryType.ENDER_CHEST, DEFAULT_CONVERTER);
         converterMap.put(InventoryType.ANVIL, DEFAULT_CONVERTER);
+        //? if >= 1.14.4 {
         converterMap.put(InventoryType.BEACON, DEFAULT_CONVERTER);
+        //?} else {
+        /*converterMap.put(InventoryType.BEACON, new CraftTileInventoryConverter.Beacon());
+        *///?}
         converterMap.put(InventoryType.HOPPER, new CraftTileInventoryConverter.Hopper());
         converterMap.put(InventoryType.SHULKER_BOX, DEFAULT_CONVERTER);
+        //? if >= 1.14.4 {
         converterMap.put(InventoryType.BARREL, DEFAULT_CONVERTER);
         converterMap.put(InventoryType.BLAST_FURNACE, new CraftTileInventoryConverter.BlastFurnace());
         converterMap.put(InventoryType.LECTERN, new CraftTileInventoryConverter.Lectern());
@@ -36,6 +41,7 @@ public final class CraftInventoryCreator {
         converterMap.put(InventoryType.CARTOGRAPHY, DEFAULT_CONVERTER);
         converterMap.put(InventoryType.GRINDSTONE, DEFAULT_CONVERTER);
         converterMap.put(InventoryType.STONECUTTER, DEFAULT_CONVERTER);
+        //?}
     }
 
     public Inventory createInventory(InventoryHolder holder, InventoryType type) {

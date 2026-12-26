@@ -109,4 +109,12 @@ public final class CraftScoreboardManager implements ScoreboardManager {
         }
         return collection;
     }
+    //? if < 1.9.4 {
+    /*// CraftBukkit method
+    public void updateAllScoresForList(IScoreboardCriteria criteria, String name, List<EntityPlayer> of) {
+        for (ScoreboardScore score : getScoreboardScores(criteria, name, new ArrayList<ScoreboardScore>())) {
+            score.updateForList((List) of);
+        }
+    }
+    *///?}
 }

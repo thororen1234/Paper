@@ -3,14 +3,24 @@ package com.destroystokyo.paper.util;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
-import net.minecraft.server.ChunkCoordIntPair;
+//? if < 1.16.5 {
+/*import net.minecraft.server.ChunkCoordIntPair;
 import net.minecraft.server.EntityPlayer;
 import net.minecraft.server.SectionPosition;
 import org.spigotmc.AsyncCatcher;
 import java.util.HashMap;
+*///?}
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+//? if >= 1.16.5 {
+import net.minecraft.core.SectionPosition;
+import net.minecraft.server.level.EntityPlayer;
+import net.minecraft.world.level.ChunkCoordIntPair;
+import org.spigotmc.AsyncCatcher;
+import java.util.HashMap;
+//?} else {
+/*import java.util.Set;
+*///?}
 
 /** @author Spottedleaf */
 public final class PlayerMobDistanceMap {

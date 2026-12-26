@@ -24,6 +24,7 @@ public final class V3440 {
                 )
         )));
     }
-
+    //? if >= 1.20.6 {
     private V3440() {}
+    //?}
 }

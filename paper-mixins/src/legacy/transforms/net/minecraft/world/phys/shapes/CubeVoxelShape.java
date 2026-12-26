@@ -7,8 +7,15 @@ public final class CubeVoxelShape implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("tail CubeVoxelShape/<init>(DiscreteVoxelShape)", """
+        source.insert("tail CubeVoxelShape/<init>(DiscreteVoxelShape)",
+        //? if >= 1.21.1 {
+            """
+                ((ca.spottedleaf.moonrise.patches.collisions.shape.CollisionVoxelShape)this).moonrise$initCache(); // Paper - optimise collisions
+        """);
+        //?} else {
+        /*    """
                 this.initCache(); // Paper - optimise collisions
         """);
+        *///?}
     }
 }

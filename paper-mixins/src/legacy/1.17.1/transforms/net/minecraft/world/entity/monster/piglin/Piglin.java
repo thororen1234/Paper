@@ -13,5 +13,10 @@ public final class Piglin implements SourceMixin {
         source.insert("after Piglin/finishConversion(ServerLevel)/call forEach", """
                 this.forceDrops = false; // Paper
         """);
+        //? if >= 1.19.4 {
+        source.replace("after Piglin/pickUpItem(ItemEntity)/item", "before Piglin/pickUpItem(ItemEntity)/call pickUpItem", """
+                // this.onItemPickup(item); // Paper - call in PiglinAi#pickUpItem after EntityPickupItemEvent is fired
+        """);
+        //?}
     }
 }

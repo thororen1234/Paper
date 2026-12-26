@@ -16,10 +16,22 @@ public final class Panda implements SourceMixin {
         source.insert("after Panda/afterSneeze()/call jumpFromGround", """
                         } else { this.setJumping(false); } // Paper - Entity Jump API; setJumping(false) stops a potential loop
         """);
-        source.insert("before Panda/afterSneeze()/block [5/5]", """
+        source.insert(
+            //? if >= 1.20.6 {
+            "before Panda/afterSneeze()/block [5/5]",
+            //?} else {
+            /*"after Panda/afterSneeze()/equal_to",
+            *///?}
+            """
                     this.forceDrops = true; // Paper - Add missing forceDrop toggles
         """);
-        source.insert("tail Panda/afterSneeze()/block [4/5]", """
+        source.insert(
+            //? if >= 1.20.6 {
+            "tail Panda/afterSneeze()/block [4/5]",
+            //?} else {
+            /*"after Panda/afterSneeze()/call spawnAtLocation",
+            *///?}
+            """
                     this.forceDrops = false; // Paper - Add missing forceDrop toggles
         """);
         source.insert("after Panda/mobInteract(Player, InteractionHand)/equal_to", """

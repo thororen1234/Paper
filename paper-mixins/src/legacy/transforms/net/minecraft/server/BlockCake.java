@@ -7,7 +7,15 @@ public final class BlockCake implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after BlockCake/b(World, BlockPosition, IBlockData, EntityHuman)/call b", "before BlockCake/b(World, BlockPosition, IBlockData, EntityHuman)/i", """
+        source.replace(
+            //? if >= 1.14.4 {
+            "before BlockCake/a(GeneratorAccess, BlockPosition, IBlockData, EntityHuman)/call eat", "before BlockCake/a(GeneratorAccess, BlockPosition, IBlockData, EntityHuman)/i",
+            //?} else if >= 1.13.2 {
+            /*"after BlockCake/a(GeneratorAccess, BlockPosition, IBlockData, EntityHuman)/call a", "before BlockCake/a(GeneratorAccess, BlockPosition, IBlockData, EntityHuman)/i",
+            *///?} else {
+            /*"after BlockCake/b(World, BlockPosition, IBlockData, EntityHuman)/call b", "before BlockCake/b(World, BlockPosition, IBlockData, EntityHuman)/i",
+            *///?}
+            """
                     // CraftBukkit start
                     // entityhuman.getFoodData().eat(2, 0.1F);
                     int oldFoodLevel = entityhuman.getFoodData().foodLevel;

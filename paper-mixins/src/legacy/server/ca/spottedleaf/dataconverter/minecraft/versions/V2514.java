@@ -13,7 +13,11 @@ import java.util.UUID;
 
 public final class V2514 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V20W11A + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V20W11A + 1;
+    *///?}
 
     private static final Set<String> ABSTRACT_HORSES = Sets.newHashSet();
     private static final Set<String> TAMEABLE_ANIMALS = Sets.newHashSet();
@@ -176,6 +180,9 @@ public final class V2514 {
             data.setInts(newPath, uuid);
         }
     }
+    //? if < 1.20.6 {
+    /*private V2514() {}
+    *///?}
 
     private static void updatePiglin(final MapType<String> data) {
         final MapType<String> brain = data.getMap("Brain");
@@ -514,7 +521,11 @@ public final class V2514 {
             }
         });
 
+        //? if >= 1.20.4 {
         MCTypeRegistry.SAVED_DATA_RAIDS.addStructureConverter(new DataConverter<>(VERSION) {
+        //?} else {
+        /*MCTypeRegistry.SAVED_DATA.addStructureConverter(new DataConverter<>(VERSION) {
+        *///?}
             @Override
             public MapType<String> convert(final MapType<String> root, final long sourceVersion, final long toVersion) {
                 final MapType<String> data = root.getMap("data");
@@ -585,6 +596,7 @@ public final class V2514 {
     private static void updateSkullOwner(final MapType<String> tag) {
         replaceUUIDString(tag.getMap("SkullOwner"), "Id", "Id");
     }
-
+    //? if >= 1.20.6 {
     private V2514() {}
+    //?}
 }

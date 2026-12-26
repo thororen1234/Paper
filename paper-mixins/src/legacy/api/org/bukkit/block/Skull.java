@@ -12,7 +12,11 @@ import com.destroystokyo.paper.profile.PlayerProfile; // Paper
 /**
  * Represents a captured state of a skull block.
  */
+//? if >= 1.14.4 {
 public interface Skull extends TileState {
+//?} else {
+/*public interface Skull extends BlockState {
+*///?}
 
     /**
      * Checks to see if the skull has an owner

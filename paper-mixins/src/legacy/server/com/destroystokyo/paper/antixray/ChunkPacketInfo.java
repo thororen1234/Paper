@@ -1,8 +1,14 @@
 package com.destroystokyo.paper.antixray;
 
-import net.minecraft.server.Chunk;
+//? if >= 1.16.5 {
+import net.minecraft.network.protocol.game.PacketPlayOutMapChunk;
+import net.minecraft.world.level.chunk.Chunk;
+import net.minecraft.world.level.chunk.DataPalette;
+//?} else {
+/*import net.minecraft.server.Chunk;
 import net.minecraft.server.DataPalette;
 import net.minecraft.server.PacketPlayOutMapChunk;
+*///?}
 
 public class ChunkPacketInfo<T> {
 
@@ -58,7 +64,11 @@ public class ChunkPacketInfo<T> {
         dataPalettes[chunkSectionIndex] = dataPalette;
     }
 
-    public int getOrCreateIdForIndex(int chunkSectionIndex) {
+    //? if >= 1.15.2 {
+    public int getDataBitsIndex(int chunkSectionIndex) {
+    //?} else {
+    /*public int getOrCreateIdForIndex(int chunkSectionIndex) {
+    *///?}
         return dataBitsIndexes[chunkSectionIndex];
     }
 

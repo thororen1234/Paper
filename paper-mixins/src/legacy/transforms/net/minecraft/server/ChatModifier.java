@@ -22,10 +22,22 @@ public final class ChatModifier implements SourceMixin {
                 i = 31 * i + (j == null ? 0 : this.j.hashCode());
                 // CraftBukkit end
         """);
-        source.replace("before ChatModifier/ChatModifierSerializer/serialize(Object, Type, JsonSerializationContext)", "head ChatModifier/ChatModifierSerializer/serialize(Object, Type, JsonSerializationContext)", """
+        source.replace(
+            //? if >= 1.11.2 {
+            "head ChatModifier/ChatModifierSerializer/serialize(Object, Type, JsonSerializationContext)", "after ChatModifier/ChatModifierSerializer/serialize(Object, Type, JsonSerializationContext)/type",
+            //?} else {
+            /*"before ChatModifier/ChatModifierSerializer/serialize(Object, Type, JsonSerializationContext)", "head ChatModifier/ChatModifierSerializer/serialize(Object, Type, JsonSerializationContext)",
+            *///?}
+            """
                 public JsonElement serialize(ChatModifier object, Type type, JsonSerializationContext jsonserializationcontext) { // CraftBukkit - fix decompile error
         """);
-        source.replace("before ChatModifier/ChatModifierSerializer/deserialize(JsonElement, Type, JsonDeserializationContext)", "head ChatModifier/ChatModifierSerializer/deserialize(JsonElement, Type, JsonDeserializationContext)", """
+        source.replace(
+            //? if >= 1.11.2 {
+            "head ChatModifier/ChatModifierSerializer/deserialize(JsonElement, Type, JsonDeserializationContext)", "after ChatModifier/ChatModifierSerializer/deserialize(JsonElement, Type, JsonDeserializationContext)/type",
+            //?} else {
+            /*"before ChatModifier/ChatModifierSerializer/deserialize(JsonElement, Type, JsonDeserializationContext)", "head ChatModifier/ChatModifierSerializer/deserialize(JsonElement, Type, JsonDeserializationContext)",
+            *///?}
+            """
                 public ChatModifier deserialize(JsonElement jsonelement, Type type, JsonDeserializationContext jsondeserializationcontext) throws JsonParseException { // CraftBukkit - fix decompile error
         """);
     }

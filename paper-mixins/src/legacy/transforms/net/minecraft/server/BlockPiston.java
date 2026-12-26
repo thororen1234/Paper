@@ -35,9 +35,19 @@ public final class BlockPiston implements SourceMixin {
                     // PAIL: checkME - what happened to setTypeAndData?
                     // CraftBukkit end
         """);
+        //? if >= 1.12.2 {
         source.replace("BlockPiston/a(IBlockData, World, BlockPosition, int, int)/call o", """
+                        if (!flag1 && a(iblockdata1, world, blockposition1, enumdirection.opposite(), false, enumdirection) && (iblockdata1.o() == EnumPistonReaction.NORMAL || block == Blocks.PISTON || block == Blocks.STICKY_PISTON)) { // CraftBukkit - remove 'block.getMaterial() != Material.AIR' condition
+        """);
+        //?} else if >= 1.11.2 {
+        /*source.replace("BlockPiston/a(IBlockData, World, BlockPosition, int, int)/call p", """
+                        if (!flag1 && a(iblockdata1, world, blockposition1, enumdirection.opposite(), false) && (iblockdata1.p() == EnumPistonReaction.NORMAL || block == Blocks.PISTON || block == Blocks.STICKY_PISTON)) { // CraftBukkit - remove 'block.getMaterial() != Material.AIR' condition
+        """);
+        *///?} else {
+        /*source.replace("BlockPiston/a(IBlockData, World, BlockPosition, int, int)/call o", """
                         if (!flag1 && a(iblockdata1, world, blockposition1, enumdirection.opposite(), false) && (iblockdata1.o() == EnumPistonReaction.NORMAL || block == Blocks.PISTON || block == Blocks.STICKY_PISTON)) { // CraftBukkit - remove 'block.getMaterial() != Material.AIR' condition
         """);
+        *///?}
         source.insert("after BlockPiston/a(World, BlockPosition, EnumDirection, boolean)/call opposite", """
                     // CraftBukkit start
                     final org.bukkit.block.Block bblock = world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());

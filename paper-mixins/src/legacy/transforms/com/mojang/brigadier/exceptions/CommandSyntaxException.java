@@ -7,7 +7,13 @@ public final class CommandSyntaxException implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before CommandSyntaxException", "after CommandSyntaxException/use Exception", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before CommandSyntaxException", "after CommandSyntaxException/use Exception",
+            //?} else {
+            /*"before CommandSyntaxException", "head CommandSyntaxException",
+            *///?}
+            """
         public class CommandSyntaxException extends Exception implements net.kyori.adventure.util.ComponentMessageThrowable { // Paper - Brigadier API
         """);
         source.insert("tail CommandSyntaxException", """

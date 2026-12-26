@@ -1,6 +1,10 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.server.EntityWitch;
+//? if >= 1.16.5 {
+import net.minecraft.world.entity.monster.EntityWitch;
+//?} else {
+/*import net.minecraft.server.EntityWitch;
+*///?}
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Witch;
@@ -12,7 +16,11 @@ import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.inventory.ItemStack;
 // Paper end
 
-public class CraftWitch extends CraftRaider implements Witch, CraftRangedEntity<EntityWitch> {
+//? if >= 1.16.5 {
+public class CraftWitch extends CraftRaider implements Witch, com.destroystokyo.paper.entity.CraftRangedEntity<EntityWitch> { // Paper
+//?} else {
+/*public class CraftWitch extends CraftRaider implements Witch, CraftRangedEntity<EntityWitch> {
+*///?}
     public CraftWitch(CraftServer server, EntityWitch entity) {
         super(server, entity);
     }
@@ -41,6 +49,12 @@ public class CraftWitch extends CraftRaider implements Witch, CraftRangedEntity<
         return getHandle().getPotionUseTimeLeft();
     }
 
+    //? if >= 1.16.5 {
+    @Override
+    public void setPotionUseTimeLeft(int ticks) {
+        getHandle().setPotionUseTimeLeft(ticks);
+    }
+    //?}
     public ItemStack getDrinkingPotion() {
         return CraftItemStack.asCraftMirror(getHandle().getItemInMainHand());
     }

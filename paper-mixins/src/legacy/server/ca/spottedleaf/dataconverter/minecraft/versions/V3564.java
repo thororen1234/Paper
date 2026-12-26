@@ -88,6 +88,7 @@ public final class V3564 {
         MCTypeRegistry.TILE_ENTITY.addConverterForId("minecraft:sign", converter);
         MCTypeRegistry.TILE_ENTITY.addConverterForId("minecraft:hanging_sign", converter);
     }
-
+    //? if >= 1.20.6 {
     private V3564() {}
+    //?}
 }

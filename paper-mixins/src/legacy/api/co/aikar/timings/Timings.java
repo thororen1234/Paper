@@ -128,6 +128,11 @@ public final class Timings {
     public static void setTimingsEnabled(boolean enabled) {
         timingsEnabled = enabled;
         reset();
+        //? if >= 1.10.2 {
+        if (Boolean.getBoolean("timings.throwOnChange")) {
+            new RuntimeException("The enable state of timings has been changed to: " + enabled).printStackTrace();
+        }
+        //?}
     }
 
     /**
@@ -138,7 +143,11 @@ public final class Timings {
      * @return Enabled or not
      */
     public static boolean isVerboseTimingsEnabled() {
-        return timingsEnabled;
+        //? if >= 1.10.2 {
+        return verboseEnabled;
+        //?} else {
+        /*return timingsEnabled;
+        *///?}
     }
 
     /**

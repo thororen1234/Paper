@@ -1,6 +1,10 @@
 package com.destroystokyo.paper.loottable;
 
-import net.minecraft.server.World;
+//? if >= 1.16.5 {
+import net.minecraft.world.level.World;
+//?} else {
+/*import net.minecraft.server.World;
+*///?}
 import org.bukkit.loot.Lootable;
 
 import java.util.UUID;

@@ -7,12 +7,22 @@ public final class BlockDropper implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.9.4 {
         source.insert("after use javax", """
         // CraftBukkit start
         import org.bukkit.craftbukkit.inventory.CraftItemStack;
         import org.bukkit.event.inventory.InventoryMoveItemEvent;
         // CraftBukkit end
         """);
+        //?} else {
+        /*source.insert("after package", """
+
+        // CraftBukkit start
+        import org.bukkit.craftbukkit.inventory.CraftItemStack;
+        import org.bukkit.event.inventory.InventoryMoveItemEvent;
+        // CraftBukkit end
+        """);
+        *///?}
         source.replace("before BlockDropper/dispense(World, BlockPosition)/call addItem", "head BlockDropper/dispense(World, BlockPosition)/block [9/11]", """
                                 // CraftBukkit start - Fire event when pushing items into other inventories
                                 CraftItemStack oitemstack = CraftItemStack.asCraftMirror(itemstack.cloneItemStack().cloneAndSubtract(1));

@@ -1,11 +1,19 @@
 package com.destroystokyo.paper.loottable;
 
-import net.minecraft.server.World;
+//? if >= 1.16.5 {
+import net.minecraft.world.level.World;
+//?} else {
+/*import net.minecraft.server.World;
+*///?}
 import org.bukkit.entity.Entity;
 
 public interface PaperLootableEntityInventory extends LootableEntityInventory, PaperLootableInventory {
 
-    net.minecraft.server.Entity getHandle();
+    //? if >= 1.16.5 {
+    net.minecraft.world.entity.Entity getHandle();
+    //?} else {
+    /*net.minecraft.server.Entity getHandle();
+    *///?}
 
     @Override
     default LootableInventory getAPILootableInventory() {

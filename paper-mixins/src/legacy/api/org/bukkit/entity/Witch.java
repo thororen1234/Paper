@@ -10,8 +10,13 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Represents a Witch
  */
+//? if >= 1.14.4 {
 public interface Witch extends Raider, RangedEntity { // Paper
     // Paper start
+//?} else {
+/*// Paper start
+public interface Witch extends Monster, RangedEntity {
+*///?}
     /**
      * Check if Witch is drinking a potion
      *

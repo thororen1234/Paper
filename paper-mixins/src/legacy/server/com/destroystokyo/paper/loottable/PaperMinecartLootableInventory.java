@@ -1,9 +1,15 @@
 package com.destroystokyo.paper.loottable;
 
-import net.minecraft.server.Entity;
+//? if >= 1.16.5 {
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.vehicle.EntityMinecartContainer;
+import net.minecraft.world.level.World;
+//?} else {
+/*import net.minecraft.server.Entity;
 import net.minecraft.server.EntityMinecartContainer;
 import net.minecraft.server.MinecraftKey;
 import net.minecraft.server.World;
+*///?}
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
 
@@ -17,7 +23,11 @@ public class PaperMinecartLootableInventory implements PaperLootableEntityInvent
 
     @Override
     public org.bukkit.loot.LootTable getLootTable() {
-        return entity.getLootTableKey() != null ? Bukkit.getLootTable(CraftNamespacedKey.fromMinecraft(entity.getLootTableKey())) : null;
+        //? if >= 1.16.5 {
+        return entity.lootTable != null ? Bukkit.getLootTable(CraftNamespacedKey.fromMinecraft(entity.lootTable)) : null;
+        //?} else {
+        /*return entity.getLootTableKey() != null ? Bukkit.getLootTable(CraftNamespacedKey.fromMinecraft(entity.getLootTableKey())) : null;
+        *///?}
     }
 
     @Override
@@ -38,8 +48,12 @@ public class PaperMinecartLootableInventory implements PaperLootableEntityInvent
 
     @Override
     public void setLootTable(org.bukkit.loot.LootTable table) {
-        MinecraftKey newKey = (table == null) ? null : CraftNamespacedKey.toMinecraft(table.getKey());
+        //? if >= 1.16.5 {
+        entity.lootTable = (table == null) ? null : CraftNamespacedKey.toMinecraft(table.getKey());
+        //?} else {
+        /*MinecraftKey newKey = (table == null) ? null : CraftNamespacedKey.toMinecraft(table.getKey());
         entity.setLootTable(newKey);
+        *///?}
     }
 
     @Override

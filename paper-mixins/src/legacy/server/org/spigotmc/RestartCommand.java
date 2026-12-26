@@ -91,7 +91,11 @@ public class RestartCommand extends Command
                     {
                         try
                         {
-                            String os = System.getProperty( "os.name" ).toLowerCase();
+                            //? if >= 1.10.2 {
+                            String os = System.getProperty( "os.name" ).toLowerCase(java.util.Locale.ENGLISH);
+                            //?} else {
+                            /*String os = System.getProperty( "os.name" ).toLowerCase();
+                            *///?}
                             if ( os.contains( "win" ) )
                             {
                                 Runtime.getRuntime().exec( "cmd /c start " + script.getPath() );
@@ -114,6 +118,15 @@ public class RestartCommand extends Command
             } else
             {
                 System.out.println( "Startup script '" + SpigotConfig.restartScript + "' does not exist! Stopping server." );
+                //? if >= 1.10.2 {
+                // Actually shutdown
+                try
+                {
+                    MinecraftServer.getServer().stop();
+                } catch ( Throwable t )
+                {
+                }
+                //?}
             }
             System.exit( 0 );
         } catch ( Exception ex )

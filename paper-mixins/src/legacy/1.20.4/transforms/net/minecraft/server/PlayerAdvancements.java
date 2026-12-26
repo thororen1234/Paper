@@ -7,6 +7,11 @@ public final class PlayerAdvancements implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.21.1 {
+        source.replace("PlayerAdvancements/GSON", """
+            private static final Gson GSON = (new GsonBuilder()).create(); // Paper - Remove pretty printing from advancements
+        """);
+        //?}
         source.insert("after PlayerAdvancements/codec", """
             public final Map<net.minecraft.advancements.critereon.SimpleCriterionTrigger<?>, Set<CriterionTrigger.Listener<?>>> criterionData = new java.util.IdentityHashMap<>(); // Paper - fix advancement data player leakage
         """);

@@ -17,7 +17,11 @@ public class Counter <T> extends ForwardingMap<T, Long> {
         return increment(key, 1);
     }
     public long decrement(@Nullable T key, long amount) {
-        return decrement(key, -amount);
+        //? if >= 1.16.5 {
+        return increment(key, -amount);
+        //?} else {
+        /*return decrement(key, -amount);
+        *///?}
     }
     public long increment(@Nullable T key, long amount) {
         Long count = this.getCount(key);

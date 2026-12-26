@@ -1,8 +1,9 @@
 package ca.spottedleaf.dataconverter.types;
 
 public interface ListType {
-
+    //? if >= 1.19.4 {
     public TypeUtil getTypeUtil();
+    //?}
 
     @Override
     public int hashCode();

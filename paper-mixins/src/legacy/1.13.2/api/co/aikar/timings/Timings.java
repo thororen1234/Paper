@@ -25,11 +25,17 @@ package co.aikar.timings;
 
 import com.google.common.base.Preconditions;
 import com.google.common.collect.EvictingQueue;
+//? if >= 1.15.2 {
+import com.google.common.collect.Lists;
+//?}
 import org.apache.commons.lang.Validate;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.Plugin;
 
+//? if >= 1.15.2 {
+import java.util.List;
+//?}
 import java.util.Queue;
 import java.util.logging.Level;
 import org.jetbrains.annotations.NotNull;
@@ -38,6 +44,9 @@ import org.jetbrains.annotations.Nullable;
 @SuppressWarnings({"UnusedDeclaration", "WeakerAccess", "SameParameterValue"})
 public final class Timings {
 
+    //? if >= 1.15.2 {
+    final static List<CommandSender> requestingReport = Lists.newArrayList();
+    //?}
     private static final int MAX_HISTORY_FRAMES = 12;
     public static final Timing NULL_HANDLER = new NullTimingHandler();
     static boolean timingsEnabled = false;
@@ -248,7 +257,11 @@ public final class Timings {
         if (sender == null) {
             sender = Bukkit.getConsoleSender();
         }
-        TimingsExport.requestingReport.add(sender);
+        //? if >= 1.15.2 {
+        requestingReport.add(sender);
+        //?} else {
+        /*TimingsExport.requestingReport.add(sender);
+        *///?}
     }
 
     /**
@@ -258,7 +271,11 @@ public final class Timings {
      */
     public static void generateReport(@NotNull TimingsReportListener sender) {
         Validate.notNull(sender);
-        TimingsExport.requestingReport.add(sender);
+        //? if >= 1.15.2 {
+        requestingReport.add(sender);
+        //?} else {
+        /*TimingsExport.requestingReport.add(sender);
+        *///?}
     }
 
     /*

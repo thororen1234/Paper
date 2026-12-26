@@ -14,11 +14,20 @@ public final class Sniffer implements SourceMixin {
                 // Paper end - Add EntityFertilizeEggEvent event
 
         """);
-        source.replace("before Sniffer/spawnChildFromBreeding(ServerLevel, Animal)/type_cast", "before Sniffer/spawnChildFromBreeding(ServerLevel, Animal)/plus", """
+        //? if >= 1.21.3 {
+        source.replace("Sniffer/spawnChildFromBreeding(ServerLevel, Animal)/type_cast", """
+                this.finalizeSpawnChildFromBreeding(world, other, (AgeableMob) null, result.getExperience()); // Paper - Add EntityFertilizeEggEvent event
+                if (this.spawnAtLocation(world, entityitem) != null) { // Paper - Call EntityDropItemEvent
+        """);
+        source.replace("before Sniffer/spawnChildFromBreeding(ServerLevel, Animal)/call addFreshEntity", "tail Sniffer/spawnChildFromBreeding(ServerLevel, Animal)",
+        //?} else {
+        /*source.replace("before Sniffer/spawnChildFromBreeding(ServerLevel, Animal)/type_cast", "before Sniffer/spawnChildFromBreeding(ServerLevel, Animal)/plus", """
                 this.finalizeSpawnChildFromBreeding(world, other, (AgeableMob) null, result.getExperience()); // Paper - Add EntityFertilizeEggEvent event
                 if (this.spawnAtLocation(entityitem) != null) { // Paper - Call EntityDropItemEvent
         """);
-        source.replace("after Sniffer/spawnChildFromBreeding(ServerLevel, Animal)/plus", "tail Sniffer/spawnChildFromBreeding(ServerLevel, Animal)", """
+        source.replace("after Sniffer/spawnChildFromBreeding(ServerLevel, Animal)/plus", "tail Sniffer/spawnChildFromBreeding(ServerLevel, Animal)",
+        *///?}
+            """
                 } // Paper - Call EntityDropItemEvent
         """);
     }

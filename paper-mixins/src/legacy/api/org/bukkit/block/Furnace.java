@@ -1,12 +1,19 @@
 package org.bukkit.block;
 
+//? if < 1.14.4 {
+/*import org.bukkit.Nameable;
+*///?}
 import org.bukkit.inventory.FurnaceInventory;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Represents a captured state of a furnace.
  */
+//? if >= 1.14.4 {
 public interface Furnace extends Container {
+//?} else {
+/*public interface Furnace extends Container, Nameable {
+*///?}
 
     /**
      * Get burn time.

@@ -26,9 +26,16 @@ public final class BlockStateEnum implements SourceMixin {
         source.replace("head BlockStateEnum/equals(Object)", "tail BlockStateEnum/equals(Object)", """
                return this == object;
         """);
-        source.insert("before BlockStateEnum/hashCode()", """
+        source.insert("before BlockStateEnum/hashCode()",
+        //? if >= 1.12.2 {
+            """
+            @Override // Paper - override equals as BlockStateEnum is a singleton
+        """);
+        //?} else {
+        /*    """
             @Override // Paper - override hashCode as BlockStateEnum is a singleton
         """);
+        *///?}
         source.replace("head BlockStateEnum/hashCode()", "tail BlockStateEnum/hashCode()", """
                 return hashCode;
         """);

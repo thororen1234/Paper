@@ -22,12 +22,24 @@ public final class LegacyQueryHandler implements SourceMixin {
                 }
                 // Paper end
         """);
-        source.replace("after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/i", "after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/event", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/s", "after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/event",
+            //?} else {
+            /*"after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/i", "after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/event",
+            *///?}
+            """
                         String s = null; // Paper
                         // org.bukkit.event.server.ServerListPingEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callServerListPingEvent(socketaddress, this.server.getMotd(), this.server.getPlayerCount(), this.server.getMaxPlayers()); // CraftBukkit // Paper
                         com.destroystokyo.paper.event.server.PaperServerListPingEvent event; // Paper
         """);
-        source.replace("after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/equal_to", "after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/call createVersion0Response", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/use i", "after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/call createVersion0Response",
+            //?} else {
+            /*"after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/equal_to", "after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/call createVersion0Response",
+            *///?}
+            """
                             LegacyQueryHandler.LOGGER.debug("Ping: (<1.3.x) from {}", net.minecraft.server.MinecraftServer.getServer().logIPs() ? socketaddress: "<ip address withheld>"); // Paper - Respect logIPs option
 
                             // Paper start - Call PaperServerListPingEvent and use results
@@ -41,7 +53,42 @@ public final class LegacyQueryHandler implements SourceMixin {
                             s = String.format(Locale.ROOT, "%s\\u00a7%d\\u00a7%d", com.destroystokyo.paper.network.PaperLegacyStatusClient.getUnformattedMotd(event), event.getNumPlayers(), event.getMaxPlayers());
                             // Paper end
         """);
-        source.replace("after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/call isReadable", "after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/logical_complement", """
+        //? if >= 1.21.3 {
+        source.replace("before LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/logical_complement", "tail LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/block [9/13]", """
+                                // Paper start - Replace with improved version below
+                                if (bytebuf.readUnsignedByte() != 250) {
+                                    s = this.readLegacy1_6(channelhandlercontext, bytebuf);
+                                    if (s == null) {
+                                        return;
+                                    }
+        """);
+        source.replace("after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/if [5/6]", "tail LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/block [8/13]", """
+                                // if (!LegacyQueryHandler.readCustomPayloadPacket(bytebuf)) {
+                                //     return;
+                                // }
+                                //
+                                // LegacyQueryHandler.LOGGER.debug("Ping: (1.6) from {}", socketaddress);
+                                // Paper end
+        """);
+        source.replace("head LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/block [10/13]", "tail LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/block [10/13]", """
+                                LegacyQueryHandler.LOGGER.debug("Ping: (1.4-1.5.x) from {}", net.minecraft.server.MinecraftServer.getServer().logIPs() ? socketaddress: "<ip address withheld>"); // Paper - Respect logIPs option
+        """);
+        source.replace("LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/call createVersion1Response", """
+                            if (s == null) {
+                                // Paper start - Call PaperServerListPingEvent and use results
+                                event = com.destroystokyo.paper.network.PaperLegacyStatusClient.processRequest(net.minecraft.server.MinecraftServer.getServer(), (java.net.InetSocketAddress) socketaddress, 127, null); // Paper
+                                if (event == null) {
+                                    channelhandlercontext.close();
+                                    bytebuf.release();
+                                    flag = false;
+                                    return;
+                                }
+                                s = String.format(Locale.ROOT, "\\u00a71\\u0000%d\\u0000%s\\u0000%s\\u0000%d\\u0000%d", new Object[] { event.getProtocolVersion(), this.server.getServerVersion(), event.getMotd(), event.getNumPlayers(), event.getMaxPlayers()}); // CraftBukkit
+                                // Paper end
+                            }
+        """);
+        //?} else {
+        /*source.replace("after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/call isReadable", "after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/logical_complement", """
                                 // Paper start - Replace with improved version below
                                 if (bytebuf.readUnsignedByte() != 250) {
                                     s = this.readLegacy1_6(channelhandlercontext, bytebuf);
@@ -72,6 +119,7 @@ public final class LegacyQueryHandler implements SourceMixin {
                                 // Paper end
         """);
         source.replace("after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/if [4/6]", "after LegacyQueryHandler/channelRead(ChannelHandlerContext, Object)/call createVersion1Response", "");
+        *///?}
         source.replace("after LegacyQueryHandler/readCustomPayloadPacket(ByteBuf)", "before LegacyQueryHandler/createVersion0Response(ServerInfo, org.bukkit.event.server.ServerListPingEvent)", """
 
             // Paper start

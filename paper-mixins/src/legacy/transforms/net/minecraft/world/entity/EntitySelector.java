@@ -7,7 +7,13 @@ public final class EntitySelector implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after EntitySelector/call and", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "after EntitySelector/CAN_BE_PICKED",
+            //?} else {
+            /*"after EntitySelector/call and",
+            *///?}
+            """
             // Paper start - Ability to control player's insomnia and phantoms
             public static Predicate<Player> IS_INSOMNIAC = (player) -> {
                 net.minecraft.server.level.ServerPlayer serverPlayer = (net.minecraft.server.level.ServerPlayer) player;
@@ -35,8 +41,19 @@ public final class EntitySelector implements SourceMixin {
             public static Predicate<Entity> pushable(Entity entity, boolean ignoreClimbing) {
                 // Paper end - Climbing should not bypass cramming gamerule
         """);
-        source.replace("after EntitySelector/pushableBy(Entity)/entity1", "after EntitySelector/pushableBy(Entity)/call canCollideWithBukkit", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "EntitySelector/pushableBy(Entity)/call canCollideWithBukkit",
+            //?} else {
+            /*"after EntitySelector/pushableBy(Entity)/entity1", "after EntitySelector/pushableBy(Entity)/call canCollideWithBukkit",
+            *///?}
+            """
                     if (!entity1.isCollidable(ignoreClimbing) || !entity1.canCollideWithBukkit(entity) || !entity.canCollideWithBukkit(entity1)) { // CraftBukkit - collidable API // Paper - Climbing should not bypass cramming gamerule
         """);
+        //? if >= 1.21.1 {
+        source.replace("EntitySelector/pushableBy(Entity)/call level", """
+                    } else if (entity1 instanceof Player && entity instanceof Player && !io.papermc.paper.configuration.GlobalConfiguration.get().collisions.enablePlayerCollisions) { // Paper - Configurable player collision
+        """);
+        //?}
     }
 }

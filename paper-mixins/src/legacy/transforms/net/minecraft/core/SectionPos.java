@@ -62,8 +62,15 @@ public final class SectionPos implements SourceMixin {
         source.replace("head SectionPos/cube(SectionPos, int)", "tail SectionPos/cube(SectionPos, int)", """
                 return betweenClosedStream(center.getX() - radius, center.getY() - radius, center.getZ() - radius, center.getX() + radius, center.getY() + radius, center.getZ() + radius); // Paper - simplify/inline
         """);
-        source.replace("head SectionPos/aroundChunk(ChunkPos, int, int, int)", "tail SectionPos/aroundChunk(ChunkPos, int, int, int)", """
+        source.replace("head SectionPos/aroundChunk(ChunkPos, int, int, int)", "tail SectionPos/aroundChunk(ChunkPos, int, int, int)",
+        //? if >= 1.21.3 {
+            """
+                return betweenClosedStream(center.x - radius, minY, center.z - radius, center.x + radius, maxY, center.z + radius); // Paper - simplify/inline
+        """);
+        //?} else {
+        /*    """
                 return betweenClosedStream(center.x - radius, 0, center.z - radius, center.x + radius, 15, center.z + radius); // Paper - simplify/inline
         """);
+        *///?}
     }
 }

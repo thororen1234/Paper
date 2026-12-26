@@ -1,6 +1,9 @@
 package net.minecraft.server;
 
 import co.aikar.timings.Timing;
+//? if >= 1.11.2 {
+import it.unimi.dsi.fastutil.objects.ObjectCollection;
+//?}
 import java.util.ArrayDeque;
 
 class PaperLightingQueue {
@@ -20,7 +23,12 @@ class PaperLightingQueue {
                 continue;
             }
 
-            for (Chunk chunk : ((WorldServer) world).getChunkProviderServer().chunks.values()) {
+            //? if >= 1.11.2 {
+            ObjectCollection<Chunk> loadedChunks = ((WorldServer) world).getChunkProviderServer().chunks.values();
+            for (Chunk chunk : loadedChunks.toArray(new Chunk[loadedChunks.size()])) {
+            //?} else {
+            /*for (Chunk chunk : ((WorldServer) world).getChunkProviderServer().chunks.values()) {
+            *///?}
                 if (chunk.lightingQueue.processQueue(startTime, maxTickTime)) {
                     break START;
                 }

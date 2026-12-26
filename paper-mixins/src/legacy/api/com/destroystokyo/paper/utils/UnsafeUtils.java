@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.utils;
 
+//? if >= 1.13.2 {
+import org.jetbrains.annotations.Nullable;
+//?}
 import sun.misc.Unsafe;
 
 import java.lang.reflect.Field;
@@ -27,6 +30,9 @@ public class UnsafeUtils {
         return UNSAFE != null;
     }
 
+    //? if >= 1.13.2 {
+    @Nullable
+    //?}
     public static Unsafe getUnsafe() {
         return UNSAFE;
     }

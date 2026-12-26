@@ -5,7 +5,11 @@ import ca.spottedleaf.dataconverter.converters.datatypes.DataWalker;
 import ca.spottedleaf.dataconverter.types.ListType;
 import ca.spottedleaf.dataconverter.types.MapType;
 
+//? if >= 1.20.6 {
 public class DataWalkerListPaths<T, R> implements DataWalker<MapType<String>> {
+//?} else {
+/*public class DataWalkerListPaths<T, R> implements DataWalker<String> {
+*///?}
 
     protected final DataType<T, R> type;
     protected final String[] paths;

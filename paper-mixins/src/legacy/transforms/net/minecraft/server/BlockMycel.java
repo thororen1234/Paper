@@ -7,7 +7,13 @@ public final class BlockMycel implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "after use java",
+            //?} else {
+            /*"after use javax",
+            *///?}
+            """
 
         // CraftBukkit start
         import org.bukkit.block.BlockState;

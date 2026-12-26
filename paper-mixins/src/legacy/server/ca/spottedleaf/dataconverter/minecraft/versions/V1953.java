@@ -7,7 +7,13 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V1953 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V1_14 + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V1_14 + 1;
+
+    private V1953() {}
+    *///?}
 
     public static void register() {
         MCTypeRegistry.TILE_ENTITY.addConverterForId("minecraft:banner", new DataConverter<>(VERSION) {
@@ -22,5 +28,7 @@ public final class V1953 {
         });
     }
 
+    //? if >= 1.20.6 {
     private V1953() {}
+    //?}
 }

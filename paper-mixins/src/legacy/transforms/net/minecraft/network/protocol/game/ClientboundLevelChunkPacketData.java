@@ -47,7 +47,13 @@ public final class ClientboundLevelChunkPacketData implements SourceMixin {
                     }
                     // Paper end - Handle oversized block entities in chunks
         """);
-        source.replace("after ClientboundLevelChunkPacketData/<init>(RegistryFriendlyByteBuf, int, int)/i", "after ClientboundLevelChunkPacketData/<init>(RegistryFriendlyByteBuf, int, int)/int_literal", """
+        source.replace(
+            //? if >= 1.20.6 {
+            "after ClientboundLevelChunkPacketData/<init>(RegistryFriendlyByteBuf, int, int)/i", "after ClientboundLevelChunkPacketData/<init>(RegistryFriendlyByteBuf, int, int)/int_literal",
+            //?} else {
+            /*"after ClientboundLevelChunkPacketData/<init>(FriendlyByteBuf, int, int)/i", "after ClientboundLevelChunkPacketData/<init>(FriendlyByteBuf, int, int)/int_literal",
+            *///?}
+            """
                     if (i > 2097152) { // Paper - diff on change - if this changes, update PacketEncoder
         """);
         source.replace("before ClientboundLevelChunkPacketData/extractChunkData(FriendlyByteBuf, LevelChunk)", "head ClientboundLevelChunkPacketData/extractChunkData(FriendlyByteBuf, LevelChunk)", """

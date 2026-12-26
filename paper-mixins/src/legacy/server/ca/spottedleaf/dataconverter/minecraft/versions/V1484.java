@@ -7,19 +7,31 @@ import ca.spottedleaf.dataconverter.minecraft.converters.itemname.ConverterAbstr
 import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
 import ca.spottedleaf.dataconverter.types.MapType;
 import com.google.common.collect.ImmutableMap;
+//? if >= 1.20.6 {
 import java.util.HashMap;
+//?}
 import java.util.Map;
 
 public final class V1484 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V18W19A;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V18W19A;
+    *///?}
 
     public static void register() {
+        //? if >= 1.20.6 {
         final Map<String, String> renamed = new HashMap<>(
                 ImmutableMap.of(
                         "minecraft:sea_grass", "minecraft:seagrass",
                         "minecraft:tall_sea_grass", "minecraft:tall_seagrass"
                 )
+        //?} else {
+        /*final Map<String, String> renamed = ImmutableMap.of(
+                "minecraft:sea_grass", "minecraft:seagrass",
+                "minecraft:tall_sea_grass", "minecraft:tall_seagrass"
+        *///?}
         );
 
         ConverterAbstractItemRename.register(VERSION, renamed::get);

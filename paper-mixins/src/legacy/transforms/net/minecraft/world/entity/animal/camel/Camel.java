@@ -10,7 +10,13 @@ public final class Camel implements SourceMixin {
         source.replace("Camel/handleEating(Player, ItemStack)/call heal", """
                         this.heal(2.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
         """);
-        source.replace("Camel/handleEating(Player, ItemStack)/call setInLove", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "Camel/handleEating(Player, ItemStack)/use player",
+            //?} else {
+            /*"Camel/handleEating(Player, ItemStack)/call setInLove",
+            *///?}
+            """
                         this.setInLove(player, item.copy()); // Paper - Fix EntityBreedEvent copying
         """);
         source.replace("head Camel/sitDown()", "after Camel/sitDown()/parenthesized", """

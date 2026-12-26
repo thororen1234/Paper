@@ -7,6 +7,11 @@ public final class EnumProperty implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if < 1.18.2 {
+        /*source.insert("before access Map", """
+        import java.util.Iterator;
+        """);
+        *///?}
         source.insert("before EnumProperty/<init>(String, Class<T>, Collection<T>)", """
             // Paper start - optimise iblockdata state lookup
             private int[] idLookupTable;
@@ -18,6 +23,11 @@ public final class EnumProperty implements SourceMixin {
             // Paper end - optimise iblockdata state lookup
 
         """);
+        //? if < 1.18.2 {
+        /*source.insert("after EnumProperty/<init>(String, Class<T>, Collection<T>)/assignment", """
+                Iterator<T> iterator = values.iterator(); // Paper - decompile fix
+        """);
+        *///?}
         source.insert("tail EnumProperty/<init>(String, Class<T>, Collection<T>)", """
                 // Paper start - optimise iblockdata state lookup
                 int id = 0;

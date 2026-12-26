@@ -11,12 +11,16 @@ public class CraftSlime extends CraftMob implements Slime {
         super(server, entity);
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public int getSize() {
         return getHandle().getSize();
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public void setSize(int size) {
         getHandle().setSize(size, true);
     }
@@ -31,7 +35,9 @@ public class CraftSlime extends CraftMob implements Slime {
         return "CraftSlime";
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public EntityType getType() {
         return EntityType.SLIME;
     }

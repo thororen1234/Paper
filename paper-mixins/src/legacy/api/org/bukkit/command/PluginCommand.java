@@ -102,7 +102,9 @@ public final class PluginCommand extends Command implements PluginIdentifiableCo
      *
      * @return Plugin that owns this command
      */
+    //? if >= 1.14.4 {
     @Override
+    //?}
     @NotNull
     public Plugin getPlugin() {
         return owningPlugin;

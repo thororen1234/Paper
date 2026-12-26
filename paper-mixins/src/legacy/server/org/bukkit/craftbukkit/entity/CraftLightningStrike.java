@@ -10,6 +10,9 @@ public class CraftLightningStrike extends CraftEntity implements LightningStrike
         super(server, entity);
     }
 
+    //? if >= 1.14.4 {
+    @Override
+    //?}
     public boolean isEffect() {
         return ((EntityLightning) super.getHandle()).isEffect;
     }
@@ -24,6 +27,9 @@ public class CraftLightningStrike extends CraftEntity implements LightningStrike
         return "CraftLightningStrike";
     }
 
+    //? if >= 1.14.4 {
+    @Override
+    //?}
     public EntityType getType() {
         return EntityType.LIGHTNING;
     }

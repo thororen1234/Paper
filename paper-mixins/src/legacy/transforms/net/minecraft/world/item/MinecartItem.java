@@ -23,8 +23,10 @@ public final class MinecartItem implements SourceMixin {
                     if (worldserver.addFreshEntity(entityminecartabstract) && shrink) stack.shrink(1); // Paper - actually handle here
                     // CraftBukkit end
         """);
+        //? if >= 1.20.6 {
         source.insert("after MinecartItem/useOn(UseOnContext)/call isCancelled", """
                             if (context.getPlayer() != null) context.getPlayer().containerMenu.sendAllDataToRemote(); // Paper - Fix inventory desync
         """);
+        //?}
     }
 }

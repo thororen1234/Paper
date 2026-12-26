@@ -32,7 +32,13 @@ public final class BeehiveBlockEntity implements SourceMixin {
         source.insert("tail BeehiveBlockEntity/Occupant/setBeeReleaseData(int, Bee)", """
                     } // Paper - Honor ageLock
         """);
-        source.insert("after BeehiveBlockEntity/BeeData/occupant", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before BeehiveBlockEntity/BeeData/ticksInHive",
+            //?} else {
+            /*"after BeehiveBlockEntity/BeeData/occupant",
+            *///?}
+            """
                 private int exitTickCounter; // Paper - Fix bees aging inside hives; separate counter for checking if bee should exit to reduce exit attempts
         """);
         source.insert("tail BeehiveBlockEntity/BeeData/<init>(BeehiveBlockEntity.Occupant)", """

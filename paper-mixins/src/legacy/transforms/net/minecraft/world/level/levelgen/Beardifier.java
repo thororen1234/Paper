@@ -13,7 +13,13 @@ public final class Beardifier implements SourceMixin {
                     return structure.terrainAdaptation() != TerrainAdjustment.NONE;
                 })) { // Paper end - Perf: Remove streams from hot code
         """);
-        source.replace("tail Beardifier/forStructuresInChunk(StructureManager, ChunkPos)/block [2/9]", "before Beardifier/forStructuresInChunk(StructureManager, ChunkPos)/return", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "tail Beardifier/forStructuresInChunk(StructureManager, ChunkPos)/block [2/9]", "after Beardifier/forStructuresInChunk(StructureManager, ChunkPos)/call forEach",
+            //?} else {
+            /*"tail Beardifier/forStructuresInChunk(StructureManager, ChunkPos)/block [2/9]", "before Beardifier/forStructuresInChunk(StructureManager, ChunkPos)/return",
+            *///?}
+            """
                 } // Paper - Perf: Remove streams from hot code
         """);
     }

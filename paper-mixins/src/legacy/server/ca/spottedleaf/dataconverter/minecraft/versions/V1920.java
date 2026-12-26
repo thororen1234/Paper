@@ -9,7 +9,13 @@ import ca.spottedleaf.dataconverter.util.NamespaceUtil;
 
 public final class V1920 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V18W50A + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V18W50A + 1;
+
+    private V1920() {}
+    *///?}
 
     public static void register() {
         MCTypeRegistry.CHUNK.addStructureConverter(new DataConverter<>(VERSION) {
@@ -68,8 +74,13 @@ public final class V1920 {
             }
         });
 
+        //? if >= 1.18.2 {
         MCTypeRegistry.TILE_ENTITY.addWalker(VERSION, "minecraft:campfire", new DataWalkerItemLists("Items"));
+        //?} else {
+        /*MCTypeRegistry.ENTITY.addWalker(VERSION, "minecraft:campfire", new DataWalkerItemLists("Items"));
+        *///?}
     }
-
+    //? if >= 1.20.6 {
     private V1920() {}
+    //?}
 }

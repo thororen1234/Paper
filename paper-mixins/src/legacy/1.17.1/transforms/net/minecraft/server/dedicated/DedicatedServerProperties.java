@@ -7,7 +7,13 @@ public final class DedicatedServerProperties implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after DedicatedServerProperties/worldGenSettings", "before DedicatedServerProperties/<init>(Properties, OptionSet)", """
+        source.replace(
+            //? if >= 1.19.4 {
+            "after DedicatedServerProperties/worldOptions", "before DedicatedServerProperties/<init>(Properties, OptionSet)",
+            //?} else {
+            /*"after DedicatedServerProperties/worldGenSettings", "before DedicatedServerProperties/<init>(Properties, OptionSet)",
+            *///?}
+            """
 
             public final String rconIp; // Paper - Add rcon ip
 

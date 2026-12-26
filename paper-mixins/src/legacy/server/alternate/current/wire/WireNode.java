@@ -114,7 +114,11 @@ public class WireNode extends Node {
             return true;
         }
 
-        currentPower = LevelHelper.doRedstoneEvent(level, pos, currentPower, Mth.clamp(virtualPower, Redstone.SIGNAL_MIN, Redstone.SIGNAL_MAX));
+        //? if >= 1.21.3 {
+        currentPower = LevelHelper.doRedstoneEvent(level, pos, currentPower, Mth.clamp(virtualPower, Redstone.SIGNAL_MIN, Redstone.SIGNAL_MAX));;
+        //?} else {
+        /*currentPower = LevelHelper.doRedstoneEvent(level, pos, currentPower, Mth.clamp(virtualPower, Redstone.SIGNAL_MIN, Redstone.SIGNAL_MAX));
+        *///?}
         state = state.setValue(RedStoneWireBlock.POWER, currentPower);
 
         return LevelHelper.setWireState(level, pos, state, added);

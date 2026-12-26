@@ -7,10 +7,16 @@ public final class MerchantRecipe implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.11.2 {
         source.insert("after package", """
 
         import org.bukkit.craftbukkit.inventory.CraftMerchantRecipe; // CraftBukkit
         """);
+        //?} else {
+        /*source.insert("after use javax", """
+        import org.bukkit.craftbukkit.inventory.CraftMerchantRecipe; // CraftBukkit
+        """);
+        *///?}
         source.insert("after MerchantRecipe/rewardExp", """
             // CraftBukkit start
             private CraftMerchantRecipe bukkitHandle;

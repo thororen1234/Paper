@@ -9,7 +9,13 @@ import ca.spottedleaf.dataconverter.types.ObjectType;
 
 public final class V2516 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V20W12A + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V20W12A + 1;
+
+    private V2516() {}
+    *///?}
 
     public static void register() {
         final DataConverter<MapType<String>, MapType<String>> gossipUUIDConverter = new DataConverter<>(VERSION) {
@@ -32,6 +38,7 @@ public final class V2516 {
         MCTypeRegistry.ENTITY.addConverterForId("minecraft:villager", gossipUUIDConverter);
         MCTypeRegistry.ENTITY.addConverterForId("minecraft:zombie_villager", gossipUUIDConverter);
     }
-
+    //? if >= 1.20.6 {
     private V2516() {}
+    //?}
 }

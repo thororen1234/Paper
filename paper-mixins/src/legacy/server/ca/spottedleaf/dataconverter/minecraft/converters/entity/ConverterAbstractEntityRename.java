@@ -15,7 +15,11 @@ public final class ConverterAbstractEntityRename {
     }
 
     public static void register(final int version, final int subVersion, final Function<String, String> renamer) {
+        //? if >= 1.20.4 {
         MCTypeRegistry.ENTITY.addStructureConverter(new DataConverter<>(version, subVersion) {
+        //?} else {
+        /*MCTypeRegistry.ENTITY.addStructureConverter(new DataConverter<>(version) {
+        *///?}
             @Override
             public MapType<String> convert(final MapType<String> data, final long sourceVersion, final long toVersion) {
                 final String id = data.getString("id");

@@ -4,8 +4,13 @@ import com.destroystokyo.paper.PaperConfig;
 import com.google.common.net.InetAddresses;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
-import net.minecraft.server.MinecraftKey;
+//? if >= 1.16.5 {
+import net.minecraft.network.PacketDataSerializer;
+import net.minecraft.resources.MinecraftKey;
+//?} else {
+/*import net.minecraft.server.MinecraftKey;
 import net.minecraft.server.PacketDataSerializer;
+*///?}
 
 import java.net.InetAddress;
 import java.security.InvalidKeyException;

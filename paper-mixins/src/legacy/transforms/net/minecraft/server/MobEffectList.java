@@ -14,9 +14,16 @@ public final class MobEffectList implements SourceMixin {
         import org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason;
         // CraftBukkit end
         """);
-        source.replace("head MobEffectList/getId(MobEffectList)", "tail MobEffectList/getId(MobEffectList)", """
+        source.replace("head MobEffectList/getId(MobEffectList)", "tail MobEffectList/getId(MobEffectList)",
+        //? if >= 1.13.2 {
+            """
+                return IRegistry.MOB_EFFECT.a(mobeffectlist); // CraftBukkit - decompile error
+        """);
+        //?} else {
+        /*    """
                 return MobEffectList.REGISTRY.a(mobeffectlist); // CraftBukkit - decompile error
         """);
+        *///?}
         source.replace("after MobEffectList/tick(EntityLiving, int)/less_than", "tail MobEffectList/tick(EntityLiving, int)/block [3/12]", """
                         entityliving.heal(1.0F, RegainReason.MAGIC_REGEN); // CraftBukkit
         """);
@@ -43,12 +50,30 @@ public final class MobEffectList implements SourceMixin {
         source.replace("MobEffectList/applyInstantEffect(Entity, Entity, EntityLiving, int, double)/call heal", """
                     entityliving.heal((float) j, RegainReason.MAGIC); // CraftBukkit
         """);
-        source.insert("tail MobEffectList/k()", """
+        //? if >= 1.13.2 {
+        source.insert("tail MobEffectList/m()", """
+                // CraftBukkit start
+                for (Object effect : IRegistry.MOB_EFFECT) {
+                    org.bukkit.potion.PotionEffectType.registerPotionEffectType(new org.bukkit.craftbukkit.potion.CraftPotionEffectType((MobEffectList) effect));
+                }
+                // CraftBukkit end
+        """);
+        //?} else if >= 1.10.2 {
+        /*source.insert("tail MobEffectList/k()", """
                 // CraftBukkit start
                 for (Object effect : REGISTRY) {
                     org.bukkit.potion.PotionEffectType.registerPotionEffectType(new org.bukkit.craftbukkit.potion.CraftPotionEffectType((MobEffectList) effect));
                 }
                 // CraftBukkit end
         """);
+        *///?} else {
+        /*source.insert("tail MobEffectList/k()", """
+                // CraftBukkit start
+                for (MobEffectList effect : REGISTRY) {
+                    org.bukkit.potion.PotionEffectType.registerPotionEffectType(new org.bukkit.craftbukkit.potion.CraftPotionEffectType(effect));
+                }
+                // CraftBukkit end
+        """);
+        *///?}
     }
 }

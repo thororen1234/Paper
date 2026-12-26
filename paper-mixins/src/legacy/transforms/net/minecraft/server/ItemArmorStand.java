@@ -7,6 +7,11 @@ public final class ItemArmorStand implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if < 1.14.4 {
+        /*source.replace("before ItemArmorStand/a(ItemActionContext)/entityarmorstand", "before ItemArmorStand/a(ItemActionContext)/f", """
+                                EntityArmorStand entityarmorstand = EntityTypes.ARMOR_STAND.create(world); // Paper
+        """);
+        *///?}
         source.insert("after ItemArmorStand/a(ItemActionContext)/call getTag", """
                                 // CraftBukkit start
                                 if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityPlaceEvent(itemactioncontext, entityarmorstand).isCancelled()) {

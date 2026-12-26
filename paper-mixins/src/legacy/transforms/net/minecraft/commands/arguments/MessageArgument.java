@@ -7,7 +7,13 @@ public final class MessageArgument implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after MessageArgument/resolveChatMessage(CommandContext<CommandSourceStack>, String, Consumer<PlayerChatMessage>)/message", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before MessageArgument/resolveChatMessage(CommandContext<CommandSourceStack>, String, Consumer<PlayerChatMessage>)/call getSource",
+            //?} else {
+            /*"after MessageArgument/resolveChatMessage(CommandContext<CommandSourceStack>, String, Consumer<PlayerChatMessage>)/message",
+            *///?}
+            """
             // Paper start
                 resolveChatMessage(message, context, name, callback);
             }

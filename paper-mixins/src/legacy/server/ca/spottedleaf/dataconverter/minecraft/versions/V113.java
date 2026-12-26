@@ -9,9 +9,17 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V113 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V15W33C + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V15W33C + 1;
+    *///?}
 
+    //? if >= 1.20.6 {
     private static void checkList(final MapType<String> data, final String id, final int requiredLength) {
+    //?} else {
+    /*protected static void checkList(final MapType<String> data, final String id, final int requiredLength) {
+    *///?}
         final ListType list = data.getList(id, ObjectType.FLOAT);
         if (list != null && list.size() == requiredLength) {
             for (int i = 0; i < requiredLength; ++i) {

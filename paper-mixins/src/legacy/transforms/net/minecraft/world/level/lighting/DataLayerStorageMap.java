@@ -27,10 +27,20 @@ public final class DataLayerStorageMap implements SourceMixin {
                 }
                 // Paper end - avoid copying light data
         """);
-        source.replace("head DataLayerStorageMap/copyDataLayer(long)", "after DataLayerStorageMap/copyDataLayer(long)/call put", """
+        source.replace("head DataLayerStorageMap/copyDataLayer(long)", "after DataLayerStorageMap/copyDataLayer(long)/call put",
+        //? if >= 1.18.2 {
+            """
                 if (this.isVisible) { throw new IllegalStateException("writing to visible data"); } // Paper - avoid copying light data
                 this.data.queueUpdate(pos, ((DataLayer) this.data.getUpdating(pos)).copy()); // Paper - avoid copying light data
         """);
+        //?} else {
+        /*    """
+                if (this.isVisible) { throw new IllegalStateException("writing to visible data"); } // Paper - avoid copying light data
+                DataLayer updating = this.data.getUpdating(pos); // Paper - pool nibbles
+                this.data.queueUpdate(pos, new DataLayer().markPoolSafe(updating.getCloneIfSet())); // Paper - avoid copying light data - pool safe clone
+                if (updating.cleaner != null) net.minecraft.server.MCUtil.scheduleTask(2, updating.cleaner, "Light Engine Release"); // Paper - delay clean incase anything holding ref was still using it
+        """);
+        *///?}
         source.replace("head DataLayerStorageMap/hasLayer(long)", "tail DataLayerStorageMap/hasLayer(long)", """
                 return lookup.apply(chunkPos) != null; // Paper - avoid copying light data
         """);

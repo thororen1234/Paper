@@ -7,9 +7,15 @@ public final class SignBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.20.6 {
         source.replace("after SignBlock/useWithoutItem(BlockState, Level, BlockPos, Player, BlockHitResult)/call mayBuild", "after SignBlock/useWithoutItem(BlockState, Level, BlockPos, Player, BlockHitResult)/call openTextEdit", """
                         this.openTextEdit(player, tileentitysign, flag, io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.INTERACT); // Paper - Add PlayerOpenSignEvent
         """);
+        //?} else {
+        /*source.replace("SignBlock/use(BlockState, Level, BlockPos, Player, InteractionHand, BlockHitResult)/call openTextEdit", """
+                            this.openTextEdit(player, tileentitysign, flag1, io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.INTERACT); // Paper - Add PlayerOpenSignEvent
+        """);
+        *///?}
         source.insert("before SignBlock/openTextEdit(Player, SignBlockEntity, boolean)", """
             @io.papermc.paper.annotation.DoNotUse @Deprecated // Paper - Add PlayerOpenSignEvent
         """);

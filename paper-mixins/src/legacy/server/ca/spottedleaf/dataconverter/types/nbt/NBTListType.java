@@ -3,8 +3,10 @@ package ca.spottedleaf.dataconverter.types.nbt;
 import ca.spottedleaf.dataconverter.types.ObjectType;
 import ca.spottedleaf.dataconverter.types.ListType;
 import ca.spottedleaf.dataconverter.types.MapType;
+//? if >= 1.19.4 {
 import ca.spottedleaf.dataconverter.types.TypeUtil;
 import ca.spottedleaf.dataconverter.types.Types;
+//?}
 import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
@@ -30,11 +32,13 @@ public final class NBTListType implements ListType {
 
     public NBTListType(final ListTag tag) {
         this.list = tag;
+    //? if >= 1.19.4 {
     }
 
     @Override
     public TypeUtil getTypeUtil() {
         return Types.NBT;
+    //?}
     }
 
     @Override

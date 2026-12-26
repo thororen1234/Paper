@@ -7,7 +7,13 @@ public final class GameRuleCommand implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before GameRuleCommand/setRule(CommandContext<CommandSourceStack>, GameRules.Key<T>)/call setFromArgument", "before GameRuleCommand/setRule(CommandContext<CommandSourceStack>, GameRules.Key<T>)/new_array", """
+        source.replace(
+            //? if >= 1.19.4 {
+            "before GameRuleCommand/setRule(CommandContext<CommandSourceStack>, GameRules.Key<T>)/call setFromArgument", "before GameRuleCommand/setRule(CommandContext<CommandSourceStack>, GameRules.Key<T>)/call getId",
+            //?} else {
+            /*"before GameRuleCommand/setRule(CommandContext<CommandSourceStack>, GameRules.Key<T>)/call setFromArgument", "before GameRuleCommand/setRule(CommandContext<CommandSourceStack>, GameRules.Key<T>)/new_array",
+            *///?}
+            """
                 t0.setFromArgument(context, "value", key); // Paper
         """);
     }

@@ -7,9 +7,16 @@ public final class CompressionDecoder implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after CompressionDecoder/inflater", """
+        source.insert("after CompressionDecoder/inflater",
+        //? if >= 1.20.6 {
+            """
             private com.velocitypowered.natives.compression.VelocityCompressor compressor; // Paper - Use Velocity cipher
         """);
+        //?} else {
+        /*    """
+            private final com.velocitypowered.natives.compression.VelocityCompressor compressor; // Paper - Use Velocity cipher
+        """);
+        *///?}
         source.insert("before CompressionDecoder/<init>(int, boolean)", """
             // Paper start - Use Velocity cipher
         """);
@@ -57,8 +64,10 @@ public final class CompressionDecoder implements SourceMixin {
             }
             // Paper end - Use Velocity cipher
         """);
+        //? if >= 1.20.6 {
         source.replace("before CompressionDecoder/setThreshold(int, boolean)", "head CompressionDecoder/setThreshold(int, boolean)", """
             public void setThreshold(com.velocitypowered.natives.compression.VelocityCompressor compressor, int compressionThreshold, boolean rejectsBadPackets) { // Paper - Use Velocity cipher
         """);
+        //?}
     }
 }

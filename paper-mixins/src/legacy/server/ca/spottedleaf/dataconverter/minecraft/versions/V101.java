@@ -32,6 +32,7 @@ public final class V101 {
                 return null;
             }
         });
+        //? if >= 1.21.3 {
         MCTypeRegistry.ENTITY.addConverterForId("Villager", new DataConverter<>(VERSION) {
             @Override
             public MapType<String> convert(final MapType<String> data, final long sourceVersion, final long toVersion) {
@@ -39,6 +40,7 @@ public final class V101 {
                 return null;
             }
         });
+        //?}
     }
 
     private V101() {}

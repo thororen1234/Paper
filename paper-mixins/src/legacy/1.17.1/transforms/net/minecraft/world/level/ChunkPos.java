@@ -25,8 +25,10 @@ public final class ChunkPos implements SourceMixin {
         source.replace("before ChunkPos/asLong(int, int)", "head ChunkPos/asLong(int, int)", """
                 public static long asLong(int chunkX, int chunkZ) {
         """);
-        source.replace("head ChunkPos/asLong(BlockPos)", "tail ChunkPos/asLong(BlockPos)", """
+        //? if < 1.19.4 {
+        /*source.replace("head ChunkPos/asLong(BlockPos)", "tail ChunkPos/asLong(BlockPos)", """
                 return (((long)pos.getX() >> 4) & 4294967295L) | ((((long)pos.getZ() >> 4) & 4294967295L) << 32); // Paper - inline
         """);
+        *///?}
     }
 }

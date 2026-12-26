@@ -7,12 +7,21 @@ public final class Turtle implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("head Turtle/setHomePos(BlockPos)", "tail Turtle/setHomePos(BlockPos)", """
+        //? if < 1.21.1 {
+        /*source.replace("head Turtle/setHomePos(BlockPos)", "tail Turtle/setHomePos(BlockPos)", """
                 this.entityData.set(Turtle.HOME_POS, pos.immutable()); // Paper - called with mutablepos...
         """);
-        source.replace("head Turtle/thunderHit(ServerLevel, LightningBolt)/block", "tail Turtle/thunderHit(ServerLevel, LightningBolt)", """
+        *///?}
+        source.replace("head Turtle/thunderHit(ServerLevel, LightningBolt)/block", "tail Turtle/thunderHit(ServerLevel, LightningBolt)",
+        //? if >= 1.21.3 {
+            """
+                this.hurtServer(world, this.damageSources().lightningBolt().customEventDamager(lightning), Float.MAX_VALUE); // CraftBukkit // Paper - fix DamageSource API
+        """);
+        //?} else {
+        /*    """
                 this.hurt(this.damageSources().lightningBolt().customEventDamager(lightning), Float.MAX_VALUE); // CraftBukkit // Paper - fix DamageSource API
         """);
+        *///?}
         source.insert("after Turtle/TurtleBreedGoal/breed()/if [1/3]", """
                     // Paper start - Add EntityFertilizeEggEvent event
                     io.papermc.paper.event.entity.EntityFertilizeEggEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityFertilizeEggEvent(this.animal, this.partner);
@@ -25,7 +34,13 @@ public final class Turtle implements SourceMixin {
         source.replace("after Turtle/TurtleLayEggGoal/tick()/less_than", "before Turtle/TurtleLayEggGoal/tick()/greater_than", """
                             this.turtle.setLayingEgg(new com.destroystokyo.paper.event.entity.TurtleStartDiggingEvent((org.bukkit.entity.Turtle) this.turtle.getBukkitEntity(), io.papermc.paper.util.MCUtil.toLocation(this.turtle.level(), this.blockPos)).callEvent()); // Paper - Turtle API
         """);
-        source.replace("before Turtle/TurtleLayEggGoal/tick()/call callEntityChangeBlockEvent", "before Turtle/TurtleLayEggGoal/tick()/multiply", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "Turtle/TurtleLayEggGoal/tick()/use org",
+            //?} else {
+            /*"before Turtle/TurtleLayEggGoal/tick()/call callEntityChangeBlockEvent", "before Turtle/TurtleLayEggGoal/tick()/multiply",
+            *///?}
+            """
                             // Paper start - Turtle API
                             int eggCount = this.turtle.random.nextInt(4) + 1;
                             com.destroystokyo.paper.event.entity.TurtleLayEggEvent layEggEvent = new com.destroystokyo.paper.event.entity.TurtleLayEggEvent((org.bukkit.entity.Turtle) this.turtle.getBukkitEntity(), io.papermc.paper.util.MCUtil.toLocation(this.turtle.level(), this.blockPos.above()), eggCount);

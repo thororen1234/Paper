@@ -16,16 +16,34 @@ public final class ServerHandshakePacketListenerImpl implements SourceMixin {
                 this.connection.virtualHost = com.destroystokyo.paper.network.PaperNetworkClient.prepareVirtualHost(packet.hostName(), packet.port());
                 // Paper end
         """);
-        source.insert("before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/currentTime", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/use System",
+            //?} else {
+            /*"before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/currentTime",
+            *///?}
+            """
                     if (!(this.connection.channel.localAddress() instanceof io.netty.channel.unix.DomainSocketAddress)) { // Paper - Unix domain socket support; the connection throttle is useless when you have a Unix domain socket
         """);
-        source.replace("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call put [1/2]", "before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call send [1/4]", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/chatmessage [1/3]",
+            //?} else {
+            /*"after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call put [1/2]", "before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call send [1/4]",
+            *///?}
+            """
                                     Component chatmessage = io.papermc.paper.adventure.PaperAdventure.asVanilla(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.connectionThrottle); // Paper - Configurable connection throttle kick message
         """);
         source.insert("before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/t", """
                     } // Paper - Unix domain socket support
         """);
-        source.replace("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/not_equal_to", "after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/ichatmutablecomponent", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/ichatmutablecomponent",
+            //?} else {
+            /*"after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/not_equal_to", "after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/ichatmutablecomponent",
+            *///?}
+            """
                             net.kyori.adventure.text.Component adventureComponent; // Paper - Fix hex colors not working in some kick messages
         """);
         source.replace("ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/access outdatedClientMessage", """
@@ -34,11 +52,20 @@ public final class ServerHandshakePacketListenerImpl implements SourceMixin {
         source.replace("ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/access outdatedServerMessage", """
                                 adventureComponent = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(java.text.MessageFormat.format(org.spigotmc.SpigotConfig.outdatedServerMessage.replaceAll("'", "''"), SharedConstants.getCurrentVersion().getName())); // Spigot // Paper - Fix hex colors not working in some kick messages
         """);
-        source.insert("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/if [5/9]", """
+        //? if >= 1.21.3 {
+        source.insert("before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call send [2/4]", """
+                            Component ichatmutablecomponent = io.papermc.paper.adventure.PaperAdventure.asVanilla(adventureComponent); // Paper - Fix hex colors not working in some kick messages
+
+        """);
+        source.insert("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/use transfer",
+        //?} else {
+        /*source.insert("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/if [5/9]", """
 
                             Component ichatmutablecomponent = io.papermc.paper.adventure.PaperAdventure.asVanilla(adventureComponent); // Paper - Fix hex colors not working in some kick messages
         """);
-        source.insert("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call setupInboundProtocol", """
+        source.insert("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call setupInboundProtocol",
+        *///?}
+            """
                     // Paper start - PlayerHandshakeEvent
                     boolean proxyLogicEnabled = org.spigotmc.SpigotConfig.bungee;
                     boolean handledByEvent = false;
@@ -73,7 +100,13 @@ public final class ServerHandshakePacketListenerImpl implements SourceMixin {
                     }
                     // Paper end
         """);
-        source.replace("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/split", "before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/access hostname", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/access bungee", "before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/access hostname",
+            //?} else {
+            /*"after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/split", "before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/access hostname",
+            *///?}
+            """
                     if (!handledByEvent && proxyLogicEnabled) { // Paper
                         // if (org.spigotmc.SpigotConfig.bungee) { // Paper - comment out, we check above!
                         if ( ( split.length == 3 || split.length == 4 ) && ( ServerHandshakePacketListenerImpl.BYPASS_HOSTCHECK || ServerHandshakePacketListenerImpl.HOST_PATTERN.matcher( split[1] ).matches() ) ) { // Paper - Add bypass host check

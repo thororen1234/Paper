@@ -16,7 +16,11 @@ import java.util.UUID;
 
 public final class V3945 {
 
+    //? if >= 1.21.3 {
     private static final int VERSION = MCVersions.V24W20A + 1;
+    //?} else {
+    /*private static final int VERSION = MCVersions.V2420WA + 1;
+    *///?}
 
     private static final Map<UUID, String> UUID_TO_ID = new HashMap<>(
         ImmutableMap.<UUID, String>builder()

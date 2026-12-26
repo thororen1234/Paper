@@ -10,7 +10,13 @@ public final class SetSpawnCommand implements SourceMixin {
         source.insert("before SetSpawnCommand/setSpawn(CommandSourceStack, Collection<ServerPlayer>, BlockPos, float)/while_loop", """
                 final Collection<ServerPlayer> actualTargets = new java.util.ArrayList<>(); // Paper - Add PlayerSetSpawnEvent
         """);
-        source.replace("SetSpawnCommand/setSpawn(CommandSourceStack, Collection<ServerPlayer>, BlockPos, float)/call setRespawnPosition", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "SetSpawnCommand/setSpawn(CommandSourceStack, Collection<ServerPlayer>, BlockPos, float)/use org",
+            //?} else {
+            /*"SetSpawnCommand/setSpawn(CommandSourceStack, Collection<ServerPlayer>, BlockPos, float)/call setRespawnPosition",
+            *///?}
+            """
                     // Paper start - Add PlayerSetSpawnEvent
                     if (entityplayer.setRespawnPosition(resourcekey, pos, angle, true, false, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.COMMAND)) {
                         actualTargets.add(entityplayer);

@@ -1,7 +1,8 @@
 package org.bukkit.entity;
-
+//? if >= 1.13.2 {
 import org.bukkit.Location;
 import org.jetbrains.annotations.Nullable;
+//?}
 
 /**
  * Represents a Primed TNT.
@@ -37,7 +38,9 @@ public interface TNTPrimed extends Explosive {
      *
      * @return the source of this primed TNT
      */
+    //? if >= 1.13.2 {
     @Nullable
+    //?}
     public Entity getSource();
 
     /**

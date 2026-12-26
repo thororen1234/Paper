@@ -13,12 +13,23 @@ public final class EndDragonFight implements SourceMixin {
         source.replace("head EndDragonFight/<init>(ServerLevel, long, EndDragonFight.Data, BlockPos)", "after EndDragonFight/<init>(ServerLevel, long, EndDragonFight.Data, BlockPos)/call translatable", """
                 this.dragonEvent = (ServerBossEvent) (new ServerBossEvent(DEFAULT_BOSS_EVENT_NAME, BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.PROGRESS)).setPlayBossMusic(true).setCreateWorldFog(true); // Paper - ensure reset EnderDragon boss event name
         """);
-        source.insert("before EndDragonFight/<init>(ServerLevel, long, EndDragonFight.Data, BlockPos)/use world", """
+        //? if >= 1.21.1 {
+        source.insert("after EndDragonFight/<init>(ServerLevel, long, EndDragonFight.Data, BlockPos)/if", """
+                // Paper start - Add config to disable ender dragon legacy check
+                if (data == EndDragonFight.Data.DEFAULT && !world.paperConfig().entities.spawning.scanForLegacyEnderDragon) {
+                    this.needsStateScanning = false;
+                    this.dragonKilled = true;
+                }
+                // Paper end - Add config to disable ender dragon legacy check
+        """);
+        //?} else {
+        /*source.insert("before EndDragonFight/<init>(ServerLevel, long, EndDragonFight.Data, BlockPos)/use world", """
                 // Paper start - Add config to disable ender dragon legacy check
                 this.needsStateScanning = world.paperConfig().entities.spawning.scanForLegacyEnderDragon;
                 if (!this.needsStateScanning) this.dragonKilled = true;
                 // Paper end - Add config to disable ender dragon legacy check
         """);
+        *///?}
         source.replace("before EndDragonFight/scanState()/if [4/5]", "head EndDragonFight/scanState()/block [7/8]", """
                     if (!flag && this.level.paperConfig().entities.behavior.shouldRemoveDragon) { // Paper - Toggle for removing existing dragon
         """);

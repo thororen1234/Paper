@@ -27,5 +27,8 @@ public final class PacketPlayInChat implements SourceMixin {
                 }
                 // Spigot End
         """);
+        //? if < 1.9.4 {
+        /*source.replace("after PacketPlayInChat/a()", "tail PacketPlayInChat", "");
+        *///?}
     }
 }

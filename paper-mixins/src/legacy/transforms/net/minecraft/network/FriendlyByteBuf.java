@@ -7,7 +7,13 @@ public final class FriendlyByteBuf implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after FriendlyByteBuf/source", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before FriendlyByteBuf/use Short",
+            //?} else {
+            /*"after FriendlyByteBuf/source",
+            *///?}
+            """
             @Nullable public final java.util.Locale adventure$locale; // Paper - track player's locale for server-side translations
         """);
         source.insert("head FriendlyByteBuf/<init>(ByteBuf)", """

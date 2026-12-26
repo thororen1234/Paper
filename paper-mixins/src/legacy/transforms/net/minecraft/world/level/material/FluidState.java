@@ -10,7 +10,13 @@ public final class FluidState implements SourceMixin {
         source.insert("after FluidState/AMOUNT_FULL", """
             protected final boolean isEmpty; // Paper - Perf: moved from isEmpty()
         """);
-        source.insert("tail FluidState/<init>(Fluid, Reference2ObjectArrayMap<Property<?>, Comparable<?>>, MapCodec<FluidState>)", """
+        source.insert(
+            //? if >= 1.20.6 {
+            "tail FluidState/<init>(Fluid, Reference2ObjectArrayMap<Property<?>, Comparable<?>>, MapCodec<FluidState>)",
+            //?} else {
+            /*"tail FluidState/<init>(Fluid, ImmutableMap<Property<?>, Comparable<?>>, MapCodec<FluidState>)",
+            *///?}
+            """
                 this.isEmpty = fluid.isEmpty(); // Paper - Perf: moved from isEmpty()
         """);
         source.replace("head FluidState/isEmpty()", "tail FluidState/isEmpty()", """

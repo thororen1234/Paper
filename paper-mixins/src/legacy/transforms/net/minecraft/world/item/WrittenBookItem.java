@@ -7,7 +7,13 @@ public final class WrittenBookItem implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("WrittenBookItem/resolveBookComponents(ItemStack, CommandSourceStack, Player)/call resolved", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "WrittenBookItem/resolveBookComponents(ItemStack, CommandSourceStack, Player)/call resolved",
+            //?} else {
+            /*"after WrittenBookItem/resolveBookComponents(ItemStack, CommandSourceStack, Player)/call get", "after WrittenBookItem/resolveBookComponents(ItemStack, CommandSourceStack, Player)/call resolved",
+            *///?}
+            """
                 if (io.papermc.paper.configuration.GlobalConfiguration.get().itemValidation.resolveSelectorsInBooks && writtenBookContent != null && !writtenBookContent.resolved()) { // Paper - Disable component selector resolving in books by default
         """);
     }

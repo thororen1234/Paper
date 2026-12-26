@@ -7,17 +7,30 @@ import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
 import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.Types;
 import com.google.common.collect.ImmutableMap;
+//? if >= 1.20.6 {
 import java.util.HashMap;
+//?}
 
 public final class V2558 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V1_16_PRE2 + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V1_16_PRE2 + 1;
+
+    private V2558() {}
+    *///?}
 
     public static void register() {
+        //? if >= 1.20.6 {
         ConverterAbstractOptionsRename.register(VERSION, new HashMap<>(
                 ImmutableMap.of(
                         "key_key.swapHands", "key_key.swapOffhand"
                 )
+        //?} else {
+        /*ConverterAbstractOptionsRename.register(VERSION, ImmutableMap.of(
+                "key_key.swapHands", "key_key.swapOffhand"
+        *///?}
         )::get);
 
         MCTypeRegistry.WORLD_GEN_SETTINGS.addStructureConverter(new DataConverter<>(VERSION) {
@@ -43,6 +56,7 @@ public final class V2558 {
 
         return V2550.vanillaLevels(seed, V2550.defaultOverworld(seed), false);
     }
-
+    //? if >= 1.20.6 {
     private V2558() {}
+    //?}
 }

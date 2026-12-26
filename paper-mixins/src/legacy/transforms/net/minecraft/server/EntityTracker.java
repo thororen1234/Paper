@@ -7,6 +7,11 @@ public final class EntityTracker implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.11.2 {
+        source.replace("before EntityTracker/<init>(WorldServer)/call d", "tail EntityTracker/<init>(WorldServer)", """
+                this.e = PlayerChunkMap.getFurthestViewableBlock(worldserver.spigotConfig.viewDistance); // Spigot
+        """);
+        //?}
         source.insert("head EntityTracker/addEntity(Entity, int, int, boolean)", """
                 org.spigotmc.AsyncCatcher.catchOp( "entity track"); // Spigot
                 i = org.spigotmc.TrackingRange.getEntityTrackingRange(entity, i); // Spigot

@@ -10,7 +10,13 @@ public final class EntityBat implements SourceMixin {
         source.insert("after use javax", """
         import org.bukkit.craftbukkit.event.CraftEventFactory; // CraftBukkit
         """);
-        source.insert("after EntityBat/mobTick()/access c", """
+        source.insert(
+            //? if >= 1.14.4 {
+            "after EntityBat/mobTick()/access c",
+            //?} else {
+            /*"after EntityBat/mobTick()/call b",
+            *///?}
+            """
                             // CraftBukkit Start - Call BatToggleSleepEvent
                             if (CraftEventFactory.handleBatToggleSleepEvent(this, true)) {
                                 this.setAsleep(false);

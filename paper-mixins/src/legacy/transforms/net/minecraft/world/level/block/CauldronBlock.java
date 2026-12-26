@@ -7,14 +7,24 @@ public final class CauldronBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after CauldronBlock/handlePrecipitation(BlockState, Level, BlockPos, Biome.Precipitation)/access RAIN", """
+        //? if >= 1.20.6 {
+        source.insert("after CauldronBlock/handlePrecipitation(BlockState, Level, BlockPos, Biome.Precipitation)/access RAIN",
+        //?} else {
+        /*source.replace("after CauldronBlock/handlePrecipitation(BlockState, Level, BlockPos, Biome.Precipitation)/access RAIN", "after CauldronBlock/handlePrecipitation(BlockState, Level, BlockPos, Biome.Precipitation)/access WATER_CAULDRON",
+        *///?}
+            """
                         // Paper start - Call CauldronLevelChangeEvent
                         if (!LayeredCauldronBlock.changeLevel(state, world, pos, Blocks.WATER_CAULDRON.defaultBlockState(), null, CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL, false)) { // avoid duplicate game event
                             return;
                         }
                         // Paper end - Call CauldronLevelChangeEvent
         """);
-        source.insert("after CauldronBlock/handlePrecipitation(BlockState, Level, BlockPos, Biome.Precipitation)/access SNOW", """
+        //? if >= 1.20.6 {
+        source.insert("after CauldronBlock/handlePrecipitation(BlockState, Level, BlockPos, Biome.Precipitation)/access SNOW",
+        //?} else {
+        /*source.replace("after CauldronBlock/handlePrecipitation(BlockState, Level, BlockPos, Biome.Precipitation)/access SNOW", "after CauldronBlock/handlePrecipitation(BlockState, Level, BlockPos, Biome.Precipitation)/access POWDER_SNOW_CAULDRON",
+        *///?}
+            """
                         // Paper start - Call CauldronLevelChangeEvent
                         if (!LayeredCauldronBlock.changeLevel(state, world, pos, Blocks.POWDER_SNOW_CAULDRON.defaultBlockState(), null, CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL, false)) { // avoid duplicate game event
                             return;

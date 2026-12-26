@@ -30,21 +30,33 @@ public interface Timing extends AutoCloseable {
     /**
      * Starts timing the execution until {@link #stopTiming()} is called.
      */
+    //? if >= 1.9.4 {
     Timing startTiming();
+    //?} else {
+    /*public void startTiming();
+    *///?}
 
     /**
      * <p>Stops timing and records the data. Propagates the data up to group handlers.</p>
      *
      * Will automatically be called when this Timing is used with try-with-resources
      */
+    //? if >= 1.9.4 {
     void stopTiming();
+    //?} else {
+    /*public void stopTiming();
+    *///?}
 
     /**
      * Starts timing the execution until {@link #stopTiming()} is called.
      *
      * But only if we are on the primary thread.
      */
+    //? if >= 1.9.4 {
     Timing startTimingIfSync();
+    //?} else {
+    /*public void startTimingIfSync();
+    *///?}
 
     /**
      * <p>Stops timing and records the data. Propagates the data up to group handlers.</p>
@@ -53,12 +65,20 @@ public interface Timing extends AutoCloseable {
      *
      * But only if we are on the primary thread.
      */
+    //? if >= 1.9.4 {
     void stopTimingIfSync();
+    //?} else {
+    /*public void stopTimingIfSync();
+    *///?}
 
     /**
      * Stops timing and disregards current timing data.
      */
+    //? if >= 1.9.4 {
     void abort();
+    //?} else {
+    /*public void abort();
+    *///?}
 
     /**
      * Used internally to get the actual backing Handler in the case of delegated Handlers

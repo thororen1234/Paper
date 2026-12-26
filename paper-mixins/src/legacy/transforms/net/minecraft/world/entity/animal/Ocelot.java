@@ -10,8 +10,10 @@ public final class Ocelot implements SourceMixin {
         source.replace("head Ocelot/removeWhenFarAway(double)/block", "tail Ocelot/removeWhenFarAway(double)", """
                 return !this.isTrusting() && this.tickCount > 2400 && !this.hasCustomName() && !this.isLeashed(); // Paper - honor name and leash
         """);
+        //? if >= 1.21.3 {
         source.replace("Ocelot/mobInteract(Player, InteractionHand)/call nextInt", """
                         if (this.random.nextInt(3) == 0 && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTameEvent(this, player).isCancelled()) { // CraftBukkit - added event call and isCancelled check
         """);
+        //?}
     }
 }

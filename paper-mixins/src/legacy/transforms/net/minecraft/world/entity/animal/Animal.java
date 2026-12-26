@@ -27,7 +27,13 @@ public final class Animal implements SourceMixin {
         source.insert("before Animal/setInLove(Player)/return", """
                     this.breedItem = null; // Paper - Fix EntityBreedEvent copying; clear if cancelled
         """);
-        source.replace("Animal/setInLove(Player)/call getSelected", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "Animal/setInLove(Player)/access breedItem",
+            //?} else {
+            /*"Animal/setInLove(Player)/call getSelected",
+            *///?}
+            """
                 // Paper - Fix EntityBreedEvent copying; set breed item in better place
         """);
         source.replace("Animal/finalizeSpawnChildFromBreeding(ServerLevel, Animal, AgeableMob, int)/call or", """

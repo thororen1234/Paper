@@ -1,7 +1,13 @@
 package com.destroystokyo.paper.loottable;
 
 import com.destroystokyo.paper.PaperWorldConfig;
-import net.minecraft.server.*;
+//? if >= 1.16.5 {
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.world.entity.player.EntityHuman;
+//?} else {
+/*import net.minecraft.server.*;
+*///?}
 import org.bukkit.entity.Player;
 import org.bukkit.loot.LootTable;
 

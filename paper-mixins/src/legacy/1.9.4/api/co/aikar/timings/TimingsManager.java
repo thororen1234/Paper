@@ -158,15 +158,27 @@ public final class TimingsManager {
     public static Timing getCommandTiming(String pluginName, Command command) {
         Plugin plugin = null;
         final Server server = Bukkit.getServer();
+        //? if >= 1.9.4 {
         if (!(  server == null || pluginName == null ||
                 "minecraft".equals(pluginName) || "bukkit".equals(pluginName) ||
                 "spigot".equalsIgnoreCase(pluginName) || "paper".equals(pluginName)
         )) {
+        //?} else {
+        /*if (!("minecraft".equals(pluginName) || "bukkit".equals(pluginName) || "Spigot".equals(pluginName) ||
+            server == null)) {
+        *///?}
             plugin = server.getPluginManager().getPlugin(pluginName);
+        //? if >= 1.9.4 {
         }
         if (plugin == null) {
             // Plugin is passing custom fallback prefix, try to look up by class loader
             plugin = getPluginByClassloader(command.getClass());
+        //?} else {
+        /*    if (plugin == null) {
+                // Plugin is passing custom fallback prefix, try to look up by class loader
+                plugin = getPluginByClassloader(command.getClass());
+            }
+        *///?}
         }
         if (plugin == null) {
             return Timings.ofSafe("Command: " + pluginName + ":" + command.getTimingName());

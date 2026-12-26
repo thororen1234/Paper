@@ -17,5 +17,10 @@ public final class DataBits implements SourceMixin {
         source.replace("head DataBits/a(int)", "before DataBits/a(int)/j", """
                 //Validate.inclusiveBetween(0L, (long) (this.d - 1), (long) i); // Paper
         """);
+        //? if >= 1.12.2 {
+        source.insert("before DataBits/a()", """
+            public long[] getDataBits() { return this.a(); } // Paper - Anti-Xray - OBFHELPER
+        """);
+        //?}
     }
 }

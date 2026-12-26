@@ -7,14 +7,26 @@ public final class BlockButtonAbstract implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after use javax",
+            //?} else {
+            /*"after access Random",
+            *///?}
+            """
 
         // CraftBukkit start
         import org.bukkit.event.block.BlockRedstoneEvent;
         import org.bukkit.event.entity.EntityInteractEvent;
         // CraftBukkit end
         """);
-        source.insert("before BlockButtonAbstract/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, ItemStack, EnumDirection, float, float, float)/call set", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "before BlockButtonAbstract/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, ItemStack, EnumDirection, float, float, float)/call set",
+            //?} else {
+            /*"before BlockButtonAbstract/interact(World, BlockPosition, IBlockData, EntityHuman, EnumDirection, float, float, float)/call set",
+            *///?}
+            """
                     // CraftBukkit start
                     boolean powered = ((Boolean) iblockdata.get(POWERED));
                     org.bukkit.block.Block block = world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());
@@ -41,7 +53,13 @@ public final class BlockButtonAbstract implements SourceMixin {
                             }
                             // CraftBukkit end
         """);
-        source.insert("before BlockButtonAbstract/e(IBlockData, World, BlockPosition)/if [1/3]", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "before BlockButtonAbstract/e(IBlockData, World, BlockPosition)/if [1/3]",
+            //?} else {
+            /*"before BlockButtonAbstract/f(World, BlockPosition, IBlockData)/if [1/3]",
+            *///?}
+            """
                 // CraftBukkit start - Call interact event when arrows turn on wooden buttons
                 if (flag1 != flag && flag) {
                     org.bukkit.block.Block block = world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());
@@ -67,7 +85,13 @@ public final class BlockButtonAbstract implements SourceMixin {
                 // CraftBukkit end
 
         """);
-        source.insert("head BlockButtonAbstract/e(IBlockData, World, BlockPosition)/block [2/4]", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "head BlockButtonAbstract/e(IBlockData, World, BlockPosition)/block [2/4]",
+            //?} else {
+            /*"head BlockButtonAbstract/f(World, BlockPosition, IBlockData)/block [2/4]",
+            *///?}
+            """
                     // CraftBukkit start
                     org.bukkit.block.Block block = world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());
 
@@ -79,7 +103,13 @@ public final class BlockButtonAbstract implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        source.insert("head BlockButtonAbstract/e(IBlockData, World, BlockPosition)/block [3/4]", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "head BlockButtonAbstract/e(IBlockData, World, BlockPosition)/block [3/4]",
+            //?} else {
+            /*"head BlockButtonAbstract/f(World, BlockPosition, IBlockData)/block [3/4]",
+            *///?}
+            """
                     // CraftBukkit start
                     org.bukkit.block.Block block = world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());
 

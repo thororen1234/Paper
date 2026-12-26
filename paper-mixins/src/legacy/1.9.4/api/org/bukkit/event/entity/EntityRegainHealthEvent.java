@@ -14,11 +14,12 @@ public class EntityRegainHealthEvent extends EntityEvent implements Cancellable 
     private double amount;
     private final RegainReason regainReason;
     private final boolean isFastRegen; // Paper
-
-    @Deprecated
+    //? if < 1.11.2 {
+    /*@Deprecated
     public EntityRegainHealthEvent(final Entity entity, final int amount, final RegainReason regainReason) {
         this(entity, (double) amount, regainReason);
     }
+    *///?}
 
     public EntityRegainHealthEvent(final Entity entity, final double amount, final RegainReason regainReason) {
         // Paper start - Forward

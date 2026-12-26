@@ -22,6 +22,11 @@ public final class SecondaryWorldServer implements SourceMixin {
         source.replace("tail SecondaryWorldServer/a()", "head SecondaryWorldServer/a()", """
             // protected void a() {} // CraftBukkit
         """);
+        //? if < 1.9.4 {
+        /*source.replace("after SecondaryWorldServer/b()/call T", "before SecondaryWorldServer/b()/s", """
+                // this.scoreboard = this.a.getScoreboard(); // CraftBukkit
+        """);
+        *///?}
         source.replace("before SecondaryWorldServer/b()/return", "tail SecondaryWorldServer/b()", """
                 return super.b(); // CraftBukkit
         """);

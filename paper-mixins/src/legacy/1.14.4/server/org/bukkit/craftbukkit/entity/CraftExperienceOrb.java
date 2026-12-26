@@ -1,6 +1,10 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.server.EntityExperienceOrb;
+//? if >= 1.16.5 {
+import net.minecraft.world.entity.EntityExperienceOrb;
+//?} else {
+/*import net.minecraft.server.EntityExperienceOrb;
+*///?}
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ExperienceOrb;

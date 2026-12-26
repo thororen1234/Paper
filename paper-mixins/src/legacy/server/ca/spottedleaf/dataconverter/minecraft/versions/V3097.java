@@ -58,6 +58,7 @@ public final class V3097 {
         MCTypeRegistry.ADVANCEMENTS.addStructureConverter(new ConverterCriteriaRename(VERSION, "minecraft:husbandry/complete_catalogue", britishRenamer::get));
         MCTypeRegistry.POI_CHUNK.addStructureConverter(new ConverterPoiDelete(VERSION, poiRemove::contains));
     }
-
+    //? if >= 1.20.6 {
     private V3097() {}
+    //?}
 }

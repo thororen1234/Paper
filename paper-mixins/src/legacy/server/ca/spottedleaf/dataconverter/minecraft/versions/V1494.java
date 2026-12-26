@@ -10,7 +10,11 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 
 public final class V1494 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V18W20C + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V18W20C + 1;
+    *///?}
 
     private static final Int2ObjectOpenHashMap<String> ENCH_ID_TO_NAME = new Int2ObjectOpenHashMap<>();
     static {

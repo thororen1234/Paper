@@ -29,7 +29,12 @@ public interface HopperPusher {
                      * This operation doesn't work both ways!
                      * Make sure you check if the entity's box intersects the hopper's box, not vice versa!
                      */
-                    if (this.getBoundingBox().intersects(hopperBoundingBox)) {
+                    //? if >= 1.12.2 {
+                    AxisAlignedBB boundingBox = this.getBoundingBox().shrink(0.1); // Imitate vanilla behavior
+                    if (boundingBox.intersects(hopperBoundingBox)) {
+                    //?} else {
+                    /*if (this.getBoundingBox().intersects(hopperBoundingBox)) {
+                    *///?}
                         return hopper;
                     }
                 }

@@ -10,8 +10,10 @@ public final class EntityLlamaSpit implements SourceMixin {
         source.replace("before EntityLlamaSpit/shooter", "before EntityLlamaSpit/b", """
             public EntityLiving shooter; // CraftBukkit - type
         """);
+        //? if >= 1.12.2 {
         source.insert("head EntityLlamaSpit/a(MovingObjectPosition)", """
                 org.bukkit.craftbukkit.event.CraftEventFactory.callProjectileHitEvent(this, movingobjectposition); // Craftbukkit - Call event
         """);
+        //?}
     }
 }

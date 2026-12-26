@@ -10,27 +10,47 @@ import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.ObjectType;
 import com.google.common.collect.ImmutableMap;
 
+//? if >= 1.20.6 {
 import java.util.HashMap;
-
+//?}
 public final class V1488 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V18W19B + 3;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V18W19B + 3;
+    *///?}
 
+    //? if >= 1.20.6 {
     private static boolean isIglooPiece(final MapType<String> piece) {
+    //?} else {
+    /*protected static boolean isIglooPiece(final MapType<String> piece) {
+    *///?}
         return "Iglu".equals(piece.getString("id"));
     }
 
     public static void register() {
+        //? if >= 1.20.6 {
         ConverterAbstractBlockRename.register(VERSION, new HashMap<>(
                 ImmutableMap.of(
                         "minecraft:kelp_top", "minecraft:kelp",
                         "minecraft:kelp", "minecraft:kelp_plant"
                 )
+        //?} else {
+        /*ConverterAbstractBlockRename.register(VERSION, ImmutableMap.of(
+                "minecraft:kelp_top", "minecraft:kelp",
+                "minecraft:kelp", "minecraft:kelp_plant"
+        *///?}
         )::get);
+        //? if >= 1.20.6 {
         ConverterAbstractItemRename.register(VERSION, new HashMap<>(
                 ImmutableMap.of(
                         "minecraft:kelp_top", "minecraft:kelp"
                 )
+        //?} else {
+        /*ConverterAbstractItemRename.register(VERSION, ImmutableMap.of(
+                "minecraft:kelp_top", "minecraft:kelp"
+        *///?}
         )::get);
 
         // Don't ask me why in V1458 they wrote the converter to NOT do command blocks and THEN in THIS version

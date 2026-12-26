@@ -24,7 +24,17 @@ public final class Behavior implements SourceMixin {
                 this.timing = co.aikar.timings.MinecraftTimings.getBehaviorTimings(configKey);
                 // Paper end
         """);
-        source.insert("head Behavior/tryStart(ServerLevel, E, long)", """
+        //? if >= 1.19.4 {
+        source.insert("before Behavior/tryStart(ServerLevel, E, long)/if", """
+                // Paper start - behavior tick rate
+                int tickRate = java.util.Objects.requireNonNullElse(world.paperConfig().tickRates.behavior.get(entity.getType(), this.configKey), -1);
+                if (tickRate > -1 && time < this.endTimestamp + tickRate) {
+                    return false;
+                }
+                // Paper end
+        """);
+        //?} else {
+        /*source.insert("head Behavior/tryStart(ServerLevel, E, long)", """
                 // Paper start - behavior tick rate
                 int tickRate = world.paperConfig.getBehaviorTickRate(this.configKey, entity.getType().id, -1);
                 if (tickRate > -1 && time < this.endTimestamp + tickRate) {
@@ -32,13 +42,20 @@ public final class Behavior implements SourceMixin {
                 }
                 // Paper end
         """);
+        *///?}
         source.insert("after Behavior/tryStart(ServerLevel, E, long)/type_cast", """
                     this.timing.startTiming(); // Paper - behavior timings
         """);
         source.insert("after Behavior/tryStart(ServerLevel, E, long)/call start", """
                     this.timing.stopTiming(); // Paper - behavior timings
         """);
-        source.insert("head Behavior/tickOrStop(ServerLevel, E, long)", """
+        source.insert(
+            //? if >= 1.19.4 {
+            "before Behavior/tickOrStop(ServerLevel, E, long)/if",
+            //?} else {
+            /*"head Behavior/tickOrStop(ServerLevel, E, long)",
+            *///?}
+            """
                 this.timing.startTiming(); // Paper - behavior timings
         """);
         source.insert("after Behavior/tickOrStop(ServerLevel, E, long)/if", """

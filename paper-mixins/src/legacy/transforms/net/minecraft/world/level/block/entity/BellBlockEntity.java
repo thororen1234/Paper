@@ -7,7 +7,13 @@ public final class BellBlockEntity implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after BellBlockEntity/tick(Level, BlockPos, BlockState, BellBlockEntity, BellBlockEntity.ResonationEndAction)/assignment [1/4]", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before BellBlockEntity/tick(Level, BlockPos, BlockState, BellBlockEntity, BellBlockEntity.ResonationEndAction)/assignment [2/4]",
+            //?} else {
+            /*"after BellBlockEntity/tick(Level, BlockPos, BlockState, BellBlockEntity, BellBlockEntity.ResonationEndAction)/assignment [1/4]",
+            *///?}
+            """
                     // Paper start - Fix bell block entity memory leak
                     if (!blockEntity.resonating) {
                         blockEntity.nearbyEntities.clear();
@@ -20,7 +26,13 @@ public final class BellBlockEntity implements SourceMixin {
         source.insert("tail BellBlockEntity/updateEntities()", """
                 this.nearbyEntities.removeIf(e -> !e.isAlive()); // Paper - Fix bell block entity memory leak
         """);
-        source.replace("BellBlockEntity/makeRaidersGlow(Level, BlockPos, List<LivingEntity>)/call forEach", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "BellBlockEntity/makeRaidersGlow(Level, BlockPos, List<LivingEntity>)/use world",
+            //?} else {
+            /*"BellBlockEntity/makeRaidersGlow(Level, BlockPos, List<LivingEntity>)/call forEach",
+            *///?}
+            """
                 org.bukkit.craftbukkit.event.CraftEventFactory.handleBellResonateEvent(world, pos, entities).forEach(entity -> glow(entity, pos)); // Paper - Add BellRevealRaiderEvent
         """);
         source.insert("head BellBlockEntity/glow(LivingEntity)", """

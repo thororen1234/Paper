@@ -17,7 +17,11 @@ public final class V3438 {
 
     public static void register() {
         // brushable block rename
+        //? if >= 1.20.6 {
         MCTypeRegistry.TILE_ENTITY.copyWalkers(VERSION, "minecraft:suspicious_sand", "minecraft:brushable_block");
+        //?} else {
+        /*MCTypeRegistry.TILE_ENTITY.copyWalkers(VERSION,"minecraft:suspicious_sand", "minecraft:brushable_block");
+        *///?}
 
         ConverterAbstractTileEntityRename.register(VERSION, new HashMap<>(Map.of(
                 "minecraft:suspicious_sand", "minecraft:brushable_block"
@@ -42,6 +46,7 @@ public final class V3438 {
                 )
         )::get);
     }
-
+    //? if >= 1.20.6 {
     private V3438() {}
+    //?}
 }

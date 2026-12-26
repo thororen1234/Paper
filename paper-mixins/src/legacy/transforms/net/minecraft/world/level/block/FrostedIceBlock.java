@@ -7,7 +7,13 @@ public final class FrostedIceBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after FrostedIceBlock/tick(BlockState, ServerLevel, BlockPos, RandomSource)/pos", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before FrostedIceBlock/tick(BlockState, ServerLevel, BlockPos, RandomSource)/equal_to",
+            //?} else {
+            /*"after FrostedIceBlock/tick(BlockState, ServerLevel, BlockPos, RandomSource)/pos",
+            *///?}
+            """
                 if (!world.paperConfig().environment.frostedIce.enabled) return; // Paper - Frosted ice options
         """);
         source.replace("after FrostedIceBlock/tick(BlockState, ServerLevel, BlockPos, RandomSource)/call is", "tail FrostedIceBlock/tick(BlockState, ServerLevel, BlockPos, RandomSource)/block [4/5]", """

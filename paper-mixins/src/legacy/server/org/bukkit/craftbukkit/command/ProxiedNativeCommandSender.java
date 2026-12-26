@@ -2,7 +2,11 @@
 package org.bukkit.craftbukkit.command;
 
 import java.util.Set;
+//? if >= 1.13.2 {
 import net.minecraft.server.CommandListenerWrapper;
+//?} else {
+/*import net.minecraft.server.ICommandListener;
+*///?}
 import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ProxiedCommandSender;
@@ -13,17 +17,29 @@ import org.bukkit.plugin.Plugin;
 
 public class ProxiedNativeCommandSender implements ProxiedCommandSender {
 
+    //? if >= 1.13.2 {
     private final CommandListenerWrapper orig;
+    //?} else {
+    /*private final ICommandListener orig;
+    *///?}
     private final CommandSender caller;
     private final CommandSender callee;
 
+    //? if >= 1.13.2 {
     public ProxiedNativeCommandSender(CommandListenerWrapper orig, CommandSender caller, CommandSender callee) {
+    //?} else {
+    /*public ProxiedNativeCommandSender(ICommandListener orig, CommandSender caller, CommandSender callee) {
+    *///?}
         this.orig = orig;
         this.caller = caller;
         this.callee = callee;
     }
 
+    //? if >= 1.13.2 {
     public CommandListenerWrapper getHandle() {
+    //?} else {
+    /*public ICommandListener getHandle() {
+    *///?}
         return orig;
     }
 

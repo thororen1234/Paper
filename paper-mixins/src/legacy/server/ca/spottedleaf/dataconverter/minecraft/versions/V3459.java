@@ -24,15 +24,20 @@ public final class V3459 {
 
                 final MapType<String> endData = dimensionData.getMap("1");
                 if (endData != null) {
+                    //? if >= 1.20.6 {
                     final MapType<String> dragonFight = endData.<String>getMap("DragonFight", endData.getTypeUtil().createEmptyMap()).copy();
                     V3807.flattenBlockPos(dragonFight, "ExitPortalLocation");
                     data.setMap("DragonFight", dragonFight);
+                    //?} else {
+                    /*data.setMap("DragonFight", endData.getMap("DragonFight", endData.getTypeUtil().createEmptyMap()).copy());
+                    *///?}
                 }
 
                 return null;
             }
         });
     }
-
+    //? if >= 1.20.6 {
     private V3459() {}
+    //?}
 }

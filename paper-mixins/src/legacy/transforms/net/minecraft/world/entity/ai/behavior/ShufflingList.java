@@ -18,7 +18,18 @@ public final class ShufflingList implements SourceMixin {
                 this.isUnsafe = isUnsafe;
                 // Paper end - Fix Concurrency issue in ShufflingList during worldgen
         """);
-        source.insert("head ShufflingList/<init>(List<ShufflingList.WeightedEntry<U>>)", """
+        source.insert("head ShufflingList/<init>(List<ShufflingList.WeightedEntry<U>>)",
+        //? if >= 1.21.4 {
+            """
+                // Paper start - Fix Concurrency issue in ShufflingList during worldgen
+                this(entries, true);
+            }
+            private ShufflingList(List<ShufflingList.WeightedEntry<U>> entries, boolean isUnsafe) {
+                this.isUnsafe = isUnsafe;
+                // Paper end - Fix Concurrency issue in ShufflingList during worldgen
+        """);
+        //?} else {
+        /*    """
                 // Paper start - Fix Concurrency issue in ShufflingList during worldgen
                 this(list, true);
             }
@@ -26,6 +37,7 @@ public final class ShufflingList implements SourceMixin {
                 this.isUnsafe = isUnsafe;
                 // Paper end - Fix Concurrency issue in ShufflingList during worldgen
         """);
+        *///?}
         source.replace("head ShufflingList/shuffle()", "tail ShufflingList/shuffle()", """
                 // Paper start - Fix Concurrency issue in ShufflingList during worldgen
                 List<ShufflingList.WeightedEntry<U>> list = this.isUnsafe ? Lists.newArrayList(this.entries) : this.entries;

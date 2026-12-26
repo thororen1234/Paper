@@ -25,10 +25,22 @@ public final class SimpleCriterionTrigger implements SourceMixin {
         source.replace("SimpleCriterionTrigger/trigger(ServerPlayer, Predicate<T>)/set", """
                 Set<CriterionTrigger.Listener<T>> set = (Set) playerAdvancements.criterionData.get(this); // Paper - fix AdvancementDataPlayer leak
         """);
-        source.replace("before SimpleCriterionTrigger/trigger(ServerPlayer, Predicate<T>)/lootContext", "before SimpleCriterionTrigger/trigger(ServerPlayer, Predicate<T>)/list", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "SimpleCriterionTrigger/trigger(ServerPlayer, Predicate<T>)/lootContext",
+            //?} else {
+            /*"before SimpleCriterionTrigger/trigger(ServerPlayer, Predicate<T>)/lootContext", "before SimpleCriterionTrigger/trigger(ServerPlayer, Predicate<T>)/list",
+            *///?}
+            """
                     LootContext lootContext = null; // EntityPredicate.createContext(player, player); // Paper - Perf: lazily create LootContext for criterions
         """);
-        source.replace("after SimpleCriterionTrigger/trigger(ServerPlayer, Predicate<T>)/optional", "before SimpleCriterionTrigger/trigger(ServerPlayer, Predicate<T>)/equal_to", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "SimpleCriterionTrigger/trigger(ServerPlayer, Predicate<T>)/call matches",
+            //?} else {
+            /*"after SimpleCriterionTrigger/trigger(ServerPlayer, Predicate<T>)/optional", "before SimpleCriterionTrigger/trigger(ServerPlayer, Predicate<T>)/equal_to",
+            *///?}
+            """
                             if (optional.isEmpty() || optional.get().matches(lootContext = (lootContext == null ? EntityPredicate.createContext(player, player) : lootContext))) { // Paper - Perf: lazily create LootContext for criterions
         """);
     }

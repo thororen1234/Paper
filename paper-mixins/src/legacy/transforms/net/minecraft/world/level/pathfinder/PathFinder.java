@@ -7,7 +7,9 @@ public final class PathFinder implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("PathFinder/findPath(PathNavigationRegion, Mob, Set<BlockPos>, float, int, float)/map", """
+        source.replace("PathFinder/findPath(PathNavigationRegion, Mob, Set<BlockPos>, float, int, float)/map",
+        //? if >= 1.20.6 {
+            """
                     // Paper start - Perf: remove streams and optimize collection
                     List<Map.Entry<Target, BlockPos>> map = Lists.newArrayList();
                     for (final BlockPos pos : positions) {
@@ -15,6 +17,16 @@ public final class PathFinder implements SourceMixin {
                     }
                     // Paper end - Perf: remove streams and optimize collection
         """);
+        //?} else {
+        /*    """
+                    // Paper start - Perf: remove streams and optimize collection
+                    List<Map.Entry<Target, BlockPos>> map = Lists.newArrayList();
+                    for (BlockPos pos : positions) {
+                        map.add(new java.util.AbstractMap.SimpleEntry<>(this.nodeEvaluator.getGoal(pos.getX(), pos.getY(), pos.getZ()), pos));
+                    }
+                    // Paper end - Perf: remove streams and optimize collection
+        """);
+        *///?}
         source.replace("head PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)", "after PathFinder/findPath(ProfilerFiller, Node, Map<Target, BlockPos>, float, int, float)/profiler", """
             // Paper start - Perf: remove streams and optimize collection
             private Path findPath(ProfilerFiller profiler, Node startNode, List<Map.Entry<Target, BlockPos>> positions, float followRange, int distance, float rangeMultiplier) {

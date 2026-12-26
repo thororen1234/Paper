@@ -5,8 +5,10 @@ import ca.spottedleaf.dataconverter.minecraft.MCVersions;
 import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
 import ca.spottedleaf.dataconverter.types.MapType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextComponent;
+//? if < 1.19.4 {
+/*import net.minecraft.network.chat.TextComponent;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
+*///?}
 
 public final class V1514 {
 
@@ -23,7 +25,11 @@ public final class V1514 {
                     return null;
                 }
 
-                final String update = Component.Serializer.toJson(new TextComponent(displayName));
+                //? if >= 1.19.4 {
+                final String update = Component.Serializer.toJson(Component.literal(displayName));
+                //?} else {
+                /*final String update = Component.Serializer.toJson(new TextComponent(displayName));
+                *///?}
 
                 data.setString("DisplayName", update);
 
@@ -39,7 +45,11 @@ public final class V1514 {
                     return null;
                 }
 
-                final String update = Component.Serializer.toJson(new TextComponent(displayName));
+                //? if >= 1.19.4 {
+                final String update = Component.Serializer.toJson(Component.literal(displayName));
+                //?} else {
+                /*final String update = Component.Serializer.toJson(new TextComponent(displayName));
+                *///?}
 
                 data.setString("DisplayName", update);
 
@@ -48,8 +58,13 @@ public final class V1514 {
         });
 
         MCTypeRegistry.OBJECTIVE.addStructureConverter(new DataConverter<>(VERSION) {
-            private static ObjectiveCriteria.RenderType getRenderType(String string) {
+            //? if >= 1.19.4 {
+            private static String getRenderType(String string) {
+                return string.equals("health") ? "hearts" : "integer";
+            //?} else {
+            /*private static ObjectiveCriteria.RenderType getRenderType(String string) {
                 return string.equals("health") ? ObjectiveCriteria.RenderType.HEARTS : ObjectiveCriteria.RenderType.INTEGER;
+            *///?}
             }
 
             @Override
@@ -61,7 +76,11 @@ public final class V1514 {
 
                 final String criteriaName = data.getString("CriteriaName", "");
 
-                data.setString("RenderType", getRenderType(criteriaName).getId());
+                //? if >= 1.19.4 {
+                data.setString("RenderType", getRenderType(criteriaName));
+                //?} else {
+                /*data.setString("RenderType", getRenderType(criteriaName).getId());
+                *///?}
 
                 return null;
             }

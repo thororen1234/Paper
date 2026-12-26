@@ -9,7 +9,11 @@ import ca.spottedleaf.dataconverter.types.ObjectType;
 
 public final class V3077 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V1_18_2 + 102;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V1_18_2 + 102;
+    *///?}
 
     public static void register() {
         MCTypeRegistry.CHUNK.addStructureConverter(new DataConverter<>(VERSION) {
@@ -35,6 +39,7 @@ public final class V3077 {
             }
         });
     }
-
+    //? if >= 1.20.6 {
     private V3077() {}
+    //?}
 }

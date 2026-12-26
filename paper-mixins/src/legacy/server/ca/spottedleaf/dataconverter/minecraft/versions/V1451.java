@@ -32,7 +32,11 @@ import java.util.stream.StreamSupport;
 
 public final class V1451 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V17W47A;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V17W47A;
+    *///?}
 
     public static String packWithDot(final String string) {
         final ResourceLocation resourceLocation = ResourceLocation.tryParse(string);
@@ -113,7 +117,11 @@ public final class V1451 {
 
         MCTypeRegistry.ENTITY.addWalker(VERSION, 3, "minecraft:potion", new DataWalkerItems("Potion"));
         MCTypeRegistry.ENTITY.addWalker(VERSION, 3, "minecraft:arrow", new DataWalkerTypePaths<>(MCTypeRegistry.BLOCK_STATE, "inBlockState"));
+        //? if >= 1.20.6 {
         V100.registerEquipment(VERSION, 3, "minecraft:enderman");
+        //?} else {
+        /*MCTypeRegistry.ENTITY.addWalker(VERSION, 3, "minecraft:enderman", new DataWalkerItemLists("ArmorItems", "HandItems"));
+        *///?}
         MCTypeRegistry.ENTITY.addWalker(VERSION, 3, "minecraft:enderman", new DataWalkerTypePaths<>(MCTypeRegistry.BLOCK_STATE, "carriedBlockState"));
         MCTypeRegistry.ENTITY.addWalker(VERSION, 3, "minecraft:falling_block", new DataWalkerTypePaths<>(MCTypeRegistry.BLOCK_STATE, "BlockState"));
         MCTypeRegistry.ENTITY.addWalker(VERSION, 3, "minecraft:falling_block", new DataWalkerTileEntities("TileEntityData"));
@@ -324,8 +332,13 @@ public final class V1451 {
                         id = criteriaName;
                     } else {
                         try {
+                            //? if >= 1.21.1 {
                             type = ResourceLocation.bySeparator(criteriaName.substring(0, index), '.').toString();
                             id = ResourceLocation.bySeparator(criteriaName.substring(index + 1), '.').toString();
+                            //?} else {
+                            /*type = ResourceLocation.of(criteriaName.substring(0, index), '.').toString();
+                            id = ResourceLocation.of(criteriaName.substring(index + 1), '.').toString();
+                            *///?}
                         } catch (final Exception ex) {
                             type = "_special";
                             id = criteriaName;

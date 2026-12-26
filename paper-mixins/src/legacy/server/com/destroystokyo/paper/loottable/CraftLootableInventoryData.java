@@ -50,8 +50,13 @@ public class CraftLootableInventoryData {
             return false;
         }
 
-        // ALWAYS process the first fill
+        //? if >= 1.12.2 {
+        // ALWAYS process the first fill or if the feature is disabled
+        if (this.lastFill == -1 || !this.lootable.getNMSWorld().paperConfig.autoReplenishLootables) {
+        //?} else {
+        /*// ALWAYS process the first fill
         if (this.lastFill == -1) {
+        *///?}
             return true;
         }
 
@@ -89,9 +94,15 @@ public class CraftLootableInventoryData {
         this.lastFill = System.currentTimeMillis();
         final PaperWorldConfig paperConfig = this.lootable.getNMSWorld().paperConfig;
         if (paperConfig.autoReplenishLootables) {
-            int min = paperConfig.lootableRegenMin * 1000;
+            //? if >= 1.12.2 {
+            int min = paperConfig.lootableRegenMin;
+            int max = paperConfig.lootableRegenMax;
+            this.nextRefill = this.lastFill + (min + RANDOM.nextInt(max - min + 1)) * 1000L;
+            //?} else {
+            /*int min = paperConfig.lootableRegenMin * 1000;
             int max = paperConfig.lootableRegenMax * 1000;
             this.nextRefill = this.lastFill + min + RANDOM.nextInt(max - min + 1);
+            *///?}
             this.numRefills++;
             if (paperConfig.changeLootTableSeedOnFill) {
                 this.lootable.setLootTableSeed(0);

@@ -58,9 +58,16 @@ public final class GoalSelector implements SourceMixin {
                     flagIterator ^= io.papermc.paper.util.IntegerUtil.getTrailingBit(flagIterator);
                     // Paper end
         """);
-        source.replace("after GoalSelector/tick()/wrappedGoal", "after GoalSelector/tick()/conditional_or", """
+        source.replace("after GoalSelector/tick()/wrappedGoal", "after GoalSelector/tick()/conditional_or",
+        //? if >= 1.20.4 {
+            """
+                    if (wrappedGoal.isRunning() && (goalContainsAnyFlags(wrappedGoal, this.goalTypes) || !wrappedGoal.canContinueToUse())) { // Paper - Perf: optimize goal types by removing streams
+        """);
+        //?} else {
+        /*    """
                     if (wrappedGoal.isRunning() && (goalContainsAnyFlags(wrappedGoal, this.goalTypes) || !wrappedGoal.canContinueToUse())) {
         """);
+        *///?}
         source.replace("after GoalSelector/tick()/wrappedGoal2", "after GoalSelector/tick()/flag", """
                     // Paper start
                     if (!wrappedGoal2.isRunning() && !goalContainsAnyFlags(wrappedGoal2, this.goalTypes) && goalCanBeReplacedForAllFlags(wrappedGoal2, this.lockedFlags) && wrappedGoal2.canUse()) {
@@ -71,11 +78,25 @@ public final class GoalSelector implements SourceMixin {
                             flagIterator ^= io.papermc.paper.util.IntegerUtil.getTrailingBit(flagIterator);
                             // Paper end
         """);
-        source.replace("head GoalSelector/disableControlFlag(Goal.Flag)", "tail GoalSelector/disableControlFlag(Goal.Flag)", """
+        source.replace("head GoalSelector/disableControlFlag(Goal.Flag)", "tail GoalSelector/disableControlFlag(Goal.Flag)",
+        //? if >= 1.20.4 {
+            """
+                this.goalTypes.add(control); // Paper - remove streams from pathfindergoalselector
+        """);
+        //?} else {
+        /*    """
                 this.goalTypes.addUnchecked(control); // Paper - remove streams from pathfindergoalselector
         """);
-        source.replace("head GoalSelector/enableControlFlag(Goal.Flag)", "tail GoalSelector/enableControlFlag(Goal.Flag)", """
+        *///?}
+        source.replace("head GoalSelector/enableControlFlag(Goal.Flag)", "tail GoalSelector/enableControlFlag(Goal.Flag)",
+        //? if >= 1.20.4 {
+            """
+                this.goalTypes.remove(control); // Paper - remove streams from pathfindergoalselector
+        """);
+        //?} else {
+        /*    """
                 this.goalTypes.removeUnchecked(control); // Paper - remove streams from pathfindergoalselector
         """);
+        *///?}
     }
 }

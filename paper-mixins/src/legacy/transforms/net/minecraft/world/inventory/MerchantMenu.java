@@ -7,7 +7,13 @@ public final class MerchantMenu implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before MerchantMenu/quickMoveStack(Player, int)/if [3/10]", "head MerchantMenu/quickMoveStack(Player, int)/block [4/12]", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before MerchantMenu/quickMoveStack(Player, int)/if [3/10]", "after MerchantMenu/quickMoveStack(Player, int)/use this [2/6]",
+            //?} else {
+            /*"before MerchantMenu/quickMoveStack(Player, int)/if [3/10]", "head MerchantMenu/quickMoveStack(Player, int)/block [4/12]",
+            *///?}
+            """
                         if (!this.moveItemStackTo(itemstack1, 3, 39, true, true)) { // Paper - Add PlayerTradeEvent and PlayerPurchaseEvent
         """);
         source.replace("before MerchantMenu/quickMoveStack(Player, int)/call onQuickCraft", "after MerchantMenu/quickMoveStack(Player, int)/call playTradeSound", """
@@ -17,7 +23,13 @@ public final class MerchantMenu implements SourceMixin {
         source.insert("before MerchantMenu/quickMoveStack(Player, int)/call isEmpty", """
                     if (slot != 2) { // Paper - Add PlayerTradeEvent and PlayerPurchaseEvent; moved down for slot 2
         """);
-        source.insert("after MerchantMenu/quickMoveStack(Player, int)/call onTake", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "after MerchantMenu/quickMoveStack(Player, int)/use player",
+            //?} else {
+            /*"after MerchantMenu/quickMoveStack(Player, int)/call onTake",
+            *///?}
+            """
                     } // Paper start - Add PlayerTradeEvent and PlayerPurchaseEvent; handle slot 2
                     if (slot == 2) { // is merchant result slot
                         slot1.onTake(player, itemstack1);

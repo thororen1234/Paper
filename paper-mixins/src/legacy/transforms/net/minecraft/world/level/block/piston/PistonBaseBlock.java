@@ -26,7 +26,13 @@ public final class PistonBaseBlock implements SourceMixin {
                 }
                 // Paper end - Protect Bedrock and End Portal/Frames from being destroyed
         """);
-        source.insert("before PistonBaseBlock/triggerEvent(BlockState, Level, BlockPos, int, int)/int_literal [7/11]", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before PistonBaseBlock/triggerEvent(BlockState, Level, BlockPos, int, int)/use pos [8/17]",
+            //?} else {
+            /*"before PistonBaseBlock/triggerEvent(BlockState, Level, BlockPos, int, int)/int_literal [7/11]",
+            *///?}
+            """
                     // Paper start - Fix sticky pistons and BlockPistonRetractEvent; Move empty piston retract call to fix multiple event fires
                     if (!this.isSticky) {
                         if (!new BlockPistonRetractEvent(CraftBlock.at(world, pos), java.util.Collections.emptyList(), CraftBlock.notchToBlockFace(enumdirection)).callEvent()) {
@@ -47,7 +53,13 @@ public final class PistonBaseBlock implements SourceMixin {
                                 }
                                 // Paper end - Fix sticky pistons and BlockPistonRetractEvent
         """);
-        source.replace("after PistonBaseBlock/triggerEvent(BlockState, Level, BlockPos, int, int)/block [9/16]", "tail PistonBaseBlock/triggerEvent(BlockState, Level, BlockPos, int, int)/block [16/16]", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "head PistonBaseBlock/triggerEvent(BlockState, Level, BlockPos, int, int)/block [16/16]", "tail PistonBaseBlock/triggerEvent(BlockState, Level, BlockPos, int, int)/block [16/16]",
+            //?} else {
+            /*"after PistonBaseBlock/triggerEvent(BlockState, Level, BlockPos, int, int)/block [9/16]", "tail PistonBaseBlock/triggerEvent(BlockState, Level, BlockPos, int, int)/block [16/16]",
+            *///?}
+            """
                         // Paper start - Protect Bedrock and End Portal/Frames from being destroyed; fix headless pistons breaking blocks
                         BlockPos headPos = pos.relative(enumdirection);
                         if (io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowPermanentBlockBreakExploits || world.getBlockState(headPos) == Blocks.PISTON_HEAD.defaultBlockState().setValue(FACING, enumdirection)) { // double check to make sure we're not a headless piston.
@@ -57,17 +69,43 @@ public final class PistonBaseBlock implements SourceMixin {
                         }
                         // Paper end - Protect Bedrock and End Portal/Frames from being destroyed
         """);
-        source.replace("PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/call dropResources", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/use tileentity",
+            //?} else {
+            /*"PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/call dropResources",
+            *///?}
+            """
                         dropResources(iblockdata1, world, blockposition3, tileentity, pos); // Paper - Add BlockBreakBlockEvent
         """);
-        source.replace("after PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/minus [2/4]", "after PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/assignment [10/20]", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/use j [4/5]", "after PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/use world [16/29]",
+            //?} else {
+            /*"after PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/minus [2/4]", "after PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/assignment [10/20]",
+            *///?}
+            """
                         // Paper start - fix a variety of piston desync dupes
                         boolean allowDesync = io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowPistonDuplication;
                         BlockPos oldPos = blockposition3 = (BlockPos) list.get(j);
                         iblockdata1 = allowDesync ? world.getBlockState(oldPos) : null;
                         // Paper end - fix a variety of piston desync dupes
         """);
-        source.replace("PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/call get [3/5]", """
+        //? if >= 1.21.3 {
+        source.replace("PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/use j [5/5]", """
+                        // Paper start - fix a variety of piston desync dupes
+                        if (!allowDesync) {
+                            iblockdata1 = world.getBlockState(oldPos);
+                            map.replace(oldPos, iblockdata1);
+                        }
+                        world.setBlockEntity(MovingPistonBlock.newMovingBlockEntity(blockposition3, iblockdata2, allowDesync ? (BlockState) list1.get(j) : iblockdata1, dir, extend, false));
+                        if (!allowDesync) {
+                            world.setBlock(oldPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_MOVE_BY_PISTON | 1024); // set air to prevent later physics updates from seeing this block
+                        }
+                        // Paper end - fix a variety of piston desync dupes
+        """);
+        //?} else {
+        /*source.replace("PistonBaseBlock/moveBlocks(Level, BlockPos, Direction, boolean)/call get [3/5]", """
                         // Paper start - fix a variety of piston desync dupes
                         if (!allowDesync) {
                             iblockdata1 = world.getBlockState(oldPos);
@@ -79,5 +117,6 @@ public final class PistonBaseBlock implements SourceMixin {
                         }
                         // Paper end - fix a variety of piston desync dupes
         """);
+        *///?}
     }
 }

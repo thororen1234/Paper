@@ -4,7 +4,9 @@ import ca.spottedleaf.dataconverter.converters.DataConverter;
 import ca.spottedleaf.dataconverter.minecraft.MCVersions;
 import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
 import ca.spottedleaf.dataconverter.minecraft.walkers.block_name.DataWalkerBlockNames;
+//? if >= 1.20.6 {
 import ca.spottedleaf.dataconverter.minecraft.walkers.generic.DataWalkerTypePaths;
+//?}
 import ca.spottedleaf.dataconverter.minecraft.walkers.itemstack.DataWalkerItemLists;
 import ca.spottedleaf.dataconverter.minecraft.walkers.itemstack.DataWalkerItems;
 import ca.spottedleaf.dataconverter.minecraft.walkers.generic.WalkerUtils;
@@ -15,6 +17,7 @@ import ca.spottedleaf.dataconverter.types.Types;
 
 public final class V100 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V15W32A;
 
     static void registerEquipment(final int version, final String id) {
@@ -28,9 +31,16 @@ public final class V100 {
         MCTypeRegistry.ENTITY.addWalker(version, versionStep, id, EQUIPMENT_ITEM_LISTS);
         MCTypeRegistry.ENTITY.addWalker(version, versionStep, id, EQUIPMENT_ITEMS);
     }
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V15W32A;
+    *///?}
 
     private static void registerMob(final String id) {
+        //? if >= 1.20.6 {
         registerEquipment(VERSION, 0, id);
+        //?} else {
+        /*MCTypeRegistry.ENTITY.addWalker(VERSION, id, new DataWalkerItemLists("ArmorItems", "HandItems"));
+        *///?}
     }
 
     public static void register() {
@@ -126,7 +136,22 @@ public final class V100 {
         MCTypeRegistry.ENTITY.addWalker(VERSION, "Villager", (final MapType<String> data, final long fromVersion, final long toVersion) -> {
             WalkerUtils.convertList(MCTypeRegistry.ITEM_STACK, data, "Inventory", fromVersion, toVersion);
 
+            //? if >= 1.20.6 {
             WalkerUtils.convertList(MCTypeRegistry.VILLAGER_TRADE, data.getMap("Offers"), "Recipes", fromVersion, toVersion);
+            //?} else {
+            /*final MapType<String> offers = data.getMap("Offers");
+            if (offers != null) {
+                final ListType recipes = offers.getList("Recipes", ObjectType.MAP);
+                if (recipes != null) {
+                    for (int i = 0, len = recipes.size(); i < len; ++i) {
+                        final MapType<String> recipe = recipes.getMap(i);
+                        WalkerUtils.convert(MCTypeRegistry.ITEM_STACK, recipe, "buy", fromVersion, toVersion);
+                        WalkerUtils.convert(MCTypeRegistry.ITEM_STACK, recipe, "buyB", fromVersion, toVersion);
+                        WalkerUtils.convert(MCTypeRegistry.ITEM_STACK, recipe, "sell", fromVersion, toVersion);
+                    }
+                }
+            }
+            *///?}
 
             WalkerUtils.convertList(MCTypeRegistry.ITEM_STACK, data, "ArmorItems", fromVersion, toVersion);
             WalkerUtils.convertList(MCTypeRegistry.ITEM_STACK, data, "HandItems", fromVersion, toVersion);
@@ -134,7 +159,9 @@ public final class V100 {
             return null;
         });
         registerMob("Shulker");
+        //? if >= 1.20.6 {
         MCTypeRegistry.ENTITY.addWalker(VERSION, "AreaEffectCloud", new DataWalkerTypePaths<>(MCTypeRegistry.PARTICLE, "Particle"));
+        //?}
 
         MCTypeRegistry.STRUCTURE.addStructureWalker(VERSION, (final MapType<String> data, final long fromVersion, final long toVersion) -> {
             final ListType entities = data.getList("entities", ObjectType.MAP);

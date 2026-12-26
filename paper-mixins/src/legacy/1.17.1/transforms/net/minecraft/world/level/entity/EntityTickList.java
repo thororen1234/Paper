@@ -10,7 +10,13 @@ public final class EntityTickList implements SourceMixin {
         source.replace("head EntityTickList", "after EntityTickList/iterated", """
             private final io.papermc.paper.util.maplist.IteratorSafeOrderedReferenceSet<Entity> entities = new io.papermc.paper.util.maplist.IteratorSafeOrderedReferenceSet<>(true); // Paper - rewrite this, always keep this updated - why would we EVER tick an entity that's not ticking?
         """);
-        source.replace("head EntityTickList/ensureActiveIsNotIterated()", "after EntityTickList/ensureActiveIsNotIterated()/if", """
+        source.replace(
+            //? if >= 1.20.4 {
+            "head EntityTickList/ensureActiveIsNotIterated()", "tail EntityTickList/ensureActiveIsNotIterated()",
+            //?} else {
+            /*"head EntityTickList/ensureActiveIsNotIterated()", "after EntityTickList/ensureActiveIsNotIterated()/if",
+            *///?}
+            """
                 // Paper - replace with better logic, do not delay removals
         """);
         source.insert("head EntityTickList/add(Entity)", """
@@ -38,7 +44,12 @@ public final class EntityTickList implements SourceMixin {
                     while (iterator.hasNext()) {
                         action.accept(iterator.next());
         """);
-        source.replace("after EntityTickList/forEach(Consumer<Entity>)/try", "tail EntityTickList/forEach(Consumer<Entity>)/block [3/6]", """
+        //? if >= 1.20.4 {
+        source.insert("after EntityTickList/forEach(Consumer<Entity>)/try",
+        //?} else {
+        /*source.replace("after EntityTickList/forEach(Consumer<Entity>)/try", "tail EntityTickList/forEach(Consumer<Entity>)/block [3/6]",
+        *///?}
+            """
                 } finally {
                     iterator.finishedIterating();
         """);

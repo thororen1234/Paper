@@ -11,7 +11,13 @@ public final class BlockLever implements SourceMixin {
 
         import org.bukkit.event.block.BlockRedstoneEvent; // CraftBukkit
         """);
-        source.insert("before BlockLever/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, ItemStack, EnumDirection, float, float, float)/assignment", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "before BlockLever/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, EnumDirection, float, float, float)/assignment",
+            //?} else {
+            /*"before BlockLever/interact(World, BlockPosition, IBlockData, EntityHuman, EnumHand, ItemStack, EnumDirection, float, float, float)/assignment",
+            *///?}
+            """
                     // CraftBukkit start - Interact Lever
                     boolean powered = iblockdata.get(POWERED);
                     org.bukkit.block.Block block = world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());

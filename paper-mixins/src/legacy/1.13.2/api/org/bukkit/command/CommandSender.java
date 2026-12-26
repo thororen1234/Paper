@@ -37,8 +37,12 @@ public interface CommandSender extends Permissible {
     public String getName();
 
     // Spigot start
-    public class Spigot
+    //? if >= 1.15.2 {
+    public class Spigot {
+    //?} else {
+    /*public class Spigot
     {
+    *///?}
 
         /**
          * Sends this sender a chat component.

@@ -14,6 +14,7 @@ public final class V3325 {
         MCTypeRegistry.ENTITY.addWalker(VERSION, "minecraft:block_display", new DataWalkerTypePaths<>(MCTypeRegistry.BLOCK_STATE, "block_state"));
         // text_display is a simple entity
     }
-
+    //? if >= 1.20.6 {
     private V3325() {}
+    //?}
 }

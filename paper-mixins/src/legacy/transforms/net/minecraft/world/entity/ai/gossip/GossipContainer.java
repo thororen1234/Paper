@@ -23,10 +23,22 @@ public final class GossipContainer implements SourceMixin {
             // Paper end - Perf: Remove streams from hot code
 
         """);
-        source.replace("head GossipContainer/selectGossipsForTransfer(RandomSource, int)", "before GossipContainer/selectGossipsForTransfer(RandomSource, int)/if", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "head GossipContainer/selectGossipsForTransfer(RandomSource, int)", "after GossipContainer/selectGossipsForTransfer(RandomSource, int)/list",
+            //?} else {
+            /*"head GossipContainer/selectGossipsForTransfer(RandomSource, int)", "before GossipContainer/selectGossipsForTransfer(RandomSource, int)/if",
+            *///?}
+            """
                 List<GossipContainer.GossipEntry> list = this.decompress(); // Paper - Perf: Remove streams from hot code
         """);
-        source.replace("before GossipContainer/store(DynamicOps<T>)/call toList", "before GossipContainer/store(DynamicOps<T>)/error", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "GossipContainer/store(DynamicOps<T>)/use this",
+            //?} else {
+            /*"before GossipContainer/store(DynamicOps<T>)/call toList", "before GossipContainer/store(DynamicOps<T>)/error",
+            *///?}
+            """
                     .encodeStart(ops, this.decompress()) // Paper - Perf: Remove streams from hot code
         """);
         source.replace("head GossipContainer/EntityGossips/weightedValue(Predicate<GossipType>)", "tail GossipContainer/EntityGossips/weightedValue(Predicate<GossipType>)", """

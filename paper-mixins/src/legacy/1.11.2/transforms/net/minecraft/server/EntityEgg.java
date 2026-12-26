@@ -20,7 +20,13 @@ public final class EntityEgg implements SourceMixin {
                     boolean hatching = this.random.nextInt(8) == 0; // CraftBukkit
                     if (true) {
         """);
-        source.replace("before EntityEgg/a(MovingObjectPosition)/i", "after EntityEgg/a(MovingObjectPosition)/entitychicken", """
+        source.replace(
+            //? if >= 1.14.4 {
+            "before EntityEgg/a(MovingObjectPosition)/i", "after EntityEgg/a(MovingObjectPosition)/call a",
+            //?} else {
+            /*"before EntityEgg/a(MovingObjectPosition)/i", "after EntityEgg/a(MovingObjectPosition)/entitychicken",
+            *///?}
+            """
                         // CraftBukkit start
                         if (!hatching) {
                             b0 = 0;

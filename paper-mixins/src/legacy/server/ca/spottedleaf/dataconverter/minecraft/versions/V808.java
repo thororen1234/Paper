@@ -9,7 +9,11 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V808 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V16W38A + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V16W38A + 1;
+    *///?}
 
     public static void register() {
         MCTypeRegistry.ENTITY.addConverterForId("minecraft:shulker", new DataConverter<>(VERSION, 1) {

@@ -7,10 +7,18 @@ public final class VillageSiege implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after package", """
+        source.insert("after package",
+        //? if >= 1.9.4 {
+            """
 
         import com.destroystokyo.paper.exception.ServerInternalException;
         """);
+        //?} else {
+        /*    """
+
+        import org.github.paperspigot.exception.ServerInternalException;
+        """);
+        *///?}
         source.insert("after VillageSiege/c()/call printStackTrace", """
                         ServerInternalException.reportInternalException(exception); // Paper
         """);

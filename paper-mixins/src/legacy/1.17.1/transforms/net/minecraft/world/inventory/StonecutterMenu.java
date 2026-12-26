@@ -35,8 +35,15 @@ public final class StonecutterMenu implements SourceMixin {
                     this.selectedRecipeIndex.set(recipeIndex); // set new index, so that listeners can read it
                     // Paper end
         """);
-        source.insert("tail StonecutterMenu/slotsChanged(Container)", """
+        source.insert("tail StonecutterMenu/slotsChanged(Container)",
+        //? if >= 1.19.4 {
+            """
+                org.bukkit.craftbukkit.event.CraftEventFactory.callPrepareResultEvent(this, RESULT_SLOT); // Paper
+        """);
+        //?} else {
+        /*    """
                 org.bukkit.craftbukkit.event.CraftEventFactory.callPrepareResultEvent(this, 1); // Paper
         """);
+        *///?}
     }
 }

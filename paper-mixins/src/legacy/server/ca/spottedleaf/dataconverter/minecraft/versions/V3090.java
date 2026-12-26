@@ -8,7 +8,11 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V3090 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V22W15A + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V22W15A + 1;
+    *///?}
 
     public static void register() {
         MCTypeRegistry.ENTITY.addConverterForId("minecraft:painting", new DataConverter<>(VERSION) {
@@ -20,6 +24,7 @@ public final class V3090 {
             }
         });
     }
-
+    //? if >= 1.20.6 {
     private V3090() {}
+    //?}
 }

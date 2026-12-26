@@ -11,9 +11,11 @@ public final class BlockCocoa implements SourceMixin {
 
         import org.bukkit.craftbukkit.event.CraftEventFactory; // CraftBukkit
         """);
+        //? if >= 1.10.2 {
         source.replace("after BlockCocoa/b(World, BlockPosition, IBlockData, Random)/call f", "before BlockCocoa/b(World, BlockPosition, IBlockData, Random)/i", """
                 } else if (world.random.nextInt(Math.max(1, (int) (100.0F / world.spigotConfig.cocoaModifier) * 5)) == 0) { // Spigot
         """);
+        //?}
         source.replace("BlockCocoa/b(World, BlockPosition, IBlockData, Random)/plus", """
                         // CraftBukkit start
                         IBlockData data = iblockdata.set(AGE, Integer.valueOf(i + 1));

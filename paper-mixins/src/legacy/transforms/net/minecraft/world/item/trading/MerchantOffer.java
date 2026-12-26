@@ -16,13 +16,31 @@ public final class MerchantOffer implements SourceMixin {
         source.insert("after MerchantOffer/xp", """
             public boolean ignoreDiscounts; // Paper - Add ignore discounts API
         """);
-        source.replace("before MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, int, float, int, CraftMerchantRecipe)", "head MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, int, float, int, CraftMerchantRecipe)", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, int, float, int, CraftMerchantRecipe)", "after MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, int, float, int, CraftMerchantRecipe)/uses",
+            //?} else {
+            /*"before MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, int, float, int, CraftMerchantRecipe)", "head MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, int, float, int, CraftMerchantRecipe)",
+            *///?}
+            """
             public MerchantOffer(ItemCost baseCostA, Optional<ItemCost> costB, ItemStack result, int uses, int maxUses, int experience, float priceMultiplier, int demand, final boolean ignoreDiscounts, CraftMerchantRecipe bukkit) { // Paper
         """);
-        source.insert("after MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, int, float, int, CraftMerchantRecipe)/call this", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, int, float, int, CraftMerchantRecipe)/assignment",
+            //?} else {
+            /*"after MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, int, float, int, CraftMerchantRecipe)/call this",
+            *///?}
+            """
                 this.ignoreDiscounts = ignoreDiscounts; // Paper
         """);
-        source.replace("before MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, boolean, int, int, float, int)", "head MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, boolean, int, int, float, int)", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, boolean, int, int, float, int)", "after MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, boolean, int, int, float, int)/uses",
+            //?} else {
+            /*"before MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, boolean, int, int, float, int)", "head MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, boolean, int, int, float, int)",
+            *///?}
+            """
             private MerchantOffer(ItemCost firstBuyItem, Optional<ItemCost> secondBuyItem, ItemStack sellItem, int uses, int maxUses, boolean rewardingPlayerExperience, int specialPrice, int demandBonus, float priceMultiplier, int merchantExperience, final boolean ignoreDiscounts) { // Paper
         """);
         source.insert("tail MerchantOffer/<init>(ItemCost, Optional<ItemCost>, ItemStack, int, int, boolean, int, int, float, int)", """

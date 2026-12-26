@@ -11,6 +11,7 @@ public final class V3682 {
     public static void register() {
         MCTypeRegistry.TILE_ENTITY.addWalker(VERSION, "minecraft:crafter", new DataWalkerItemLists("Items"));
     }
-
+    //? if >= 1.20.6 {
     private V3682() {}
+    //?}
 }

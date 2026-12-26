@@ -3,8 +3,10 @@ package ca.spottedleaf.dataconverter.types.nbt;
 import ca.spottedleaf.dataconverter.types.ListType;
 import ca.spottedleaf.dataconverter.types.MapType;
 import ca.spottedleaf.dataconverter.types.ObjectType;
+//? if >= 1.19.4 {
 import ca.spottedleaf.dataconverter.types.TypeUtil;
 import ca.spottedleaf.dataconverter.types.Types;
+//?}
 import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
@@ -38,11 +40,13 @@ public final class NBTMapType implements MapType<String> {
         }
 
         return this.map.equals(((NBTMapType)obj).map);
+    //? if >= 1.19.4 {
     }
 
     @Override
     public TypeUtil getTypeUtil() {
         return Types.NBT;
+    //?}
     }
 
     @Override
@@ -434,6 +438,7 @@ public final class NBTMapType implements MapType<String> {
     }
 
     @Override
+    //? if >= 1.20.6 {
     public String getForcedString(final String key) {
         return this.getForcedString(key, null);
     }
@@ -448,6 +453,7 @@ public final class NBTMapType implements MapType<String> {
     }
 
     @Override
+    //?}
     public void setString(final String key, final String val) {
         this.map.putString(key, val);
     }

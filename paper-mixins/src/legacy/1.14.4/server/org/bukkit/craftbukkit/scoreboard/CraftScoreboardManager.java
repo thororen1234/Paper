@@ -1,9 +1,15 @@
 package org.bukkit.craftbukkit.scoreboard;
 
+//? if < 1.14.4 {
+/*import java.util.ArrayList;
+*///?}
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+//? if < 1.14.4 {
+/*import java.util.List;
+*///?}
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.server.EntityPlayer;
@@ -34,14 +40,22 @@ public final class CraftScoreboardManager implements ScoreboardManager {
         scoreboards.add(mainScoreboard);
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public CraftScoreboard getMainScoreboard() {
         return mainScoreboard;
     }
 
+    //? if >= 1.14.4 {
     @Override
+    //?}
     public CraftScoreboard getNewScoreboard() {
+        //? if >= 1.14.4 {
         org.spigotmc.AsyncCatcher.catchOp("scoreboard creation"); // Spigot
+        //?} else {
+        /*org.spigotmc.AsyncCatcher.catchOp( "scoreboard creation"); // Spigot
+        *///?}
         CraftScoreboard scoreboard = new CraftScoreboard(new ScoreboardServer(server));
         scoreboards.add(scoreboard);
         return scoreboard;

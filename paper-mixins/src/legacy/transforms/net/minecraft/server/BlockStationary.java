@@ -11,7 +11,13 @@ public final class BlockStationary implements SourceMixin {
 
         import org.bukkit.craftbukkit.event.CraftEventFactory;  // CraftBukkit
         """);
-        source.insert("after BlockStationary/b(World, BlockPosition, IBlockData, Random)/call c", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after BlockStationary/b(World, BlockPosition, IBlockData, Random)/call c",
+            //?} else {
+            /*"after BlockStationary/b(World, BlockPosition, IBlockData, Random)/call f",
+            *///?}
+            """
                                          // CraftBukkit start - Prevent lava putting something on fire
                                         if (world.getType(blockposition1) != Blocks.FIRE) {
                                             if (CraftEventFactory.callBlockIgniteEvent(world, blockposition1.getX(), blockposition1.getY(), blockposition1.getZ(), blockposition.getX(), blockposition.getY(), blockposition.getZ()).isCancelled()) {
@@ -20,7 +26,13 @@ public final class BlockStationary implements SourceMixin {
                                         }
                                         // CraftBukkit end
         """);
-        source.insert("after BlockStationary/b(World, BlockPosition, IBlockData, Random)/call d", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after BlockStationary/b(World, BlockPosition, IBlockData, Random)/call d",
+            //?} else {
+            /*"after BlockStationary/b(World, BlockPosition, IBlockData, Random)/call m",
+            *///?}
+            """
                                     // CraftBukkit start - Prevent lava putting something on fire
                                     BlockPosition up = blockposition2.up();
                                     if (world.getType(up) != Blocks.FIRE) {

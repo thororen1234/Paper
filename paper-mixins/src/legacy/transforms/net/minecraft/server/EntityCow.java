@@ -13,7 +13,13 @@ public final class EntityCow implements SourceMixin {
         import org.bukkit.craftbukkit.inventory.CraftItemStack;
         // CraftBukkit end
         """);
-        source.insert("after EntityCow/a(EntityHuman, EnumHand, ItemStack)/call isBaby", """
+        source.insert(
+            //? if >= 1.11.2 {
+            "after EntityCow/a(EntityHuman, EnumHand)/equal_to",
+            //?} else {
+            /*"after EntityCow/a(EntityHuman, EnumHand, ItemStack)/call isBaby",
+            *///?}
+            """
                     // CraftBukkit start - Got milk?
                     org.bukkit.Location loc = this.getBukkitEntity().getLocation();
                     org.bukkit.event.player.PlayerBucketFillEvent event = CraftEventFactory.callPlayerBucketFillEvent(entityhuman, loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), null, itemstack, Items.MILK_BUCKET);
@@ -24,13 +30,23 @@ public final class EntityCow implements SourceMixin {
 
                     ItemStack result = CraftItemStack.asNMSCopy(event.getItemStack());
         """);
-        source.replace("before EntityCow/a(EntityHuman, EnumHand, ItemStack)/int_literal", "after EntityCow/a(EntityHuman, EnumHand, ItemStack)/call drop", """
+        //? if >= 1.11.2 {
+        source.replace("after EntityCow/a(EntityHuman, EnumHand)/call isEmpty", "after EntityCow/a(EntityHuman, EnumHand)/call drop", """
+                        entityhuman.a(enumhand, result);
+                    } else if (!entityhuman.inventory.pickup(result)) {
+                        entityhuman.drop(result, false);
+        """);
+        source.insert("after EntityCow/a(EntityHuman, EnumHand)/if [2/2]",
+        //?} else {
+        /*source.replace("before EntityCow/a(EntityHuman, EnumHand, ItemStack)/int_literal", "after EntityCow/a(EntityHuman, EnumHand, ItemStack)/call drop", """
                     if (--itemstack.count <= 0) {
                         entityhuman.a(enumhand, result);
                     } else if (!entityhuman.inventory.pickup(result)) {
                         entityhuman.drop(result, false);
         """);
-        source.insert("after EntityCow/a(EntityHuman, EnumHand, ItemStack)/if [2/2]", """
+        source.insert("after EntityCow/a(EntityHuman, EnumHand, ItemStack)/if [2/2]",
+        *///?}
+            """
                     // CraftBukkit end
         """);
     }

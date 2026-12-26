@@ -9,7 +9,13 @@ import ca.spottedleaf.dataconverter.types.Types;
 
 public final class V2511 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V20W09A + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V20W09A + 1;
+
+    private V2511() {}
+    *///?}
 
     private static int[] createUUIDArray(final long most, final long least) {
         return new int[] {
@@ -92,6 +98,7 @@ public final class V2511 {
         // Vanilla migrates the potion item but does not change the schema.
         MCTypeRegistry.ENTITY.addWalker(VERSION, "minecraft:potion", new DataWalkerItems("Item"));
     }
-
+    //? if >= 1.20.6 {
     private V2511() {}
+    //?}
 }

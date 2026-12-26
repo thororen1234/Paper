@@ -58,13 +58,24 @@ public final class Direction implements SourceMixin {
             // Paper end - optimise collisions
 
         """);
-        source.insert("tail Direction/<init>(int, int, int, String, Direction.AxisDirection, Direction.Axis, Vec3i)", """
+        source.insert("tail Direction/<init>(int, int, int, String, Direction.AxisDirection, Direction.Axis, Vec3i)",
+        //? if >= 1.21.4 {
+            """
+                // Paper start - Perf: Inline shift direction fields
+                this.adjX = normal.getX();
+                this.adjY = normal.getY();
+                this.adjZ = normal.getZ();
+                // Paper end - Perf: Inline shift direction fields
+        """);
+        //?} else {
+        /*    """
                 // Paper start - Perf: Inline shift direction fields
                 this.adjX = vector.getX();
                 this.adjY = vector.getY();
                 this.adjZ = vector.getZ();
                 // Paper end - Perf: Inline shift direction fields
         """);
+        *///?}
         source.replace("head Direction/getRotation()", "tail Direction/getRotation()", """
                 // Paper start - optimise collisions
                 try {

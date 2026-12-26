@@ -7,6 +7,7 @@ public final class SortedArraySet implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.20.4 {
         source.insert("before SortedArraySet/<init>(int, Comparator<T>)", """
             // Paper start - rewrite chunk system
             public SortedArraySet(final SortedArraySet<T> other) {
@@ -17,6 +18,7 @@ public final class SortedArraySet implements SourceMixin {
             // Paper end - rewrite chunk system
 
         """);
+        //?}
         source.insert("after SortedArraySet/<init>(int, Comparator<T>)", """
             // Paper start - optimise removeIf
             @Override

@@ -17,7 +17,13 @@ public final class BlockStateInteger implements SourceMixin {
                 this.max = j;
                 // CraftBukkit end
         """);
-        source.replace("before BlockStateInteger/equals(Object)", "after BlockStateInteger/equals(Object)/object", """
+        source.replace(
+            //? if >= 1.14.4 {
+            "before BlockStateInteger/equals(Object)", "after BlockStateInteger/equals(Object)/object",
+            //?} else {
+            /*"before BlockStateInteger/equals(Object)", "head BlockStateInteger/equals(Object)",
+            *///?}
+            """
             public boolean equals_unused(Object object) { // Paper
         """);
     }

@@ -7,12 +7,19 @@ public final class IInventory implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.14.4 {
         source.insert("after use java", """
         import org.bukkit.craftbukkit.entity.CraftHumanEntity; // CraftBukkit
         """);
         source.replace("IInventory/getMaxStackSize()", """
             int getMaxStackSize(); // CraftBukkit
         """);
+        //?} else {
+        /*source.insert("after package", """
+
+        import org.bukkit.craftbukkit.entity.CraftHumanEntity; // CraftBukkit
+        """);
+        *///?}
         source.insert("tail IInventory", """
 
             // CraftBukkit start

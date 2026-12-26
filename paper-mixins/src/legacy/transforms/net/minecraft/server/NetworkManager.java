@@ -23,9 +23,11 @@ public final class NetworkManager implements SourceMixin {
         source.insert("tail NetworkManager/exceptionCaught(ChannelHandlerContext, Throwable)", """
                 if (MinecraftServer.getServer().isDebugging()) throwable.printStackTrace(); // Spigot
         """);
+        //? if >= 1.9.4 {
         source.replace("NetworkManager/a(ChannelHandlerContext, Packet<?>)/call a", """
                         ((Packet) packet).a(this.m); // CraftBukkit - decompile error
         """);
+        //?}
         source.insert("head NetworkManager/close(IChatBaseComponent)", """
                 // Spigot Start
                 this.preparing = false;
@@ -34,7 +36,13 @@ public final class NetworkManager implements SourceMixin {
         source.replace("after NetworkManager/close(IChatBaseComponent)/call isOpen", "after NetworkManager/close(IChatBaseComponent)/call close", """
                     this.channel.close(); // We can't wait as this may be called from an event loop.
         """);
-        source.insert("after NetworkManager/handleDisconnection()/if [3/3]", """
+        source.insert(
+            //? if >= 1.9.4 {
+            "after NetworkManager/handleDisconnection()/if [3/3]",
+            //?} else {
+            /*"after NetworkManager/l()/if [3/3]",
+            *///?}
+            """
                         this.i.clear(); // Free up packet queue.
         """);
         source.replace("before NetworkManager/channelRead0(ChannelHandlerContext, Object)", "head NetworkManager/channelRead0(ChannelHandlerContext, Object)", """

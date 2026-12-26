@@ -19,7 +19,11 @@ public class WatchdogThread extends Thread
 
     private WatchdogThread(long timeoutTime, boolean restart)
     {
+        //? if >= 1.9.4 {
         super( "Paper Watchdog Thread" );
+        //?} else {
+        /*super( "PaperSpigot Watchdog Thread" );
+        *///?}
         this.timeoutTime = timeoutTime;
         this.restart = restart;
     }
@@ -52,13 +56,25 @@ public class WatchdogThread extends Thread
         while ( !stopping )
         {
             //
+            //? if >= 1.9.4 {
             if ( lastTick != 0 && System.currentTimeMillis() > lastTick + timeoutTime && !Boolean.getBoolean("disable.watchdog")) // Paper - Add property to disable
+            //?} else {
+            /*if ( lastTick != 0 && System.currentTimeMillis() > lastTick + timeoutTime )
+            *///?}
             {
                 Logger log = Bukkit.getServer().getLogger();
                 log.log( Level.SEVERE, "The server has stopped responding!" );
+                //? if >= 1.9.4 {
                 log.log( Level.SEVERE, "Please report this to https://aquifermc.org/" );
+                //?} else {
+                /*log.log( Level.SEVERE, "Please report this to PaperSpigot directly!" );
+                *///?}
                 log.log( Level.SEVERE, "Be sure to include ALL relevant console errors and Minecraft crash reports" );
+                //? if >= 1.9.4 {
                 log.log( Level.SEVERE, "Paper version: " + Bukkit.getServer().getVersion() );
+                //?} else {
+                /*log.log( Level.SEVERE, "PaperSpigot version: " + Bukkit.getServer().getVersion() );
+                *///?}
                 //
                 if(net.minecraft.server.World.haveWeSilencedAPhysicsCrash)
                 {
@@ -68,7 +84,11 @@ public class WatchdogThread extends Thread
                 }
                 //
                 log.log( Level.SEVERE, "------------------------------" );
+                //? if >= 1.9.4 {
                 log.log( Level.SEVERE, "Server thread dump (Look for plugins here before reporting to Paper!):" );
+                //?} else {
+                /*log.log( Level.SEVERE, "Server thread dump (Look for plugins here before reporting to PaperSpigot!):" );
+                *///?}
                 dumpThread( ManagementFactory.getThreadMXBean().getThreadInfo( MinecraftServer.getServer().primaryThread.getId(), Integer.MAX_VALUE ), log );
                 log.log( Level.SEVERE, "------------------------------" );
                 //

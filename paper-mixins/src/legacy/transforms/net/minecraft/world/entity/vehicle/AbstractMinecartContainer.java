@@ -7,7 +7,13 @@ public final class AbstractMinecartContainer implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after AbstractMinecartContainer/lootTableSeed", "before AbstractMinecartContainer/transaction", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "after AbstractMinecartContainer/lootTableSeed", "before AbstractMinecartContainer/use List",
+            //?} else {
+            /*"after AbstractMinecartContainer/lootTableSeed", "before AbstractMinecartContainer/transaction",
+            *///?}
+            """
 
             // Paper start - LootTable API
             final com.destroystokyo.paper.loottable.PaperLootableInventoryData lootableData = new com.destroystokyo.paper.loottable.PaperLootableInventoryData();

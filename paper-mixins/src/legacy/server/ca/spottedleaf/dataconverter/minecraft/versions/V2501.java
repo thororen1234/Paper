@@ -9,7 +9,13 @@ import ca.spottedleaf.dataconverter.types.Types;
 
 public final class V2501 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V1_15_2 + 271;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V1_15_2 + 271;
+
+    private V2501() {}
+    *///?}
 
     private static void registerFurnace(final String id) {
         MCTypeRegistry.TILE_ENTITY.addWalker(VERSION, id, (data, fromVersion, toVersion) -> {
@@ -60,6 +66,7 @@ public final class V2501 {
         registerFurnace("minecraft:smoker");
         registerFurnace("minecraft:blast_furnace");
     }
-
+    //? if >= 1.20.6 {
     private V2501() {}
+    //?}
 }

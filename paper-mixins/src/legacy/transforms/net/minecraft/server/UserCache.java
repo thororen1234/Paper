@@ -7,12 +7,19 @@ public final class UserCache implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after UserCache/e", "after UserCache/f", """
+        source.replace("after UserCache/e", "after UserCache/f",
+        //? if >= 1.10.2 {
+            """
             private final Deque<GameProfile> f = new java.util.concurrent.LinkedBlockingDeque<GameProfile>(); // CraftBukkit
         """);
         source.replace("before UserCache/a(GameProfileRepository, String)/if", "before UserCache/a(GameProfileRepository, String)/uuid", """
                 if (!d() && agameprofile[0] == null && !org.apache.commons.lang3.StringUtils.isBlank(s)) { // Paper - Don't lookup a profile with a blank name
         """);
+        //?} else {
+        /*    """
+            private final java.util.Deque<GameProfile> f = new java.util.concurrent.LinkedBlockingDeque<GameProfile>(); // CraftBukkit
+        """);
+        *///?}
         source.replace("before UserCache/a(GameProfile, Date)", "head UserCache/a(GameProfile, Date)", """
             private synchronized void a(GameProfile gameprofile, Date date) { // Paper - synchronize
         """);

@@ -7,10 +7,22 @@ public final class ComponentSerialization implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after ComponentSerialization/CODEC", "after ComponentSerialization/STREAM_CODEC", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "ComponentSerialization/STREAM_CODEC",
+            //?} else {
+            /*"after ComponentSerialization/CODEC", "after ComponentSerialization/STREAM_CODEC",
+            *///?}
+            """
             public static final StreamCodec<RegistryFriendlyByteBuf, Component> STREAM_CODEC = createTranslationAware(() -> net.minecraft.nbt.NbtAccounter.create(net.minecraft.network.FriendlyByteBuf.DEFAULT_NBT_QUOTA)); // Paper - adventure
         """);
-        source.replace("after ComponentSerialization/OPTIONAL_STREAM_CODEC", "after ComponentSerialization/TRUSTED_STREAM_CODEC", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "ComponentSerialization/TRUSTED_STREAM_CODEC",
+            //?} else {
+            /*"after ComponentSerialization/OPTIONAL_STREAM_CODEC", "after ComponentSerialization/TRUSTED_STREAM_CODEC",
+            *///?}
+            """
             // Paper start - adventure; use locale from bytebuf for translation
             public static final ThreadLocal<Boolean> DONT_RENDER_TRANSLATABLES = ThreadLocal.withInitial(() -> false);
             public static final StreamCodec<RegistryFriendlyByteBuf, Component> TRUSTED_STREAM_CODEC = createTranslationAware(net.minecraft.nbt.NbtAccounter::unlimitedHeap);
@@ -59,7 +71,13 @@ public final class ComponentSerialization implements SourceMixin {
             private static Codec<Component> createCodec(Codec<Component> selfCodec, @javax.annotation.Nullable java.util.Locale locale) {
                 // Paper end - adventure; create separate codec for each locale
         """);
-        source.insert("after ComponentSerialization/createCodec(Codec<Component>)/codec", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before ComponentSerialization/createCodec(Codec<Component>)/call xmap",
+            //?} else {
+            /*"after ComponentSerialization/createCodec(Codec<Component>)/codec",
+            *///?}
+            """
                 // Paper start - adventure; create separate codec for each locale
                 final Codec<Component> origCodec = codec;
                 codec = new Codec<>() {

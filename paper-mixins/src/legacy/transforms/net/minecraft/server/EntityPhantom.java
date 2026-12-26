@@ -31,8 +31,21 @@ public final class EntityPhantom implements SourceMixin {
             // Paper end
 
         """);
-        source.replace("EntityPhantom/b/a()/call setGoalTarget", """
+        //? if >= 1.15.2 {
+        source.replace("EntityPhantom/b/a()/call locY", """
+                                return Double.compare(entityhuman1.locY(), entityhuman.locY()); // Paper
+        """);
+        //?}
+        source.replace("EntityPhantom/b/a()/call setGoalTarget",
+        //? if >= 1.15.2 {
+            """
+                                    if (!world.paperConfig.phantomOnlyAttackInsomniacs || IEntitySelector.isInsomniac.test(entityhuman)) // Paper
                                     EntityPhantom.this.setGoalTarget(entityhuman, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER, true); // CraftBukkit - reason
         """);
+        //?} else {
+        /*    """
+                                    EntityPhantom.this.setGoalTarget(entityhuman, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER, true); // CraftBukkit - reason
+        """);
+        *///?}
     }
 }

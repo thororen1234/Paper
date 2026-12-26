@@ -38,5 +38,10 @@ public final class FallingBlockEntity implements SourceMixin {
                  }
                 // Paper end - Expand FallingBlock API
         """);
+        //? if >= 1.21.1 {
+        source.replace("before FallingBlockEntity/changeDimension(DimensionTransition)/assignment", "before FallingBlockEntity/changeDimension(DimensionTransition)/return", """
+                this.forceTickAfterTeleportToDuplicate = entity != null && flag && io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowUnsafeEndPortalTeleportation; // Paper
+        """);
+        //?}
     }
 }

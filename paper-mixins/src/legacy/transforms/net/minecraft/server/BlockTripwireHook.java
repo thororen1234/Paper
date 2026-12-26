@@ -24,5 +24,10 @@ public final class BlockTripwireHook implements SourceMixin {
                 // CraftBukkit end
 
         """);
+        //? if >= 1.15.2 {
+        source.insert("head BlockTripwireHook/a(World, BlockPosition, IBlockData, boolean, boolean, int, IBlockData)/block [10/15]", """
+                    if (world.getType(blockposition).getBlock() == Blocks.TRIPWIRE_HOOK) // Paper - validate
+        """);
+        //?}
     }
 }

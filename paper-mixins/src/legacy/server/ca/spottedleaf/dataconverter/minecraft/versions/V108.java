@@ -4,15 +4,28 @@ import ca.spottedleaf.dataconverter.converters.DataConverter;
 import ca.spottedleaf.dataconverter.minecraft.MCVersions;
 import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
 import ca.spottedleaf.dataconverter.types.MapType;
+//? if >= 1.18.2 {
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
+//?} else {
+/*import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+*///?}
 import java.util.UUID;
 
 public final class V108 {
 
+    //? if >= 1.18.2 {
     private static final Logger LOGGER = LogUtils.getLogger();
+    //?} else {
+    /*private static final Logger LOGGER = LogManager.getLogger();
+    *///?}
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V15W32C + 4;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V15W32C + 4;
+    *///?}
 
     public static void register() {
         // Convert String UUID into UUIDMost and UUIDLeast

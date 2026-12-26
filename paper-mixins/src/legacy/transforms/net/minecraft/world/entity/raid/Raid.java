@@ -7,7 +7,13 @@ public final class Raid implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after Raid/waveSpawnPos", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "after Raid/use Optional",
+            //?} else {
+            /*"after Raid/waveSpawnPos",
+            *///?}
+            """
             // Paper start
             private static final String PDC_NBT_KEY = "BukkitValues";
             private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry PDC_TYPE_REGISTRY = new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();

@@ -35,7 +35,12 @@ import java.util.List;
 
 
 public class TimingsCommand extends BukkitCommand {
-    public static final List<String> TIMINGS_SUBCOMMANDS = ImmutableList.of("report", "reset", "on", "off", "paste", "verbon", "verboff");
+    //? if >= 1.10.2 {
+    private static final List<String> TIMINGS_SUBCOMMANDS = ImmutableList.of("report", "reset", "on", "off", "paste", "verbon", "verboff");
+    private long lastResetAttempt = 0;
+    //?} else {
+    /*public static final List<String> TIMINGS_SUBCOMMANDS = ImmutableList.of("report", "reset", "on", "off", "paste", "verbon", "verboff");
+    *///?}
 
     public TimingsCommand(String name) {
         super(name);
@@ -68,6 +73,9 @@ public class TimingsCommand extends BukkitCommand {
             sender.sendMessage("Please enable timings by typing /timings on");
             return true;
         }
+        //? if >= 1.10.2 {
+        long now = System.currentTimeMillis();
+        //?}
         if ("verbon".equalsIgnoreCase(arg)) {
             Timings.setVerboseTimingsEnabled(true);
             sender.sendMessage("Enabled Verbose Timings");
@@ -77,8 +85,18 @@ public class TimingsCommand extends BukkitCommand {
             sender.sendMessage("Disabled Verbose Timings");
             return true;
         } else if ("reset".equalsIgnoreCase(arg)) {
-            TimingsManager.reset();
+            //? if >= 1.10.2 {
+            if (now - lastResetAttempt < 30000) {
+                TimingsManager.reset();
+                sender.sendMessage(ChatColor.RED + "Timings reset. Please wait 5-10 minutes before using /timings report.");
+            } else {
+                lastResetAttempt = now;
+                sender.sendMessage(ChatColor.RED + "WARNING: Timings v2 should not be reset. If you are encountering lag, please wait 3 minutes and then issue a report. The best timings will include 10+ minutes, with data before and after your lag period. If you really want to reset, run this command again within 30 seconds.");
+            }
+            //?} else {
+            /*TimingsManager.reset();
             sender.sendMessage("Timings reset");
+            *///?}
         } else if ("cost".equals(arg)) {
             sender.sendMessage("Timings cost: " + TimingsExport.getCost());
         } else  if (
@@ -88,7 +106,11 @@ public class TimingsCommand extends BukkitCommand {
                 "merged".equalsIgnoreCase(arg) ||
                 "separate".equalsIgnoreCase(arg)
             ) {
-            TimingsExport.reportTimings(sender);
+            //? if >= 1.11.2 {
+            Timings.generateReport(sender);
+            //?} else {
+            /*TimingsExport.reportTimings(sender);
+            *///?}
         } else {
             sender.sendMessage(ChatColor.RED + "Usage: " + usageMessage);
         }

@@ -7,7 +7,13 @@ public final class TrapDoorBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before TrapDoorBlock/neighborChanged(BlockState, Level, BlockPos, Block, BlockPos, boolean)/if [4/5]", "head TrapDoorBlock/neighborChanged(BlockState, Level, BlockPos, Block, BlockPos, boolean)/block [5/6]", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before TrapDoorBlock/neighborChanged(BlockState, Level, BlockPos, Block, Orientation, boolean)/if [4/5]", "after TrapDoorBlock/neighborChanged(BlockState, Level, BlockPos, Block, Orientation, boolean)/type_cast [3/8]",
+            //?} else {
+            /*"before TrapDoorBlock/neighborChanged(BlockState, Level, BlockPos, Block, BlockPos, boolean)/if [4/5]", "head TrapDoorBlock/neighborChanged(BlockState, Level, BlockPos, Block, BlockPos, boolean)/block [5/6]",
+            *///?}
+            """
                         // Paper start - break redstone on trapdoors early
                         boolean open = (Boolean) state.getValue(TrapDoorBlock.OPEN) != flag1;
                         // note: this must run before any state for this block/its neighborus are written to the world

@@ -13,7 +13,15 @@ public final class ItemHanging implements SourceMixin {
         import org.bukkit.event.hanging.HangingPlaceEvent;
         // CraftBukkit end
         """);
-        source.insert("before ItemHanging/a(ItemStack, EntityHuman, World, BlockPosition, EnumHand, EnumDirection, float, float, float)/call o", """
+        source.insert(
+            //? if >= 1.12.2 {
+            "before ItemHanging/a(EntityHuman, World, BlockPosition, EnumHand, EnumDirection, float, float, float)/call p",
+            //?} else if >= 1.11.2 {
+            /*"before ItemHanging/a(EntityHuman, World, BlockPosition, EnumHand, EnumDirection, float, float, float)/call o",
+            *///?} else {
+            /*"before ItemHanging/a(ItemStack, EntityHuman, World, BlockPosition, EnumHand, EnumDirection, float, float, float)/call o",
+            *///?}
+            """
                             // CraftBukkit start - fire HangingPlaceEvent
                             Player who = (entityhuman == null) ? null : (Player) entityhuman.getBukkitEntity();
                             org.bukkit.block.Block blockClicked = world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());

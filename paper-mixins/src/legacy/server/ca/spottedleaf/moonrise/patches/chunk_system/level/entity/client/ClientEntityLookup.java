@@ -1,6 +1,8 @@
 package ca.spottedleaf.moonrise.patches.chunk_system.level.entity.client;
 
+//? if >= 1.21.3 {
 import ca.spottedleaf.moonrise.common.PlatformHooks;
+//?}
 import ca.spottedleaf.moonrise.common.util.CoordinateUtils;
 import ca.spottedleaf.moonrise.common.util.WorldUtil;
 import ca.spottedleaf.moonrise.patches.chunk_system.level.entity.ChunkEntitySlices;
@@ -46,8 +48,12 @@ public final class ClientEntityLookup extends EntityLookup {
 
         final ChunkEntitySlices ret = new ChunkEntitySlices(
                 this.world, chunkX, chunkZ,
+            //? if >= 1.21.3 {
                 ticking ? FullChunkStatus.ENTITY_TICKING : FullChunkStatus.FULL, null,
             WorldUtil.getMinSection(this.world), WorldUtil.getMaxSection(this.world)
+            //?} else {
+            /*    ticking ? FullChunkStatus.ENTITY_TICKING : FullChunkStatus.FULL, WorldUtil.getMinSection(this.world), WorldUtil.getMaxSection(this.world)
+            *///?}
         );
 
         // note: not handled by superclass
@@ -65,11 +71,13 @@ public final class ClientEntityLookup extends EntityLookup {
     protected void entitySectionChangeCallback(final Entity entity,
                                                final int oldSectionX, final int oldSectionY, final int oldSectionZ,
                                                final int newSectionX, final int newSectionY, final int newSectionZ) {
+        //? if >= 1.21.3 {
         PlatformHooks.get().entityMove(
             entity,
             CoordinateUtils.getChunkSectionKey(oldSectionX, oldSectionY, oldSectionZ),
             CoordinateUtils.getChunkSectionKey(newSectionX, newSectionY, newSectionZ)
         );
+        //?}
     }
 
     @Override
@@ -103,7 +111,11 @@ public final class ClientEntityLookup extends EntityLookup {
     }
 
     @Override
+    //? if >= 1.21.3 {
     protected boolean screenEntity(final Entity entity, final boolean fromDisk, final boolean event) {
+    //?} else {
+    /*protected boolean screenEntity(final Entity entity) {
+    *///?}
         return true;
     }
 

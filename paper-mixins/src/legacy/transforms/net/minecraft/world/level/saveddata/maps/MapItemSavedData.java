@@ -45,14 +45,36 @@ public final class MapItemSavedData implements SourceMixin {
         source.insert("after MapItemSavedData/load(CompoundTag)/if [3/3]", """
                 worldmap.vanillaRender.buffer = abyte; // Paper
         """);
-        source.insert("before MapItemSavedData/tickCarriedBy(Player, ItemStack)/access FRAME", """
+        source.insert("before MapItemSavedData/tickCarriedBy(Player, ItemStack)/access FRAME",
+        //? if >= 1.20.4 {
+            """
+                    if (this.decorations.size() < player.level().paperConfig().maps.itemFrameCursorLimit) { // Paper - Limit item frame cursors on maps
+        """);
+        //?} else if >= 1.19.4 {
+        /*    """
+                    // Paper start
+                    if (this.decorations.size() < player.level.paperConfig().maps.itemFrameCursorLimit) {
+        """);
+        *///?} else {
+        /*    """
                     // Paper start
                     if (this.decorations.size() < player.level.paperConfig.mapItemFrameCursorLimit) {
         """);
-        source.insert("after MapItemSavedData/tickCarriedBy(Player, ItemStack)/use worldmapframe1", """
+        *///?}
+        source.insert("after MapItemSavedData/tickCarriedBy(Player, ItemStack)/use worldmapframe1",
+        //? if >= 1.20.4 {
+            """
+                    } // Paper - Limit item frame cursors on maps
+        """);
+        source.replace("before MapItemSavedData/toggleBanner(LevelAccessor, BlockPos)/logical_complement", "before MapItemSavedData/toggleBanner(LevelAccessor, BlockPos)/call put", """
+                    if (!this.isTrackedCountOverLimit(((Level) world).paperConfig().maps.itemFrameCursorLimit)) { // Paper - Limit item frame cursors on maps
+        """);
+        //?} else {
+        /*    """
                     }
                     // Paper end
         """);
+        *///?}
         source.insert("before MapItemSavedData/HoldingPlayer/player", """
                 // Paper start
                 private void addSeenPlayers(java.util.Collection<MapDecoration> icons) {

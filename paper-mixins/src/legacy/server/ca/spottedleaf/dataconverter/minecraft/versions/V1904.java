@@ -8,10 +8,20 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V1904 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V18W43C + 1;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V18W43C + 1;
+
+    private V1904() {}
+    *///?}
 
     private static void registerMob(final String id) {
+        //? if >= 1.20.6 {
         V100.registerEquipment(VERSION, id);
+        //?} else {
+        /*MCTypeRegistry.ENTITY.addWalker(VERSION, id, new DataWalkerItemLists("ArmorItems", "HandItems"));
+        *///?}
     }
 
     public static void register() {
@@ -38,5 +48,7 @@ public final class V1904 {
         registerMob("minecraft:cat");
     }
 
+    //? if >= 1.20.6 {
     private V1904() {}
+    //?}
 }

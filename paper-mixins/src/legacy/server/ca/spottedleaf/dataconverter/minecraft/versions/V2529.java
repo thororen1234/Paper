@@ -7,7 +7,13 @@ import ca.spottedleaf.dataconverter.types.MapType;
 
 public final class V2529 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V20W17A;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V20W17A;
+
+    private V2529() {}
+    *///?}
 
     public static void register() {
         MCTypeRegistry.ENTITY.addConverterForId("minecraft:strider", new DataConverter<>(VERSION) {
@@ -20,6 +26,7 @@ public final class V2529 {
             }
         });
     }
-
+    //? if >= 1.20.6 {
     private V2529() {}
+    //?}
 }

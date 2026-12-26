@@ -52,7 +52,11 @@ public class MCValueType extends DataType<Object, Object> {
                 break;
             }
 
+            //? if >= 1.18.2 {
             List<DataHook<Object, Object>> hooks = this.structureHooks.getFloor(converterVersion);
+            //?} else {
+            /*final List<DataHook<Object, Object>> hooks = this.structureHooks.getFloor(converterVersion);
+            *///?}
 
             if (hooks != null) {
                 for (int k = 0, klen = hooks.size(); k < klen; ++k) {
@@ -68,9 +72,10 @@ public class MCValueType extends DataType<Object, Object> {
                 ret = converted;
             }
 
+            //? if >= 1.18.2 {
             // possibly new data format, update hooks
             hooks = this.structureHooks.getFloor(toVersion);
-
+            //?}
             if (hooks != null) {
                 for (int k = 0, klen = hooks.size(); k < klen; ++k) {
                     final Object replace = hooks.get(k).postHook(ret == null ? data : ret, fromVersion, toVersion);

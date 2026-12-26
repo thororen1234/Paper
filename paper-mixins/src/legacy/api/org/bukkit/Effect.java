@@ -421,7 +421,11 @@ public enum Effect {
     private final String particleName;
 
     private Effect(int id, Type type) {
-        this(id,type,null);
+        //? if >= 1.12.2 {
+        this(id, type, null);
+        //?} else {
+        /*this(id,type,null);
+        *///?}
     }
 
     private Effect(int id, Type type, Class<?> data) {

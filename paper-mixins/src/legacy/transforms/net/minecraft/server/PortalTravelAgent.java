@@ -17,6 +17,7 @@ public final class PortalTravelAgent implements SourceMixin {
         source.replace("before PortalTravelAgent/world", "before PortalTravelAgent/b", """
             protected final WorldServer world; // Paper - private -> protected
         """);
+        //? if >= 1.10.2 {
         source.replace("after PortalTravelAgent/a(Entity, float)/k", "after PortalTravelAgent/a(Entity, float)/flag1", """
                     // CraftBukkit start - Modularize end portal creation
                     BlockPosition created = this.createEndPortal(entity.locX, entity.locY, entity.locZ);
@@ -34,6 +35,23 @@ public final class PortalTravelAgent implements SourceMixin {
                     byte b0 = 1;
                     byte b1 = 0;
         """);
+        //?} else {
+        /*source.insert("after PortalTravelAgent/a(Entity, float)/k", """
+                    // CraftBukkit start - Modularize end portal creation
+                    BlockPosition created = this.createEndPortal(entity.locX, entity.locY, entity.locZ);
+                    entity.setPositionRotation((double) created.getX(), (double) created.getY(), (double) created.getZ(), entity.yaw, 0.0F);
+                    entity.motX = entity.motY = entity.motZ = 0.0D;
+                }
+            }
+
+            // Split out from original a(Entity, double, double, double, float) method in order to enable being called from createPortal
+            private BlockPosition createEndPortal(double x, double y, double z) {
+                    int i = MathHelper.floor(x);
+                    int j = MathHelper.floor(y) - 1;
+                    int k = MathHelper.floor(z);
+                    // CraftBukkit end
+        """);
+        *///?}
         source.replace("before PortalTravelAgent/a(Entity, float)/type_cast", "tail PortalTravelAgent/a(Entity, float)", """
                 // CraftBukkit start
                 return new BlockPosition(i, k, k);
@@ -135,6 +153,7 @@ public final class PortalTravelAgent implements SourceMixin {
                     double d7 = velocity.getZ();
                     // CraftBukkit end
         """);
+        //? if >= 1.10.2 {
         source.replace("before PortalTravelAgent/b(Entity, float)/plus [6/8]", "tail PortalTravelAgent/b(Entity, float)/block [10/21]", """
                     // CraftBukkit start - Adjust position and velocity instances instead of entity
                     velocity.setX(d6 * (double) f1 + d7 * (double) f4);
@@ -157,6 +176,30 @@ public final class PortalTravelAgent implements SourceMixin {
                     position.setPitch(from.getPitch());
                     velocity.copy(before);
         """);
+        //?} else {
+        /*source.replace("before PortalTravelAgent/b(Entity, float)/plus [7/9]", "tail PortalTravelAgent/b(Entity, float)/block [10/21]", """
+                    // CraftBukkit start - Adjust position and velocity instances instead of entity
+                    velocity.setX(d6 * (double) f1 + d7 * (double) f4);
+                    velocity.setZ(d6 * (double) f3 + d7 * (double) f2);
+                    f = f - (float) (entity.getPortalDirection().opposite().get2DRotationValue() * 90) + (float) (shapedetector_shapedetectorcollection.getFacing().get2DRotationValue() * 90);
+                    // entity.setPositionRotation(d2, d3, d4, entity.yaw, entity.pitch);
+                    position.setX(d2);
+                    position.setY(d3);
+                    position.setZ(d4);
+                    position.setYaw(f);
+                }
+                EntityPortalExitEvent event = new EntityPortalExitEvent(entity.getBukkitEntity(), from, position, before, velocity);
+                this.world.getServer().getPluginManager().callEvent(event);
+                Location to = event.getTo();
+                if (event.isCancelled() || to == null || !entity.isAlive()) {
+                    position.setX(from.getX());
+                    position.setY(from.getY());
+                    position.setZ(from.getZ());
+                    position.setYaw(from.getYaw());
+                    position.setPitch(from.getPitch());
+                    velocity.copy(before);
+        """);
+        *///?}
         source.replace("head PortalTravelAgent/b(Entity, float)/block [21/21]", "tail PortalTravelAgent/b(Entity, float)/block [21/21]", """
                     position.setX(to.getX());
                     position.setY(to.getY());
@@ -168,7 +211,13 @@ public final class PortalTravelAgent implements SourceMixin {
         source.insert("tail PortalTravelAgent/b(Entity, float)", """
                 // CraftBukkit end
         """);
-        source.replace("head PortalTravelAgent/a(Entity)", "before PortalTravelAgent/a(Entity)/d0", """
+        source.replace(
+            //? if >= 1.10.2 {
+            "head PortalTravelAgent/a(Entity)", "before PortalTravelAgent/a(Entity)/d0",
+            //?} else {
+            /*"head PortalTravelAgent/a(Entity)", "after PortalTravelAgent/a(Entity)/b0",
+            *///?}
+            """
                 // CraftBukkit start - Allow for portal creation to be based on coordinates instead of entity
                 return this.createPortal(entity.locX, entity.locY, entity.locZ, 16);
             }

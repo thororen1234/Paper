@@ -10,9 +10,11 @@ public final class MobSpawnerAbstract implements SourceMixin {
         source.insert("after MobSpawnerAbstract/spawnRange", """
             private int tickDelay = 0; // Paper
         """);
-        source.replace("before MobSpawnerAbstract/h()/plus", "tail MobSpawnerAbstract/h()", """
+        //? if < 1.11.2 {
+        /*source.replace("before MobSpawnerAbstract/h()/plus", "tail MobSpawnerAbstract/h()", """
                 return this.a().isPlayerNearby((double) blockposition.getX() + 0.5D, (double) blockposition.getY() + 0.5D, (double) blockposition.getZ() + 0.5D, (double) this.requiredPlayerRange, EntityHuman.affectsSpawningFilter()); // Paper - affectsSpawning filter
         """);
+        *///?}
         source.insert("head MobSpawnerAbstract/c()", """
                 // Paper start - Configurable mob spawner tick rate
                 if (spawnDelay > 0 && --tickDelay > 0) return;

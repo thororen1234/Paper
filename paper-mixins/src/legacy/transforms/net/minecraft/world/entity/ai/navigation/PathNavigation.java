@@ -19,7 +19,13 @@ public final class PathNavigation implements SourceMixin {
         source.replace("head PathNavigation/createPath(Entity, int)/block", "tail PathNavigation/createPath(Entity, int)", """
                 return this.createPath(ImmutableSet.of(entity.blockPosition()), entity, 16, true, distance); // Paper - EntityPathfindEvent
         """);
-        source.insert("after PathNavigation/createPath(Set<BlockPos>, int, boolean, int, float)/range", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before PathNavigation/createPath(Set<BlockPos>, int, boolean, int, float)/call isEmpty",
+            //?} else {
+            /*"after PathNavigation/createPath(Set<BlockPos>, int, boolean, int, float)/range",
+            *///?}
+            """
                 // Paper start - EntityPathfindEvent
                 return this.createPath(positions, null, range, useHeadPos, distance, followRange);
             }
@@ -32,7 +38,13 @@ public final class PathNavigation implements SourceMixin {
             @Nullable protected Path createPath(Set<BlockPos> positions, @Nullable Entity target, int range, boolean useHeadPos, int distance, float followRange) {
                 // Paper end - EntityPathfindEvent
         """);
-        source.insert("before PathNavigation/createPath(Set<BlockPos>, int, boolean, int, float)/call push", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before PathNavigation/createPath(Set<BlockPos>, int, boolean, int, float)/call get",
+            //?} else {
+            /*"before PathNavigation/createPath(Set<BlockPos>, int, boolean, int, float)/call push",
+            *///?}
+            """
                     // Paper start - EntityPathfindEvent
                     boolean copiedSet = false;
                     for (BlockPos possibleTarget : positions) {
@@ -51,7 +63,13 @@ public final class PathNavigation implements SourceMixin {
                     }
                     // Paper end - EntityPathfindEvent
         """);
-        source.insert("before PathNavigation/moveTo(double, double, double, int, double)", """
+        source.insert(
+            //? if >= 1.20.6 {
+            "before PathNavigation/moveTo(double, double, double, int, double)",
+            //?} else {
+            /*"before PathNavigation/moveTo(Entity, double)",
+            *///?}
+            """
             // Paper start - Perf: Optimise pathfinding
             private int lastFailure = 0;
             private int pathfindFailures = 0;
@@ -65,7 +83,13 @@ public final class PathNavigation implements SourceMixin {
                 }
                 // Paper end - Perf: Optimise pathfinding
         """);
-        source.replace("after PathNavigation/moveTo(Entity, double)/path", "tail PathNavigation/moveTo(Entity, double)", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before PathNavigation/moveTo(Entity, double)/return", "tail PathNavigation/moveTo(Entity, double)",
+            //?} else {
+            /*"after PathNavigation/moveTo(Entity, double)/path", "tail PathNavigation/moveTo(Entity, double)",
+            *///?}
+            """
                 // Paper start - Perf: Optimise pathfinding
                 if (path != null && this.moveTo(path, speed)) {
                     this.lastFailure = 0;

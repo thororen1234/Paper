@@ -1,6 +1,10 @@
 package org.bukkit.craftbukkit.entity;
 
-import net.minecraft.server.EntityPhantom;
+//? if >= 1.16.5 {
+import net.minecraft.world.entity.monster.EntityPhantom;
+//?} else {
+/*import net.minecraft.server.EntityPhantom;
+*///?}
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Phantom;
@@ -40,5 +44,16 @@ public class CraftPhantom extends CraftFlying implements Phantom {
     public java.util.UUID getSpawningEntity() {
         return getHandle().getSpawningEntity();
     }
+    //? if >= 1.16.5 {
+    @Override
+    public boolean shouldBurnInDay() {
+        return getHandle().shouldBurnInDay();
+    }
+
+    @Override
+    public void setShouldBurnInDay(boolean shouldBurnInDay) {
+        getHandle().setShouldBurnInDay(shouldBurnInDay);
+    }
+    //?}
     // Paper end
 }

@@ -22,8 +22,15 @@ public final class MethodProfiler implements SourceMixin {
         source.replace("head MethodProfiler/c()", "tail MethodProfiler/c()", """
                 return "";
         """);
-        source.replace("before MethodProfiler/ProfilerInfo/compareTo(Object)", "head MethodProfiler/ProfilerInfo/compareTo(Object)", """
+        source.replace("before MethodProfiler/ProfilerInfo/compareTo(Object)", "head MethodProfiler/ProfilerInfo/compareTo(Object)",
+        //? if >= 1.9.4 {
+            """
                 public int compareTo(MethodProfiler.ProfilerInfo object) { // CraftBukkit: decompile error
         """);
+        //?} else {
+        /*    """
+                public int compareTo(MethodProfiler.ProfilerInfo object) {
+        """);
+        *///?}
     }
 }

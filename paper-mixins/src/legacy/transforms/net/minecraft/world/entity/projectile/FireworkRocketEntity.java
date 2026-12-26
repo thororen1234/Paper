@@ -7,9 +7,16 @@ public final class FireworkRocketEntity implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after FireworkRocketEntity/attachedToEntity", """
+        source.insert("after FireworkRocketEntity/attachedToEntity",
+        //? if >= 1.20.4 {
+            """
             @Nullable public java.util.UUID spawningEntity; // Paper
         """);
+        //?} else {
+        /*    """
+            public java.util.UUID spawningEntity; // Paper
+        """);
+        *///?}
         source.insert("tail FireworkRocketEntity/addAdditionalSaveData(CompoundTag)", """
                 // Paper start
                 if (this.spawningEntity != null) {

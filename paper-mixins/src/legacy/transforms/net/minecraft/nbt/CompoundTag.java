@@ -10,6 +10,11 @@ public final class CompoundTag implements SourceMixin {
         source.replace("CompoundTag/anonymous/loadCompound(DataInput, NbtAccounter)/map", """
                     it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<String, Tag> map = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(8, 0.8f); // Paper - Reduce memory footprint of CompoundTag
         """);
+        //? if < 1.21.1 {
+        /*source.replace("after CompoundTag/TYPE", "after CompoundTag/tags", """
+            public final Map<String, Tag> tags; // Paper
+        """);
+        *///?}
         source.replace("head CompoundTag/<init>()", "tail CompoundTag/<init>()", """
                 this(new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(8, 0.8f)); // Paper - Reduce memory footprint of CompoundTag
         """);
@@ -41,7 +46,13 @@ public final class CompoundTag implements SourceMixin {
                 }
                 // Paper end - Support old UUID format
         """);
-        source.replace("before CompoundTag/copy()/map", "tail CompoundTag/copy()", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before CompoundTag/copy()/map", "tail CompoundTag/copy()",
+            //?} else {
+            /*"head CompoundTag/copy()/block", "tail CompoundTag/copy()",
+            *///?}
+            """
                 // Paper start - Reduce memory footprint of CompoundTag
                 it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<String, Tag> ret = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(this.tags.size(), 0.8f);
                 java.util.Iterator<java.util.Map.Entry<String, Tag>> iterator = (this.tags instanceof it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap) ? ((it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap)this.tags).object2ObjectEntrySet().fastIterator() : this.tags.entrySet().iterator();

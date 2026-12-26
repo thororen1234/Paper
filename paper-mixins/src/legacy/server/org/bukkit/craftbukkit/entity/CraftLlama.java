@@ -2,12 +2,19 @@ package org.bukkit.craftbukkit.entity;
 
 import com.destroystokyo.paper.entity.CraftRangedEntity;
 import com.google.common.base.Preconditions;
-import net.minecraft.server.EntityLlama;
+//? if >= 1.16.5 {
+import net.minecraft.world.entity.animal.horse.EntityLlama;
+//?} else {
+/*import net.minecraft.server.EntityLlama;
+*///?}
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.inventory.CraftInventoryLlama;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Llama;
+//? if >= 1.16.5 {
+import org.bukkit.entity.Llama.Color;
+//?}
 import org.bukkit.inventory.LlamaInventory;
 
 public class CraftLlama extends CraftChestedHorse implements Llama, CraftRangedEntity<EntityLlama> { // Paper

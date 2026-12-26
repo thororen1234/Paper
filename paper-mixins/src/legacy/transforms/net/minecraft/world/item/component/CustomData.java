@@ -7,7 +7,13 @@ public final class CustomData implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("before CustomData/CODEC", "after CustomData/access CODEC", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before CustomData/CODEC", "after CustomData/access CODEC",
+            //?} else {
+            /*"after CustomData/EMPTY", "after CustomData/call withAlternative",
+            *///?}
+            """
             // Paper start - Item serialization as json
             public static ThreadLocal<Boolean> SERIALIZE_CUSTOM_AS_SNBT = ThreadLocal.withInitial(() -> false);
             public static final Codec<CustomData> CODEC = Codec.either(CompoundTag.CODEC, TagParser.AS_CODEC)

@@ -24,12 +24,22 @@ public final class Sensor implements SourceMixin {
                 this.timing = co.aikar.timings.MinecraftTimings.getSensorTimings(configKey, senseInterval);
                 // Paper end
         """);
-        source.replace("Sensor/tick(ServerLevel, E)/type_cast", """
+        source.replace("Sensor/tick(ServerLevel, E)/type_cast",
+        //? if >= 1.19.4 {
+            """
+                    // Paper start - configurable sensor tick rate and timings
+                    this.timeToTick = java.util.Objects.requireNonNullElse(world.paperConfig().tickRates.sensor.get(entity.getType(), this.configKey), this.scanRate);
+                    this.timing.startTiming();
+                    // Paper end
+        """);
+        //?} else {
+        /*    """
                     // Paper start - configurable sensor tick rate and timings
                     this.timeToTick = world.paperConfig.getSensorTickRate(this.configKey, entity.getType().id, this.scanRate);
                     this.timing.startTiming();
                     // Paper end
         """);
+        *///?}
         source.insert("after Sensor/tick(ServerLevel, E)/call doTick", """
                     this.timing.stopTiming(); // Paper - sensor timings
         """);

@@ -7,7 +7,13 @@ public final class NameTagItem implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.replace("after NameTagItem/interactLivingEntity(ItemStack, Player, LivingEntity, InteractionHand)/call isAlive", "after NameTagItem/interactLivingEntity(ItemStack, Player, LivingEntity, InteractionHand)/mob", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before NameTagItem/interactLivingEntity(ItemStack, Player, LivingEntity, InteractionHand)/call setCustomName", "after NameTagItem/interactLivingEntity(ItemStack, Player, LivingEntity, InteractionHand)/mob",
+            //?} else {
+            /*"after NameTagItem/interactLivingEntity(ItemStack, Player, LivingEntity, InteractionHand)/call isAlive", "after NameTagItem/interactLivingEntity(ItemStack, Player, LivingEntity, InteractionHand)/mob",
+            *///?}
+            """
                         // Paper start - Add PlayerNameEntityEvent
                         io.papermc.paper.event.player.PlayerNameEntityEvent event = new io.papermc.paper.event.player.PlayerNameEntityEvent(((net.minecraft.server.level.ServerPlayer) user).getBukkitEntity(), entity.getBukkitLivingEntity(), io.papermc.paper.adventure.PaperAdventure.asAdventure(stack.getHoverName()), true);
                         if (!event.callEvent()) return InteractionResult.PASS;

@@ -37,8 +37,15 @@ public final class LayeredCauldronBlock implements SourceMixin {
             public static boolean changeLevel(BlockState iblockdata, Level world, BlockPos blockposition, BlockState newBlock, @javax.annotation.Nullable Entity entity, CauldronLevelChangeEvent.ChangeReason reason, boolean sendGameEvent) { // Paper - entity is nullable
             // Paper end - Call CauldronLevelChangeEvent
         """);
-        source.replace("LayeredCauldronBlock/changeLevel(BlockState, Level, BlockPos, BlockState, Entity, CauldronLevelChangeEvent.ChangeReason)/call of", """
+        source.replace("LayeredCauldronBlock/changeLevel(BlockState, Level, BlockPos, BlockState, Entity, CauldronLevelChangeEvent.ChangeReason)/call of",
+        //? if >= 1.20.6 {
+            """
                 if (sendGameEvent) world.gameEvent((Holder) GameEvent.BLOCK_CHANGE, blockposition, GameEvent.Context.of(newBlock)); // Paper - Call CauldronLevelChangeEvent
         """);
+        //?} else {
+        /*    """
+                if (sendGameEvent) world.gameEvent(GameEvent.BLOCK_CHANGE, blockposition, GameEvent.Context.of(newBlock)); // Paper - Call CauldronLevelChangeEvent
+        """);
+        *///?}
     }
 }

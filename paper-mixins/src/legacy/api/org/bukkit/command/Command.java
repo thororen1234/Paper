@@ -1,6 +1,8 @@
 package org.bukkit.command;
 
+//? if >= 1.14.4 {
 import com.google.common.collect.ImmutableList;
+//?}
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -16,6 +18,9 @@ import org.bukkit.entity.minecart.CommandMinecart;
 import org.bukkit.permissions.Permissible;
 import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.util.StringUtil;
+//? if < 1.14.4 {
+/*import com.google.common.collect.ImmutableList;
+*///?}
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -99,7 +104,11 @@ public abstract class Command {
         Validate.notNull(args, "Arguments cannot be null");
         Validate.notNull(alias, "Alias cannot be null");
 
-        if (args.length == 0) {
+        //? if >= 1.16.5 {
+        if (args.length == 0 || !sender.getServer().suggestPlayerNamesWhenNullTabCompletions()) { // Paper - allow preventing player name suggestions by default) {
+        //?} else {
+        /*if (args.length == 0) {
+        *///?}
             return ImmutableList.of();
         }
 
