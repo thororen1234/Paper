@@ -43,143 +43,16 @@ root@abcdefg1234:/# javac -version
 javac 25.0.2
 ```
 
-## Understanding Patches
+## Building the mixins branch
 
-Unlike the API and its implementation, modifications to Minecraft source files
-are done through patches. These patches/extensions are split into different
-three different sets, which are:
+Use `./gradlew createPaperclipJar` to build the current version or
+`./gradlew buildAll` to build every configured version. See
+[Shared server mixins](paper-mixins/README.md) for the source layout and target selection.
 
-- `sources`: Per-file patches to Minecraft classes;
-- `resources`: Per-file patches to Minecraft data files;
-- `features`: Larger feature patches that modify multiple Minecraft classes.
-
-Because this entire structure is based on patches and git, a basic understanding
-of how to use git is required. A basic tutorial can be found here:
-<https://git-scm.com/docs/gittutorial>.
-
-Assuming you have already forked the repository:
-
-1. Clone your fork to your local machine;
-2. Type `./gradlew applyPatches` in a terminal to apply the patches.
-On Windows, remove the `./` the beginning of `gradlew` commands;
-3. cd into `paper-server` for server changes, and `paper-api` for API changes.
-**Only changes made in `paper-server/src/minecraft` have to deal with the patch system.**
-
-`paper-server/src/minecraft` is not a git repositories in the traditional sense. Its
-initial commits are the decompiled Minecraft source files. The per-file
-patches are applied on top of these files as a single, large commit, which is then followed
-by the individual feature-patch commits.
-
-## Modifying (per-file) Minecraft patches
-
-This is generally what you need to do when editing Minecraft files. Updating our
-per-file patches is as easy as:
-1. Making your changes;
-2. Running `./gradlew fixupSourcePatches` in the root directory;
-3. If nothing went wrong, rebuilding patches with `./gradlew rebuildPatches`;
-
-### Resolving rebase conflicts
-If you run into conflicts while running `fixupSourcePatches`, you need to go a more
-manual route:
-
-This method works by temporarily resetting your `HEAD` to the desired commit to
-edit it using `git rebase`.
-
-0. If you have changes you are working on, type `git stash` to store them for
-   later;
-    - You can type `git stash pop` to get them back at any point.
-1. cd into `paper-server/src/minecraft/java` and run `git rebase -i base`;
-    - It should show something like
-      [this](https://gist.github.com/zachbr/21e92993cb99f62ffd7905d7b02f3159) in
-      the text editor you get.
-    - If your editor does not have a "menu" at the bottom, you're using `vim`.  
-      If you don't know how to use `vim` and don't want to
-      learn, enter `:q!` and press enter. Before redoing this step, do
-      `export EDITOR=nano` for an easier editor to use.
-1. Replace `pick` with `edit` for the commit/patch you want to modify (in this
-   case the very first commit, `paper File Patches`), and
-   "save" the changes;
-1. Make the changes you want to make to the patch;
-1. Run `git add .` to add your changes;
-1. Run `git commit --amend` to commit;
-1. Run `git rebase --continue` to finish rebasing;
-1. Run `./gradlew rebuildPatches` in the root directory;
-
-## Adding larger feature patches
-
-Feature patches are exclusively used for large-scale changes that are hard to
-track and maintain and that can be optionally dropped, such as the more involved
-optimizations we have. This makes it easier to update Paper during Minecraft updates,
-since we can temporarily drop these patches and reapply them later.
-
-There is only a very small chance that you will have to use this system, but adding
-such patches is very simple:
-
-1. Modify `paper-server/src/minecraft` with the appropriate changes;
-1. Run `git add .` inside that directory to add your changes;
-1. Run `git commit` with the desired patch message;
-1. Run `./gradlew rebuildPatches` in the root directory.
-
-Your commit will be converted into a patch that you can then PR into Paper.
-
-> ❗ Please note that if you have some specific implementation detail you'd like
-> to document, you should do so in the patch message *or* in comments.
-
-## Modifying larger feature patches
-
-One way of modifying feature patches is to reset to the patch commit and follow
-the instructions from the [rebase section](#resolving-rebase-conflicts). If you
-are sure there won't be any conflicts from later patches, you can also use the
-fixup method.
-
-### Fixup method
-
-#### Manual method
-
-1. Make your changes;
-1. Make a temporary commit. You don't need to make a message for this;
-1. Type `git rebase -i base`, move (cut) your temporary commit and
-   move it under the line of the patch you wish to modify;
-1. Change the `pick` to the appropriate action:
-    1. `f`/`fixup`: Merge your changes into the patch without touching the
-       message.
-    1. `s`/`squash`: Merge your changes into the patch and use your commit message
-       and subject.
-1. Run `./gradlew rebuildPatches` in the root directory;
-    - This will modify the appropriate patches based on your commits.
-
-#### Automatic method
-
-1. Make your changes;
-1. Make a fixup commit: `git commit -a --fixup <hash of patch to fix>`;
-    - If you want to modify a per-file patch, use `git commit -a --fixup file`
-    - You can also use `--squash` instead of `--fixup` if you want the commit
-      message to also be changed.
-    - You can get the hash by looking at `git log` or `git blame`; your IDE can
-      assist you too.
-    - Alternatively, if you only know the name of the patch, you can do
-      `git commit -a --fixup "Subject of Patch name"`.
-1. Rebase with autosquash: `git rebase -i --autosquash base`.
-   This will automatically move your fixup commit to the right place, and you just
-   need to "save" the changes.
-1. Run `./gradlew rebuildPatches` in the root directory. This will modify the
-   appropriate patches based on your commits.
-
-## Rebasing PRs
-
-Steps to rebase a PR to include the latest changes from `main`.  
-These steps assume the `origin` remote is your fork of this repository and `upstream` is the official PaperMC repository.
-
-1. Fetch the latest changes from upstream's main: `git fetch upstream`.
-1. Checkout your feature/fix branch and rebase on main: `git switch patch-branch && git rebase upstream/main`.
-1. Apply updated patches: `./gradlew applyPatches`.
-1. If there are conflicts, fix them.
-1. If your PR creates new feature patches instead of modifying existing ones, ensure your newly-created patch is the last commit by either:
-    * Renaming the patch file with a large 4-digit number in front (e.g. 9999-Patch-to-add-some-new-stuff.patch), and re-applying patches.
-    * Running `git rebase --interactive base` and moving the commits to the end.
-1. Rebuild patches: `./gradlew rebuildPatches`.
-1. Commit modified patches.
-1. Force push changes: `git push --force`. Make sure you're not deleting any of your commits or changes here!
+Run `./gradlew :paper-server:generateMinecraftSources` to inspect the Java
+transformations. Edit the transformations in `paper-mixins`. The build
+regenerates the sources under `paper-server/build/generated/minecraft`.
+Run `./gradlew :paper-server:check` to test the current server with its mixins.
 
 ## PR Policy
 
@@ -345,68 +218,14 @@ public void sendMessage(Component message) {
 ```
 
 ## Access Transformers
-Sometimes, Vanilla code already contains a field, method, or type you want to access
-but the visibility is too low (e.g. a private field in an entity class). Paper can use access transformers
-to change the visibility or remove the final modifier from fields, methods, and classes. Inside the `build-data/paper.at`
-file, you can add ATs that are applied when you `./gradlew applyPatches`. You can read about the format of ATs 
-[here](https://mcforge.readthedocs.io/en/latest/advanced/accesstransformers/#access-modifiers).
 
-<!--
-## Patch Notes
-
-When submitting feature patches to Paper, we may ask you to add notes to the patch
-header. While we do not require it for all changes, you should add patch notes
-when the changes you're making are technical, complex, or require an explanation
-of some kind. It is very likely that your patch will remain long after we've all
-forgotten about the details of your PR; patch notes will help us maintain it
-without having to dig back through GitHub history looking for your PR.
-
-These notes should express the intent of your patch, as well as any pertinent
-technical details we should keep in mind long-term. Ultimately, they exist to
-make it easier for us to maintain the patch across major version changes.
-
-If you add a message to your commit in the Vanilla source directory,
-the rebuild patches script will handle these patch notes
-automatically as part of generating the patch file. If you are not
-extremely careful, you should always just `squash` or `amend` a patch (see the
-above sections on modifying patches) and rebuild.
-
-Editing messages and patches by hand is possible, but you should patch and
-rebuild afterwards to make sure you did it correctly. This is slower than just
-modifying the patches properly after a few times, so you will not really gain
-anything but headaches from doing it by hand.
-
-Underneath is an example patch header/note:
-
-```patch
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Shane Freeder <theboyetronic@gmail.com>
-Date: Sun, 15 Oct 2017 00:29:07 +0100
-Subject: [PATCH] revert serverside behavior of keepalives
-
-This patch intends to bump up the time that a client has to reply to the
-server back to 30 seconds as per pre 1.12.2, which allowed clients
-more than enough time to reply potentially allowing them to be less
-temperamental due to lag spikes on the network thread, e.g. that caused
-by plugins that are interacting with netty.
-
-We also add a system property to allow people to tweak how long the server
-will wait for a reply. There is a compromise here between lower and higher
-values, lower values will mean that dead connections can be closed sooner,
-whereas higher values will make this less sensitive to issues such as spikes
-from networking or during connections flood of chunk packets on slower clients,
- at the cost of dead connections being kept open for longer.
-
-diff --git a/src/main/java/net/minecraft/server/PlayerConnection.java b/src/main/java/net/minecraft/server/PlayerConnection.java
-index a92bf8967..d0ab87d0f 100644
---- a/src/main/java/net/minecraft/server/PlayerConnection.java
-+++ b/src/main/java/net/minecraft/server/PlayerConnection.java
-```
--->
+Use `build-data/paper.at` to adjust the visibility or final modifier of a
+Minecraft member. Paperweight reads it when preparing Minecraft sources.
+See the [access transformer format](https://mcforge.readthedocs.io/en/latest/advanced/accesstransformers/#access-modifiers).
 
 ## Configuration files
 
-To use a configurable value in your patch, add a new field in either the
+To use a configurable value in your change, add a new field in either the
 `GlobalConfiguration` or `WorldConfiguration` classes (inside the 
 `io.papermc.paper.configuration` package). Use `GlobalConfiguration` if a value
 must remain the same throughout all worlds, or the latter if it can change
@@ -514,7 +333,7 @@ If you use Maven to build your plugin:
 
 - Under `Settings > Appearance & Behavior > System Settings`, disable
   `Sync external changes: Periodically when the IDE is inactive (experimental)`.
-  When disabled, the IDE will not attempt to reindex files while patches are applying
+  When disabled, the IDE will not attempt to reindex files while Minecraft sources are being generated
   unless you interact with the IDE during the process. This avoids severe slowdowns and freezes.
 - Under `Settings > Appearance & Behavior > System Settings`, you may also want to
   disable `Reopen projects on startup` to avoid freeze loops.

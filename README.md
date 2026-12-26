@@ -68,7 +68,9 @@ How To (Compiling Jar From Source)
 ------
 To compile Paper, you need JDK 25 and an internet connection.
 
-Clone this repo, run `./gradlew applyPatches`, then `./gradlew createPaperclipJar` from your terminal. You can find the compiled jar in the `paper-server/build/libs` directory.
+Run `./gradlew createPaperclipJar` for the current version. The jar is in `paper-server/build/libs`.
+
+Run `./gradlew buildAll` to build both 26.3 and 26.4.1. See [Shared server mixins](paper-mixins/README.md) for the checkout requirements and output paths.
 
 To get a full list of tasks, run `./gradlew tasks`.
 

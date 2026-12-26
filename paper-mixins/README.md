@@ -1,15 +1,29 @@
 # Shared server mixins
 
-Run `./gradlew buildAll` with JDK 25 and a full Git checkout that contains both pinned revisions. Git must support `clone --revision`. To build one target, use `./gradlew createPaperclipJar26.3` or `./gradlew createPaperclipJar26.4.1`.
+Run `./gradlew buildAll` with JDK 25. The 26.3 build needs a local Git checkout containing commit `d03ab77e914d61aa060b81646b40ac4221391ba9` and Git with `clone --revision` support.
 
-Each build uses the Paper sources at its pinned commit and the mixins in this working tree. Other local Paper edits are outside the matrix. The normal Paper build still uses its original patches.
+| Version | Single build | Output directory |
+| --- | --- | --- |
+| 26.4.1 | `./gradlew createPaperclipJar` | `paper-server/build/libs` |
+| 26.3 | `./gradlew createPaperclipJar26.3` | `build/versions/26.3/paper-server/build/libs` |
 
-The matrix owns `build/matrix/<version>`. Find the Paperclip jar under `paper-server/build/libs` there. Use a single build invocation for each checkout.
+The current build uses the working tree. The 26.3 build uses its own Paper API, CraftBukkit and dependencies in a sparse checkout under `build/versions/26.3`. Changes to this directory are local build output. Both versions read the following directories from this branch.
 
-## Moving a hook
+## Choosing where to edit
 
-Start with a patch whose entire change can move into a mixin. Register the mixin in `paper.mixins.json` and add the target class and original patch blob ID to `targets.properties`. Get the ID with `git rev-parse <revision>:<patch-path>` for each version.
+- Put ordinary Java classes in `server/shared` or `server/<version>`.
+- Use Sponge Mixin for runtime hooks. Add the class under `src/main/java`, register it in `src/main/resources/paper.mixins.json` and list its target classes in `targets.txt`. The transformer runs during the build. The server bundles the support classes for void callbacks.
+- Use `transforms/shared` or `transforms/<version>` for edits that must be visible to the compiler. The path mirrors the target's package and filename. Each target has one transformation class per build.
+- Edit `resources.gradle.kts` for resource changes. Edit `build-data/paper.at` for current-version access rules and `build-data/dev-imports.txt` for library sources.
 
-The build checks each blob ID before removing that patch from its checkout. Keep the patch in the normal source tree. The transformer runs after compilation, so ordinary Java code cannot yet reference members introduced by a mixin.
+## Structural transformations
 
-The server includes support for cancellable void callbacks. Additional callback types need their runtime classes packaged too.
+Run `./gradlew :paper-server:generateMinecraftSources` to inspect the result under `paper-server/build/generated/minecraft`. Paperweight prepares the Minecraft sources and packages the server. No Paper file or feature patches are applied.
+
+The generator parses each target with javac. Selectors refer to declarations or expressions in the original syntax tree. For example, `before Entity/getId()/return` selects the start of the line containing the return statement. A suffix like `[2/3]` selects the second of exactly three matching locations. Missing or ambiguous selectors and overlapping edits fail the build.
+
+Insertions and replacements operate on whole source lines. Review selectors when Minecraft changes formatting, overloads, or the order of repeated expressions. The compiler can catch invalid Java but cannot detect every change in behavior.
+
+## Source history
+
+The original Paper changes are in the 26.3 tag and commit `2f41c8a75997fae4a1195aed684acedab2a017c4`. These include Spottedleaf's [DataConverter](https://github.com/PaperMC/DataConverter) and [Moonrise](https://github.com/Tuinity/Moonrise), theosib's Eigencraft redstone implementation and Space Walker's [Alternate Current](https://github.com/SpaceWalkerRS/alternate-current). Both redstone implementations were contributed under the [MIT license](../licenses/MIT.md).
