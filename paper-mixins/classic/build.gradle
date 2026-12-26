@@ -105,6 +105,7 @@ dependencies {
     transformerImplementation 'com.google.code.gson:gson:2.11.0'
     paperclipSources 'PaperMC:Paperclip:1192bbc44f93d1d1ab0232303ff605985e6d1682@zip'
     paperclip 'io.sigpipe:jbsdiff:1.0'
+    if (mc == '1.16.5') annotationProcessor 'org.apache.logging.log4j:log4j-core:2.17.0'
     compileOnly files(mapped)
     compileOnly 'org.jetbrains:annotations:20.1.0'
     metadata.dependencies.values().flatten().unique().each { coordinate ->
