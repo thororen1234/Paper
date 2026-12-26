@@ -13,39 +13,39 @@ public final class BannerBlockEntity implements SourceMixin {
         source.replace("BannerBlockEntity/loadAdditional(ValueInput)/call read", """
                 this.setPatterns(input.read("patterns", BannerPatternLayers.CODEC).orElse(BannerPatternLayers.EMPTY)); // CraftBukkit - apply limits
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before BannerBlockEntity/getUpdateTag(HolderLookup.Provider)", """
-                // Paper start - always send patterns to client
-                ThreadLocal<Boolean> serialisingForNetwork = ThreadLocal.withInitial(() -> Boolean.FALSE);
-            """);
-            source.insert("before BannerBlockEntity/getUpdateTag(HolderLookup.Provider)/call saveWithoutMetadata", """
-                    final Boolean wasSerialisingForNetwork = serialisingForNetwork.get();
-                    try {
-                        serialisingForNetwork.set(Boolean.TRUE);
-            """);
-            source.insert("after BannerBlockEntity/getUpdateTag(HolderLookup.Provider)/call saveWithoutMetadata", """
-                    } finally {
-                        serialisingForNetwork.set(wasSerialisingForNetwork);
-                    }
-                    // Paper end - always send patterns to client
-            """);
-        } else {
-            source.insert("before BannerBlockEntity/getUpdateTag(HolderGetter.Provider)", """
-                // Paper start - always send patterns to client
-                ThreadLocal<Boolean> serialisingForNetwork = ThreadLocal.withInitial(() -> Boolean.FALSE);
-            """);
-            source.insert("before BannerBlockEntity/getUpdateTag(HolderGetter.Provider)/call saveWithoutMetadata", """
-                    final Boolean wasSerialisingForNetwork = serialisingForNetwork.get();
-                    try {
-                        serialisingForNetwork.set(Boolean.TRUE);
-            """);
-            source.insert("after BannerBlockEntity/getUpdateTag(HolderGetter.Provider)/call saveWithoutMetadata", """
-                    } finally {
-                        serialisingForNetwork.set(wasSerialisingForNetwork);
-                    }
-                    // Paper end - always send patterns to client
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before BannerBlockEntity/getUpdateTag(HolderGetter.Provider)", """
+            // Paper start - always send patterns to client
+            ThreadLocal<Boolean> serialisingForNetwork = ThreadLocal.withInitial(() -> Boolean.FALSE);
+        """);
+        source.insert("before BannerBlockEntity/getUpdateTag(HolderGetter.Provider)/call saveWithoutMetadata", """
+                final Boolean wasSerialisingForNetwork = serialisingForNetwork.get();
+                try {
+                    serialisingForNetwork.set(Boolean.TRUE);
+        """);
+        source.insert("after BannerBlockEntity/getUpdateTag(HolderGetter.Provider)/call saveWithoutMetadata", """
+                } finally {
+                    serialisingForNetwork.set(wasSerialisingForNetwork);
+                }
+                // Paper end - always send patterns to client
+        """);
+        //?} else {
+        /*source.insert("before BannerBlockEntity/getUpdateTag(HolderLookup.Provider)", """
+            // Paper start - always send patterns to client
+            ThreadLocal<Boolean> serialisingForNetwork = ThreadLocal.withInitial(() -> Boolean.FALSE);
+        """);
+        source.insert("before BannerBlockEntity/getUpdateTag(HolderLookup.Provider)/call saveWithoutMetadata", """
+                final Boolean wasSerialisingForNetwork = serialisingForNetwork.get();
+                try {
+                    serialisingForNetwork.set(Boolean.TRUE);
+        """);
+        source.insert("after BannerBlockEntity/getUpdateTag(HolderLookup.Provider)/call saveWithoutMetadata", """
+                } finally {
+                    serialisingForNetwork.set(wasSerialisingForNetwork);
+                }
+                // Paper end - always send patterns to client
+        """);
+        *///?}
         source.replace("BannerBlockEntity/applyImplicitComponents(DataComponentGetter)/call getOrDefault", """
                 this.setPatterns(components.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY)); // CraftBukkit - apply limits
         """);

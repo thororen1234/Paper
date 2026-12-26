@@ -7,56 +7,56 @@ public final class ChunkGenerator implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("before ChunkGenerator/createState(HolderLookup<StructureSet>, RandomState, long)", "after ChunkGenerator/createState(HolderLookup<StructureSet>, RandomState, long)/call getOrigin", """
-                public ChunkGeneratorStructureState createState(final HolderLookup<StructureSet> structureSets, final RandomState randomState, final long legacyLevelSeed, final org.spigotmc.SpigotWorldConfig conf) { // Spigot
-                    return ChunkGeneratorStructureState.createForNormal(randomState, legacyLevelSeed, this.getOrigin(randomState), this.biomeSource, structureSets, conf); // Spigot
-            """);
-            source.replace("ChunkGenerator/createBiomes(RandomState, Blender, StructureManager, ChunkAccess)/call forName", """
-                    }, Runnable::run); // Paper - rewrite chunk system
-            """);
-            source.replace("ChunkGenerator/doCreateBiomes(Blender, RandomState, ChunkAccess)/call acquireDensityBufferPool", """
+        //? if >= 26.4.1 {
+        source.replace("before ChunkGenerator/createState(HolderLookup<StructureSet>, RandomState, long)", "after ChunkGenerator/createState(HolderLookup<StructureSet>, RandomState, long)/call getOrigin", """
+            public ChunkGeneratorStructureState createState(final HolderLookup<StructureSet> structureSets, final RandomState randomState, final long legacyLevelSeed, final io.papermc.paper.configuration.WorldConfiguration conf) { // Spigot
+                return ChunkGeneratorStructureState.createForNormal(randomState, legacyLevelSeed, this.getOrigin(randomState), this.biomeSource, structureSets, conf); // Spigot
+        """);
+        source.replace("ChunkGenerator/createNoiseBiomes(RandomState, Blender, ProtoChunk, PalettedContainerFactory)/call forName", """
+                }, Runnable::run); // Paper - rewrite chunk system
+        """);
+        source.replace("ChunkGenerator/doCreateNoiseBiomes(Blender, RandomState, ProtoChunk, PalettedContainerFactory)/call acquireDensityBufferPool", """
+                // Paper start - optimise chunk generation - use thread local allocator
+                final ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena threadLocalAllocator = ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena.acquire();
+                DensityBufferPool bufferPool = threadLocalAllocator == null ? randomState.acquireDensityBufferPool() : threadLocalAllocator;
+                // Paper end - optimise chunk generation - use thread local allocator
+        """);
+        source.replace("ChunkGenerator/doCreateNoiseBiomes(Blender, RandomState, ProtoChunk, PalettedContainerFactory)/call releaseDensityBufferPool", """
                     // Paper start - optimise chunk generation - use thread local allocator
-                    final ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena threadLocalAllocator = ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena.acquire();
-                    DensityBufferPool bufferPool = threadLocalAllocator == null ? randomState.acquireDensityBufferPool() : threadLocalAllocator;
+                    if (!(bufferPool instanceof ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena threadLocalDensityBufferArena)) {
+                        randomState.releaseDensityBufferPool(bufferPool);
+                    } else {
+                        ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena.release(threadLocalDensityBufferArena);
+                    }
                     // Paper end - optimise chunk generation - use thread local allocator
-            """);
-            source.replace("ChunkGenerator/doCreateBiomes(Blender, RandomState, ChunkAccess)/call releaseDensityBufferPool", """
-                        // Paper start - optimise chunk generation - use thread local allocator
-                        if (!(bufferPool instanceof ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena threadLocalDensityBufferArena)) {
-                            randomState.releaseDensityBufferPool(bufferPool);
-                        } else {
-                            ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena.release(threadLocalDensityBufferArena);
-                        }
-                        // Paper end - optimise chunk generation - use thread local allocator
-            """);
-        } else {
-            source.replace("before ChunkGenerator/createState(HolderLookup<StructureSet>, RandomState, long)", "after ChunkGenerator/createState(HolderLookup<StructureSet>, RandomState, long)/call getOrigin", """
-                public ChunkGeneratorStructureState createState(final HolderLookup<StructureSet> structureSets, final RandomState randomState, final long legacyLevelSeed, final io.papermc.paper.configuration.WorldConfiguration conf) { // Spigot
-                    return ChunkGeneratorStructureState.createForNormal(randomState, legacyLevelSeed, this.getOrigin(randomState), this.biomeSource, structureSets, conf); // Spigot
-            """);
-            source.replace("ChunkGenerator/createNoiseBiomes(RandomState, Blender, ProtoChunk, PalettedContainerFactory)/call forName", """
-                    }, Runnable::run); // Paper - rewrite chunk system
-            """);
-            source.replace("ChunkGenerator/doCreateNoiseBiomes(Blender, RandomState, ProtoChunk, PalettedContainerFactory)/call acquireDensityBufferPool", """
+        """);
+        source.replace("ChunkGenerator/createBiomes(NoiseBiomeResolver, RandomState, ChunkAccess)/call forName", """
+                }, Runnable::run); // Paper - rewrite chunk system
+        """);
+        //?} else {
+        /*source.replace("before ChunkGenerator/createState(HolderLookup<StructureSet>, RandomState, long)", "after ChunkGenerator/createState(HolderLookup<StructureSet>, RandomState, long)/call getOrigin", """
+            public ChunkGeneratorStructureState createState(final HolderLookup<StructureSet> structureSets, final RandomState randomState, final long legacyLevelSeed, final org.spigotmc.SpigotWorldConfig conf) { // Spigot
+                return ChunkGeneratorStructureState.createForNormal(randomState, legacyLevelSeed, this.getOrigin(randomState), this.biomeSource, structureSets, conf); // Spigot
+        """);
+        source.replace("ChunkGenerator/createBiomes(RandomState, Blender, StructureManager, ChunkAccess)/call forName", """
+                }, Runnable::run); // Paper - rewrite chunk system
+        """);
+        source.replace("ChunkGenerator/doCreateBiomes(Blender, RandomState, ChunkAccess)/call acquireDensityBufferPool", """
+                // Paper start - optimise chunk generation - use thread local allocator
+                final ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena threadLocalAllocator = ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena.acquire();
+                DensityBufferPool bufferPool = threadLocalAllocator == null ? randomState.acquireDensityBufferPool() : threadLocalAllocator;
+                // Paper end - optimise chunk generation - use thread local allocator
+        """);
+        source.replace("ChunkGenerator/doCreateBiomes(Blender, RandomState, ChunkAccess)/call releaseDensityBufferPool", """
                     // Paper start - optimise chunk generation - use thread local allocator
-                    final ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena threadLocalAllocator = ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena.acquire();
-                    DensityBufferPool bufferPool = threadLocalAllocator == null ? randomState.acquireDensityBufferPool() : threadLocalAllocator;
+                    if (!(bufferPool instanceof ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena threadLocalDensityBufferArena)) {
+                        randomState.releaseDensityBufferPool(bufferPool);
+                    } else {
+                        ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena.release(threadLocalDensityBufferArena);
+                    }
                     // Paper end - optimise chunk generation - use thread local allocator
-            """);
-            source.replace("ChunkGenerator/doCreateNoiseBiomes(Blender, RandomState, ProtoChunk, PalettedContainerFactory)/call releaseDensityBufferPool", """
-                        // Paper start - optimise chunk generation - use thread local allocator
-                        if (!(bufferPool instanceof ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena threadLocalDensityBufferArena)) {
-                            randomState.releaseDensityBufferPool(bufferPool);
-                        } else {
-                            ca.spottedleaf.moonrise.patches.chunk_gen.buffer_alloc.ThreadLocalDensityBufferArena.release(threadLocalDensityBufferArena);
-                        }
-                        // Paper end - optimise chunk generation - use thread local allocator
-            """);
-            source.replace("ChunkGenerator/createBiomes(NoiseBiomeResolver, RandomState, ChunkAccess)/call forName", """
-                    }, Runnable::run); // Paper - rewrite chunk system
-            """);
-        }
+        """);
+        *///?}
         source.replace("ChunkGenerator/findNearestMapStructure(ServerLevel, HolderSet<Structure>, BlockPos, int, boolean)/pos", """
                 final ServerLevel level, HolderSet<Structure> wantedStructures, BlockPos pos, int maxSearchRadius, boolean createReference
         """);
@@ -100,21 +100,21 @@ public final class ChunkGenerator implements SourceMixin {
         source.replace("ChunkGenerator/applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)/level", """
             public void addVanillaDecorations(final WorldGenLevel level, final ChunkAccess chunk, final StructureManager structureManager) { // CraftBukkit - rename
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ChunkGenerator/applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)/call getAll", """
-                                // Paper start - optimise chunk generation
-                                // We do not need to search the entire biome section, as the biome section is never
-                                // modified after being created - meaning that the palette only contains entries
-                                // that are present in the section (provided that the palette is NOT global).
-                                final PalettedContainerRO<Holder<Biome>> biomes = section.getBiomes();
-                                if (((PalettedContainer<Holder<Biome>>)biomes).data.palette() instanceof GlobalPalette<Holder<Biome>>) {
-                                    biomes.getAll(possibleBiomes::add);
-                                } else {
-                                    biomes.forEachInPalette(possibleBiomes::add);
-                                }
-                                // Paper end - optimise chunk generation
-            """);
-        }
+        //? if < 26.4.1 {
+        /*source.replace("ChunkGenerator/applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)/call getAll", """
+                            // Paper start - optimise chunk generation
+                            // We do not need to search the entire biome section, as the biome section is never
+                            // modified after being created - meaning that the palette only contains entries
+                            // that are present in the section (provided that the palette is NOT global).
+                            final PalettedContainerRO<Holder<Biome>> biomes = section.getBiomes();
+                            if (((PalettedContainer<Holder<Biome>>)biomes).data.palette() instanceof GlobalPalette<Holder<Biome>>) {
+                                biomes.getAll(possibleBiomes::add);
+                            } else {
+                                biomes.forEachInPalette(possibleBiomes::add);
+                            }
+                            // Paper end - optimise chunk generation
+        """);
+        *///?}
         source.replace("ChunkGenerator/applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)/call setFeatureSeed [2/2]", """
                                     // Paper start - Configurable feature seeds; change populationSeed used in random
                                     long featurePopulationSeed = decorationSeed;
@@ -125,178 +125,178 @@ public final class ChunkGenerator implements SourceMixin {
                                     random.setFeatureSeed(featurePopulationSeed, globalIndexOfFeature, stepIndex);
                                     // Paper end - Configurable feature seeds
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("tail ChunkGenerator/applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)", """
-                    this.fixSnow(level, chunk); // Paper - fix MC-119599
+        //? if >= 26.4.1 {
+        source.insert("tail ChunkGenerator/applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)", """
+                this.fixSnow(level, chunk); // Paper - fix MC-119599
+            }
+
+            // Paper start - fix MC-119599
+            private static final int FEATURES_RADIUS = 1;
+
+            private void fixSnow(final WorldGenLevel level, final ChunkAccess center) {
+                final ChunkPos centerPos = center.getPos();
+                if (SharedConstants.debugVoidTerrain(centerPos)) {
+                    return;
+                }
+                if (!ca.spottedleaf.moonrise.common.PlatformHooks.get().configFixMC119599(level.getLevel())) {
+                    return;
                 }
 
-                // Paper start - fix MC-119599
-                private static final int FEATURES_RADIUS = 1;
+                final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-                private void fixSnow(final WorldGenLevel level, final ChunkAccess center) {
-                    final ChunkPos centerPos = center.getPos();
-                    if (SharedConstants.debugVoidTerrain(centerPos)) {
-                        return;
-                    }
-                    if (!ca.spottedleaf.moonrise.common.PlatformHooks.get().configFixMC119599(level.getLevel())) {
-                        return;
-                    }
+                final int cx = centerPos.x();
+                final int cz = centerPos.z();
 
-                    final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+                for (int dz = -FEATURES_RADIUS; dz <= FEATURES_RADIUS; ++dz) {
+                    for (int dx = -FEATURES_RADIUS; dx <= FEATURES_RADIUS; ++dx) {
+                        final int chunkX = dx + cx;
+                        final int chunkZ = dz + cz;
+                        final ChunkAccess chunk = level.getChunk(chunkX, chunkZ);
 
-                    final int cx = centerPos.x();
-                    final int cz = centerPos.z();
-
-                    // Biome lookups use the same zoom as Vanilla's level.getBiome, which reads noise biomes up to one chunk
-                    // outside the chunk being processed, so up to 2 chunks from the center. The region only allows status
-                    // checked access to its direct dependencies (TERRAIN within radius 1), so read the cached chunks directly:
-                    // FEATURES requires TERRAIN at radius 1, which requires BIOMES at radius 1, so every chunk within
-                    // radius 2 has completed BIOMES.
-                    final BiomeManager biomeManager = new BiomeManager((final int quartX, final int quartY, final int quartZ) -> {
-                        final int chunkX = QuartPos.toSection(quartX);
-                        final int chunkZ = QuartPos.toSection(quartZ);
-                        if (Math.max(Math.abs(chunkX - cx), Math.abs(chunkZ - cz)) > (FEATURES_RADIUS + 1)) {
-                            throw new IllegalStateException("Biome lookup at chunk (" + chunkX + "," + chunkZ + ") is outside radius " + (FEATURES_RADIUS + 1) + " of (" + cx + "," + cz + ")");
+                        if (!(chunk instanceof ProtoChunk protoChunk) || (protoChunk instanceof ImposterProtoChunk || protoChunk.isUpgrading())
+                            || ((dx != 0 || dz != 0) && protoChunk.getPersistedStatus().isBefore(ChunkStatus.FEATURES))) {
+                            continue;
                         }
-                        return level.getChunk(chunkX, chunkZ).getNoiseBiome(quartX, quartY, quartZ);
-                    }, BiomeManager.obfuscateSeed(level.getSeed()));
-                    for (int dz = -FEATURES_RADIUS; dz <= FEATURES_RADIUS; ++dz) {
-                        for (int dx = -FEATURES_RADIUS; dx <= FEATURES_RADIUS; ++dx) {
-                            final int chunkX = dx + cx;
-                            final int chunkZ = dz + cz;
-                            final ChunkAccess chunk = level.getChunk(chunkX, chunkZ);
 
-                            if (!(chunk instanceof ProtoChunk protoChunk) || (protoChunk instanceof ImposterProtoChunk || protoChunk.isUpgrading())
-                                || ((dx != 0 || dz != 0) && protoChunk.getPersistedStatus().isBefore(ChunkStatus.FEATURES))) {
-                                continue;
-                            }
+                        final int seaLevel = level.getSeaLevel();
+                        final net.minecraft.world.level.block.state.BlockState defaultSnowBlock = net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState();
+                        for (int lz = 0; lz < 16; ++lz) {
+                            for (int lx = 0; lx < 16; ++lx) {
+                                final int blockX = (chunkX << 4) | lx;
+                                final int blockZ = (chunkZ << 4) | lz;
 
-                            final int seaLevel = level.getSeaLevel();
-                            final net.minecraft.world.level.block.state.BlockState defaultSnowBlock = net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState();
-                            for (int lz = 0; lz < 16; ++lz) {
-                                for (int lx = 0; lx < 16; ++lx) {
-                                    final int blockX = (chunkX << 4) | lx;
-                                    final int blockZ = (chunkZ << 4) | lz;
+                                final int heightWithoutLeaves = protoChunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, blockX, blockZ) + 1;
 
-                                    final int heightWithoutLeaves = protoChunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, blockX, blockZ) + 1;
+                                pos.set(blockX, heightWithoutLeaves, blockZ);
 
-                                    pos.set(blockX, heightWithoutLeaves, blockZ);
+                                final Biome biome = protoChunk.getBiome(blockX, heightWithoutLeaves, blockZ).value();
 
-                                    final Biome biome = biomeManager.getBiome(pos).value();
+                                if (biome.getPrecipitationAt(pos, seaLevel) != Biome.Precipitation.SNOW) {
+                                    continue;
+                                }
 
-                                    if (biome.getPrecipitationAt(pos, seaLevel) != Biome.Precipitation.SNOW) {
+                                final int heightWithLeaves = protoChunk.getHeight(Heightmap.Types.MOTION_BLOCKING, blockX, blockZ) + 1;
+
+                                boolean first = true;
+                                for (int y = heightWithoutLeaves; y <= heightWithLeaves; ++y) {
+                                    pos.setY(y);
+
+                                    final net.minecraft.world.level.block.state.BlockState current = protoChunk.getBlockState(pos);
+
+                                    // note: light is not generated here (TERRAIN), so really it's 0...
+                                    if (!current.isAir() || !defaultSnowBlock.canSurvive(level, pos)) {
                                         continue;
                                     }
 
-                                    final int heightWithLeaves = protoChunk.getHeight(Heightmap.Types.MOTION_BLOCKING, blockX, blockZ) + 1;
+                                    level.setBlock(pos, defaultSnowBlock, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
 
-                                    boolean first = true;
-                                    for (int y = heightWithoutLeaves; y <= heightWithLeaves; ++y) {
-                                        pos.setY(y);
-
-                                        final net.minecraft.world.level.block.state.BlockState current = protoChunk.getBlockState(pos);
-
-                                        // note: light is not generated here (TERRAIN), so really it's 0...
-                                        if (!current.isAir() || !defaultSnowBlock.canSurvive(level, pos)) {
-                                            continue;
-                                        }
-
-                                        level.setBlock(pos, defaultSnowBlock, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-
-                                        if (first) {
-                                            first = false;
-                                            pos.setY(y - 1);
-                                            final net.minecraft.world.level.block.state.BlockState below = protoChunk.getBlockState(pos);
-                                            if (below.hasProperty(net.minecraft.world.level.block.SnowyBlock.SNOWY)) {
-                                                level.setBlock(pos, below.setValue(net.minecraft.world.level.block.SnowyBlock.SNOWY, true), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-                                            }
+                                    if (first) {
+                                        first = false;
+                                        pos.setY(y - 1);
+                                        final net.minecraft.world.level.block.state.BlockState below = protoChunk.getBlockState(pos);
+                                        if (below.hasProperty(net.minecraft.world.level.block.SnowyBlock.SNOWY)) {
+                                            level.setBlock(pos, below.setValue(net.minecraft.world.level.block.SnowyBlock.SNOWY, true), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
                                         }
                                     }
                                 }
                             }
                         }
                     }
-            """);
-        } else {
-            source.insert("tail ChunkGenerator/applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)", """
-                    this.fixSnow(level, chunk); // Paper - fix MC-119599
+                }
+        """);
+        //?} else {
+        /*source.insert("tail ChunkGenerator/applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)", """
+                this.fixSnow(level, chunk); // Paper - fix MC-119599
+            }
+
+            // Paper start - fix MC-119599
+            private static final int FEATURES_RADIUS = 1;
+
+            private void fixSnow(final WorldGenLevel level, final ChunkAccess center) {
+                final ChunkPos centerPos = center.getPos();
+                if (SharedConstants.debugVoidTerrain(centerPos)) {
+                    return;
+                }
+                if (!ca.spottedleaf.moonrise.common.PlatformHooks.get().configFixMC119599(level.getLevel())) {
+                    return;
                 }
 
-                // Paper start - fix MC-119599
-                private static final int FEATURES_RADIUS = 1;
+                final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-                private void fixSnow(final WorldGenLevel level, final ChunkAccess center) {
-                    final ChunkPos centerPos = center.getPos();
-                    if (SharedConstants.debugVoidTerrain(centerPos)) {
-                        return;
+                final int cx = centerPos.x();
+                final int cz = centerPos.z();
+
+                // Biome lookups use the same zoom as Vanilla's level.getBiome, which reads noise biomes up to one chunk
+                // outside the chunk being processed, so up to 2 chunks from the center. The region only allows status
+                // checked access to its direct dependencies (TERRAIN within radius 1), so read the cached chunks directly:
+                // FEATURES requires TERRAIN at radius 1, which requires BIOMES at radius 1, so every chunk within
+                // radius 2 has completed BIOMES.
+                final BiomeManager biomeManager = new BiomeManager((final int quartX, final int quartY, final int quartZ) -> {
+                    final int chunkX = QuartPos.toSection(quartX);
+                    final int chunkZ = QuartPos.toSection(quartZ);
+                    if (Math.max(Math.abs(chunkX - cx), Math.abs(chunkZ - cz)) > (FEATURES_RADIUS + 1)) {
+                        throw new IllegalStateException("Biome lookup at chunk (" + chunkX + "," + chunkZ + ") is outside radius " + (FEATURES_RADIUS + 1) + " of (" + cx + "," + cz + ")");
                     }
-                    if (!ca.spottedleaf.moonrise.common.PlatformHooks.get().configFixMC119599(level.getLevel())) {
-                        return;
-                    }
+                    return level.getChunk(chunkX, chunkZ).getNoiseBiome(quartX, quartY, quartZ);
+                }, BiomeManager.obfuscateSeed(level.getSeed()));
+                for (int dz = -FEATURES_RADIUS; dz <= FEATURES_RADIUS; ++dz) {
+                    for (int dx = -FEATURES_RADIUS; dx <= FEATURES_RADIUS; ++dx) {
+                        final int chunkX = dx + cx;
+                        final int chunkZ = dz + cz;
+                        final ChunkAccess chunk = level.getChunk(chunkX, chunkZ);
 
-                    final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+                        if (!(chunk instanceof ProtoChunk protoChunk) || (protoChunk instanceof ImposterProtoChunk || protoChunk.isUpgrading())
+                            || ((dx != 0 || dz != 0) && protoChunk.getPersistedStatus().isBefore(ChunkStatus.FEATURES))) {
+                            continue;
+                        }
 
-                    final int cx = centerPos.x();
-                    final int cz = centerPos.z();
+                        final int seaLevel = level.getSeaLevel();
+                        final net.minecraft.world.level.block.state.BlockState defaultSnowBlock = net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState();
+                        for (int lz = 0; lz < 16; ++lz) {
+                            for (int lx = 0; lx < 16; ++lx) {
+                                final int blockX = (chunkX << 4) | lx;
+                                final int blockZ = (chunkZ << 4) | lz;
 
-                    for (int dz = -FEATURES_RADIUS; dz <= FEATURES_RADIUS; ++dz) {
-                        for (int dx = -FEATURES_RADIUS; dx <= FEATURES_RADIUS; ++dx) {
-                            final int chunkX = dx + cx;
-                            final int chunkZ = dz + cz;
-                            final ChunkAccess chunk = level.getChunk(chunkX, chunkZ);
+                                final int heightWithoutLeaves = protoChunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, blockX, blockZ) + 1;
 
-                            if (!(chunk instanceof ProtoChunk protoChunk) || (protoChunk instanceof ImposterProtoChunk || protoChunk.isUpgrading())
-                                || ((dx != 0 || dz != 0) && protoChunk.getPersistedStatus().isBefore(ChunkStatus.FEATURES))) {
-                                continue;
-                            }
+                                pos.set(blockX, heightWithoutLeaves, blockZ);
 
-                            final int seaLevel = level.getSeaLevel();
-                            final net.minecraft.world.level.block.state.BlockState defaultSnowBlock = net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState();
-                            for (int lz = 0; lz < 16; ++lz) {
-                                for (int lx = 0; lx < 16; ++lx) {
-                                    final int blockX = (chunkX << 4) | lx;
-                                    final int blockZ = (chunkZ << 4) | lz;
+                                final Biome biome = biomeManager.getBiome(pos).value();
 
-                                    final int heightWithoutLeaves = protoChunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, blockX, blockZ) + 1;
+                                if (biome.getPrecipitationAt(pos, seaLevel) != Biome.Precipitation.SNOW) {
+                                    continue;
+                                }
 
-                                    pos.set(blockX, heightWithoutLeaves, blockZ);
+                                final int heightWithLeaves = protoChunk.getHeight(Heightmap.Types.MOTION_BLOCKING, blockX, blockZ) + 1;
 
-                                    final Biome biome = protoChunk.getBiome(blockX, heightWithoutLeaves, blockZ).value();
+                                boolean first = true;
+                                for (int y = heightWithoutLeaves; y <= heightWithLeaves; ++y) {
+                                    pos.setY(y);
 
-                                    if (biome.getPrecipitationAt(pos, seaLevel) != Biome.Precipitation.SNOW) {
+                                    final net.minecraft.world.level.block.state.BlockState current = protoChunk.getBlockState(pos);
+
+                                    // note: light is not generated here (TERRAIN), so really it's 0...
+                                    if (!current.isAir() || !defaultSnowBlock.canSurvive(level, pos)) {
                                         continue;
                                     }
 
-                                    final int heightWithLeaves = protoChunk.getHeight(Heightmap.Types.MOTION_BLOCKING, blockX, blockZ) + 1;
+                                    level.setBlock(pos, defaultSnowBlock, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
 
-                                    boolean first = true;
-                                    for (int y = heightWithoutLeaves; y <= heightWithLeaves; ++y) {
-                                        pos.setY(y);
-
-                                        final net.minecraft.world.level.block.state.BlockState current = protoChunk.getBlockState(pos);
-
-                                        // note: light is not generated here (TERRAIN), so really it's 0...
-                                        if (!current.isAir() || !defaultSnowBlock.canSurvive(level, pos)) {
-                                            continue;
-                                        }
-
-                                        level.setBlock(pos, defaultSnowBlock, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-
-                                        if (first) {
-                                            first = false;
-                                            pos.setY(y - 1);
-                                            final net.minecraft.world.level.block.state.BlockState below = protoChunk.getBlockState(pos);
-                                            if (below.hasProperty(net.minecraft.world.level.block.SnowyBlock.SNOWY)) {
-                                                level.setBlock(pos, below.setValue(net.minecraft.world.level.block.SnowyBlock.SNOWY, true), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-                                            }
+                                    if (first) {
+                                        first = false;
+                                        pos.setY(y - 1);
+                                        final net.minecraft.world.level.block.state.BlockState below = protoChunk.getBlockState(pos);
+                                        if (below.hasProperty(net.minecraft.world.level.block.SnowyBlock.SNOWY)) {
+                                            level.setBlock(pos, below.setValue(net.minecraft.world.level.block.SnowyBlock.SNOWY, true), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
                                         }
                                     }
                                 }
                             }
                         }
                     }
-            """);
-        }
+                }
+        """);
+        *///?}
         source.insert("after ChunkGenerator/applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)", """
             // Paper end - fix MC-119599
 
@@ -329,37 +329,37 @@ public final class ChunkGenerator implements SourceMixin {
             }
             // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ChunkGenerator/createStructures(RegistryAccess, ChunkGeneratorStructureState, StructureManager, ChunkAccess, StructureTemplateManager, ResourceKey<Level>)/call isStructureChunk", """
-                                    if (featurePlacement.isStructureChunk(state, sourceChunkPos.x(), sourceChunkPos.z(), featurePlacement instanceof net.minecraft.world.level.chunk.ChunkGeneratorStructureState.KeyedRandomSpreadStructurePlacement keyed ? keyed.key : null)) { // Paper - Add missing structure set seed configs
-            """);
-            source.insert("before ChunkGenerator/tryGenerateStructure(StructureSet.StructureSelectionEntry, StructureManager, RegistryAccess, RandomState, StructureTemplateManager, long, ChunkAccess, ChunkPos, ResourceKey<Level>, Climate.Sampler)/call setStartForStructure", """
-                        // CraftBukkit start
-                        BoundingBox box = start.getBoundingBox();
-                        org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent(structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(structure), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), sourceChunkPos.x(), sourceChunkPos.z());
-                        org.bukkit.Bukkit.getPluginManager().callEvent(event);
-                        if (event.isCancelled()) {
-                            return true;
-                        }
-                        // CraftBukkit end
-            """);
-        } else {
-            source.replace("ChunkGenerator/createStructures(HolderGetter.Provider, ChunkGeneratorStructureState, StructureManager, ChunkAccess, StructureTemplateManager, ResourceKey<Level>)/call x", """
-                        return featurePlacement.isStructureChunk(state, sourceChunkPos.x(), sourceChunkPos.z(), featurePlacement instanceof net.minecraft.world.level.chunk.ChunkGeneratorStructureState.KeyedRandomSpreadStructurePlacement keyed ? keyed.key : null); // Paper - Add missing structure set seed configs
-            """);
-            source.replace("ChunkGenerator/createStructures(HolderGetter.Provider, ChunkGeneratorStructureState, StructureManager, ChunkAccess, StructureTemplateManager, ResourceKey<Level>)/call forName", """
-                            Runnable::run // Paper - rewrite chunk system
-            """);
-            source.insert("before ChunkGenerator/createStructuresForSets(List<Holder<StructureSet>>, HolderGetter.Provider, ChunkGeneratorStructureState, StructureManager, ChunkAccess, StructureTemplateManager, ResourceKey<Level>)/call fetchReferences", """
-                                // CraftBukkit start
-                                BoundingBox box = start.getBoundingBox();
-                                org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent(structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(start.getStructure()), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), centerChunk.getPos().x(), centerChunk.getPos().z());
-                                org.bukkit.Bukkit.getPluginManager().callEvent(event);
-                                if (event.isCancelled()) {
-                                    return;
-                                }
-                                // CraftBukkit end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ChunkGenerator/createStructures(HolderGetter.Provider, ChunkGeneratorStructureState, StructureManager, ChunkAccess, StructureTemplateManager, ResourceKey<Level>)/call x", """
+                    return featurePlacement.isStructureChunk(state, sourceChunkPos.x(), sourceChunkPos.z(), featurePlacement instanceof net.minecraft.world.level.chunk.ChunkGeneratorStructureState.KeyedRandomSpreadStructurePlacement keyed ? keyed.key : null); // Paper - Add missing structure set seed configs
+        """);
+        source.replace("ChunkGenerator/createStructures(HolderGetter.Provider, ChunkGeneratorStructureState, StructureManager, ChunkAccess, StructureTemplateManager, ResourceKey<Level>)/call forName", """
+                        Runnable::run // Paper - rewrite chunk system
+        """);
+        source.insert("before ChunkGenerator/createStructuresForSets(List<Holder<StructureSet>>, HolderGetter.Provider, ChunkGeneratorStructureState, StructureManager, ChunkAccess, StructureTemplateManager, ResourceKey<Level>)/call fetchReferences", """
+                            // CraftBukkit start
+                            BoundingBox box = start.getBoundingBox();
+                            org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent(structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(start.getStructure()), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), centerChunk.getPos().x(), centerChunk.getPos().z());
+                            org.bukkit.Bukkit.getPluginManager().callEvent(event);
+                            if (event.isCancelled()) {
+                                return;
+                            }
+                            // CraftBukkit end
+        """);
+        //?} else {
+        /*source.replace("ChunkGenerator/createStructures(RegistryAccess, ChunkGeneratorStructureState, StructureManager, ChunkAccess, StructureTemplateManager, ResourceKey<Level>)/call isStructureChunk", """
+                                if (featurePlacement.isStructureChunk(state, sourceChunkPos.x(), sourceChunkPos.z(), featurePlacement instanceof net.minecraft.world.level.chunk.ChunkGeneratorStructureState.KeyedRandomSpreadStructurePlacement keyed ? keyed.key : null)) { // Paper - Add missing structure set seed configs
+        """);
+        source.insert("before ChunkGenerator/tryGenerateStructure(StructureSet.StructureSelectionEntry, StructureManager, RegistryAccess, RandomState, StructureTemplateManager, long, ChunkAccess, ChunkPos, ResourceKey<Level>, Climate.Sampler)/call setStartForStructure", """
+                    // CraftBukkit start
+                    BoundingBox box = start.getBoundingBox();
+                    org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent(structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(structure), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), sourceChunkPos.x(), sourceChunkPos.z());
+                    org.bukkit.Bukkit.getPluginManager().callEvent(event);
+                    if (event.isCancelled()) {
+                        return true;
+                    }
+                    // CraftBukkit end
+        """);
+        *///?}
     }
 }

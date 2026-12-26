@@ -39,10 +39,10 @@ public final class LavaFluid implements SourceMixin {
                             }
                             // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("LavaFluid/getExplosionResistance()/float_literal", """
-                    return Blocks.LAVA.getExplosionResistance(); // Paper - Get explosion resistance from actual block
-            """);
-        }
+        //? if < 26.4.1 {
+        /*source.replace("LavaFluid/getExplosionResistance()/float_literal", """
+                return Blocks.LAVA.getExplosionResistance(); // Paper - Get explosion resistance from actual block
+        """);
+        *///?}
     }
 }

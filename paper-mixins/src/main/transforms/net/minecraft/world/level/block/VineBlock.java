@@ -7,15 +7,15 @@ public final class VineBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("VineBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", """
-                        if (random.nextFloat() < (level.spigotConfig.vineModifier / (100.0F * 4))) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        } else {
-            source.replace("VineBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", """
-                        if (random.nextFloat() < (level.paperConfig().growthModifiers.vine / (100.0F * 4))) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("VineBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", """
+                    if (random.nextFloat() < (level.paperConfig().growthModifiers.vine / (100.0F * 4))) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        //?} else {
+        /*source.replace("VineBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", """
+                    if (random.nextFloat() < (level.spigotConfig.vineModifier / (100.0F * 4))) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        *///?}
         source.insert("after VineBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/ccwTestPos", """
                                     // CraftBukkit start - Call BlockSpreadEvent
                                     BlockPos source = pos;

@@ -10,19 +10,19 @@ public final class SugarCaneBlock implements SourceMixin {
         source.replace("SugarCaneBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/less_than", """
                     if (height < level.paperConfig().maxGrowthHeight.reeds) { // Paper - Configurable cactus/bamboo/reed growth height
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before SugarCaneBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/equal_to", "after SugarCaneBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call setBlockAndUpdate", """
-                            int modifier = level.spigotConfig.caneModifier; // Spigot - SPIGOT-7159: Better modifier resolution
-                            if (age >= 15 || (modifier != 100 && random.nextFloat() < (modifier / (100.0F * 16)))) { // Spigot - SPIGOT-7159: Better modifier resolution
-                                org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos.above(), this.defaultBlockState(), Block.UPDATE_ALL); // CraftBukkit
-            """);
-        } else {
-            source.replace("before SugarCaneBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/equal_to", "after SugarCaneBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call setBlockAndUpdate", """
-                            int modifier = level.paperConfig().growthModifiers.cane; // Spigot - SPIGOT-7159: Better modifier resolution
-                            if (age >= 15 || (modifier != 100 && random.nextFloat() < (modifier / (100.0F * 16)))) { // Spigot - SPIGOT-7159: Better modifier resolution
-                                org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos.above(), this.defaultBlockState(), Block.UPDATE_ALL); // CraftBukkit
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before SugarCaneBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/equal_to", "after SugarCaneBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call setBlockAndUpdate", """
+                        int modifier = level.paperConfig().growthModifiers.cane; // Spigot - SPIGOT-7159: Better modifier resolution
+                        if (age >= 15 || (modifier != 100 && random.nextFloat() < (modifier / (100.0F * 16)))) { // Spigot - SPIGOT-7159: Better modifier resolution
+                            org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos.above(), this.defaultBlockState(), Block.UPDATE_ALL); // CraftBukkit
+        """);
+        //?} else {
+        /*source.replace("before SugarCaneBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/equal_to", "after SugarCaneBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call setBlockAndUpdate", """
+                        int modifier = level.spigotConfig.caneModifier; // Spigot - SPIGOT-7159: Better modifier resolution
+                        if (age >= 15 || (modifier != 100 && random.nextFloat() < (modifier / (100.0F * 16)))) { // Spigot - SPIGOT-7159: Better modifier resolution
+                            org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos.above(), this.defaultBlockState(), Block.UPDATE_ALL); // CraftBukkit
+        """);
+        *///?}
         source.replace("before SugarCaneBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/block [6/6]", "before SugarCaneBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/plus", """
                         } else if (modifier == 100 || random.nextFloat() < (modifier / (100.0F * 16))) { // Spigot - SPIGOT-7159: Better modifier resolution
         """);

@@ -7,33 +7,33 @@ public final class NetherPortalBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("NetherPortalBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call isSpawningMonsters", """
-                    if (level.spigotConfig.enableZombiePigmenPortalSpawns && level.isSpawningMonsters() // Paper
-            """);
-        } else {
-            source.replace("NetherPortalBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call isSpawningMonsters", """
-                    if (level.paperConfig().entities.spawning.portalZombifiedPiglins.enabled && level.isSpawningMonsters() // Paper
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("NetherPortalBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call isSpawningMonsters", """
+                if (level.paperConfig().entities.spawning.portalZombifiedPiglins.enabled && level.isSpawningMonsters() // Paper
+        """);
+        //?} else {
+        /*source.replace("NetherPortalBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call isSpawningMonsters", """
+                if (level.spigotConfig.enableZombiePigmenPortalSpawns && level.isSpawningMonsters() // Paper
+        """);
+        *///?}
         source.replace("NetherPortalBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call spawn", """
                         Entity entity = EntityTypes.ZOMBIFIED_PIGLIN.spawn(level, pos.above(), EntitySpawnReason.STRUCTURE, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NETHER_PORTAL); // CraftBukkit - set spawn reason to NETHER_PORTAL
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before NetherPortalBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call getVehicle", """
-                                // Paper start - Add option to nerf pigmen from nether portals
-                                entity.fromNetherPortal = true;
-                                if (level.paperConfig().entities.behavior.nerfPigmenFromNetherPortals) ((net.minecraft.world.entity.Mob) entity).aware = false;
-                                // Paper end - Add option to nerf pigmen from nether portals
-            """);
-        } else {
-            source.insert("before NetherPortalBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call getVehicle", """
-                                // Paper start - Add option to nerf pigmen from nether portals
-                                entity.fromNetherPortal = true;
-                                if (level.paperConfig().entities.spawning.portalZombifiedPiglins.nerf) ((net.minecraft.world.entity.Mob) entity).aware = false;
-                                // Paper end - Add option to nerf pigmen from nether portals
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before NetherPortalBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call getVehicle", """
+                            // Paper start - Add option to nerf pigmen from nether portals
+                            entity.fromNetherPortal = true;
+                            if (level.paperConfig().entities.spawning.portalZombifiedPiglins.nerf) ((net.minecraft.world.entity.Mob) entity).aware = false;
+                            // Paper end - Add option to nerf pigmen from nether portals
+        """);
+        //?} else {
+        /*source.insert("before NetherPortalBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call getVehicle", """
+                            // Paper start - Add option to nerf pigmen from nether portals
+                            entity.fromNetherPortal = true;
+                            if (level.paperConfig().entities.behavior.nerfPigmenFromNetherPortals) ((net.minecraft.world.entity.Mob) entity).aware = false;
+                            // Paper end - Add option to nerf pigmen from nether portals
+        """);
+        *///?}
         source.insert("before NetherPortalBlock/entityInside(BlockState, Level, BlockPos, Entity, InsideBlockEffectApplier, boolean)/call canUsePortal", """
                 if (!new io.papermc.paper.event.entity.EntityInsideBlockEvent(entity.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos)).callEvent()) { return; } // Paper - Add EntityInsideBlockEvent
         """);

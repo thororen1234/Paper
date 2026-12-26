@@ -12,49 +12,49 @@ public final class SectionStorage implements SourceMixin {
         """);
         source.replace("SectionStorage/simpleRegionStorage", "    // Paper - rewrite chunk system\n");
         source.replace("SectionStorage/levelHeightAccessor", "    public final LevelHeightAccessor levelHeightAccessor; // Paper - public\n");
-        if (source.version().equals("26.3")) {
-            source.insert("before SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, RegistryAccess, ChunkIOErrorReporter, LevelHeightAccessor)", """
-                // Paper start - rewrite chunk system
-                private final RegionFileStorage regionStorage;
+        //? if >= 26.4.1 {
+        source.insert("before SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, HolderGetter.Provider, ChunkIOErrorReporter, LevelHeightAccessor)", """
+            // Paper start - rewrite chunk system
+            private final RegionFileStorage regionStorage;
 
-                @Override
-                public final RegionFileStorage moonrise$getRegionStorage() {
-                    return this.regionStorage;
-                }
+            @Override
+            public final RegionFileStorage moonrise$getRegionStorage() {
+                return this.regionStorage;
+            }
 
-                @Override
-                public void moonrise$close() throws IOException {}
-                // Paper end - rewrite chunk system
+            @Override
+            public void moonrise$close() throws IOException {}
+            // Paper end - rewrite chunk system
 
-            """);
-            source.replace("SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, RegistryAccess, ChunkIOErrorReporter, LevelHeightAccessor)/use simpleRegionStorage", """
-                    // Paper - rewrite chunk system
-            """);
-            source.insert("after SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, RegistryAccess, ChunkIOErrorReporter, LevelHeightAccessor)/use levelHeightAccessor", """
-                    this.regionStorage = ((ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkSystemSimpleRegionStorage)simpleRegionStorage).moonrise$getRegionStorage(); // Paper - rewrite chunk system
-            """);
-        } else {
-            source.insert("before SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, HolderGetter.Provider, ChunkIOErrorReporter, LevelHeightAccessor)", """
-                // Paper start - rewrite chunk system
-                private final RegionFileStorage regionStorage;
+        """);
+        source.replace("SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, HolderGetter.Provider, ChunkIOErrorReporter, LevelHeightAccessor)/use simpleRegionStorage", """
+                // Paper - rewrite chunk system
+        """);
+        source.insert("after SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, HolderGetter.Provider, ChunkIOErrorReporter, LevelHeightAccessor)/use levelHeightAccessor", """
+                this.regionStorage = ((ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkSystemSimpleRegionStorage)simpleRegionStorage).moonrise$getRegionStorage(); // Paper - rewrite chunk system
+        """);
+        //?} else {
+        /*source.insert("before SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, RegistryAccess, ChunkIOErrorReporter, LevelHeightAccessor)", """
+            // Paper start - rewrite chunk system
+            private final RegionFileStorage regionStorage;
 
-                @Override
-                public final RegionFileStorage moonrise$getRegionStorage() {
-                    return this.regionStorage;
-                }
+            @Override
+            public final RegionFileStorage moonrise$getRegionStorage() {
+                return this.regionStorage;
+            }
 
-                @Override
-                public void moonrise$close() throws IOException {}
-                // Paper end - rewrite chunk system
+            @Override
+            public void moonrise$close() throws IOException {}
+            // Paper end - rewrite chunk system
 
-            """);
-            source.replace("SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, HolderGetter.Provider, ChunkIOErrorReporter, LevelHeightAccessor)/use simpleRegionStorage", """
-                    // Paper - rewrite chunk system
-            """);
-            source.insert("after SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, HolderGetter.Provider, ChunkIOErrorReporter, LevelHeightAccessor)/use levelHeightAccessor", """
-                    this.regionStorage = ((ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkSystemSimpleRegionStorage)simpleRegionStorage).moonrise$getRegionStorage(); // Paper - rewrite chunk system
-            """);
-        }
+        """);
+        source.replace("SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, RegistryAccess, ChunkIOErrorReporter, LevelHeightAccessor)/use simpleRegionStorage", """
+                // Paper - rewrite chunk system
+        """);
+        source.insert("after SectionStorage/<init>(SimpleRegionStorage, Codec<P>, Function<R, P>, BiFunction<P, Runnable, R>, Function<Runnable, R>, RegistryAccess, ChunkIOErrorReporter, LevelHeightAccessor)/use levelHeightAccessor", """
+                this.regionStorage = ((ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkSystemSimpleRegionStorage)simpleRegionStorage).moonrise$getRegionStorage(); // Paper - rewrite chunk system
+        """);
+        *///?}
         source.replace("SectionStorage/get(long)/annotation", "    public @Nullable Optional<R> get(final long sectionPos) { // Paper - public\n");
         source.replace("SectionStorage/getOrLoad(long)/sectionPos", "    public Optional<R> getOrLoad(final long sectionPos) { // Paper - public\n");
         source.replace("before SectionStorage/tryRead(ChunkPos)/call createSerializationContext", "after SectionStorage/tryRead(ChunkPos)/call exceptionally", """

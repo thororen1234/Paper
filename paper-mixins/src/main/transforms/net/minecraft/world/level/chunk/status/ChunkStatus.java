@@ -7,15 +7,15 @@ public final class ChunkStatus implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("ChunkStatus/modifiers [1/19]", """
-            public class ChunkStatus implements ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkSystemChunkStatus { // Paper - rewrite chunk system
-            """);
-        } else {
-            source.replace("ChunkStatus/modifiers [1/21]", """
-            public class ChunkStatus implements ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkSystemChunkStatus { // Paper - rewrite chunk system
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ChunkStatus/modifiers [1/21]", """
+        public class ChunkStatus implements ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkSystemChunkStatus { // Paper - rewrite chunk system
+        """);
+        //?} else {
+        /*source.replace("ChunkStatus/modifiers [1/19]", """
+        public class ChunkStatus implements ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkSystemChunkStatus { // Paper - rewrite chunk system
+        """);
+        *///?}
         source.insert("before ChunkStatus/<init>(ChunkStatus, EnumSet<Heightmap.Types>, ChunkType)", """
             // Paper start - rewrite chunk system
             private boolean isParallelCapable;

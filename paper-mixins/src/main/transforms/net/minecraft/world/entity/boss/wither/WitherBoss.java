@@ -18,57 +18,57 @@ public final class WitherBoss implements SourceMixin {
                         }
                         // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("WitherBoss/customServerAiStep(ServerLevel)/call globalLevelEvent", """
-                                // CraftBukkit start - Use relative location for far away sounds
-                                // level.globalLevelEvent(LevelEvent.SOUND_WITHER_BOSS_SPAWN, this.blockPosition(), 0);
-                                int viewDistance = level.getCraftServer().getViewDistance() * 16;
-                                for (ServerPlayer player : level.getPlayersForGlobalSoundGamerule()) { // Paper - respect global sound events gamerule
-                                    double deltaX = this.getX() - player.getX();
-                                    double deltaZ = this.getZ() - player.getZ();
-                                    double distanceSquared = Mth.square(deltaX) + Mth.square(deltaZ);
-                                    final double soundRadiusSquared = level.getGlobalSoundRangeSquared(config -> config.witherSpawnSoundRadius); // Paper - respect global sound events gamerule
-                                    if (!level.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) && distanceSquared > soundRadiusSquared) continue; // Spigot // Paper - respect global sound events gamerule
-                                    if (distanceSquared > Mth.square(viewDistance)) {
-                                        double deltaLength = Math.sqrt(distanceSquared);
-                                        double relativeX = player.getX() + (deltaX / deltaLength) * viewDistance;
-                                        double relativeZ = player.getZ() + (deltaZ / deltaLength) * viewDistance;
-                                        player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_WITHER_BOSS_SPAWN, new BlockPos((int) relativeX, (int) this.getY(), (int) relativeZ), 0, true));
-                                    } else {
-                                        player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_WITHER_BOSS_SPAWN, this.blockPosition(), 0, true));
-                                    }
+        //? if >= 26.4.1 {
+        source.replace("WitherBoss/customServerAiStep(ServerLevel)/call globalLevelEvent", """
+                            // CraftBukkit start - Use relative location for far away sounds
+                            // level.globalLevelEvent(LevelEvent.SOUND_WITHER_BOSS_SPAWN, this.blockPosition(), 0);
+                            int viewDistance = level.getCraftServer().getViewDistance() * 16;
+                            for (ServerPlayer player : level.getPlayersForGlobalSoundGamerule()) { // Paper - respect global sound events gamerule
+                                double deltaX = this.getX() - player.getX();
+                                double deltaZ = this.getZ() - player.getZ();
+                                double distanceSquared = Mth.square(deltaX) + Mth.square(deltaZ);
+                                final double soundRadiusSquared = level.getGlobalSoundRangeSquared(config -> config.misc.soundRadius.witherSpawn); // Paper - respect global sound events gamerule
+                                if (!level.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) && distanceSquared > soundRadiusSquared) continue; // Spigot // Paper - respect global sound events gamerule
+                                if (distanceSquared > Mth.square(viewDistance)) {
+                                    double deltaLength = Math.sqrt(distanceSquared);
+                                    double relativeX = player.getX() + (deltaX / deltaLength) * viewDistance;
+                                    double relativeZ = player.getZ() + (deltaZ / deltaLength) * viewDistance;
+                                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_WITHER_BOSS_SPAWN, new BlockPos((int) relativeX, (int) this.getY(), (int) relativeZ), 0, true));
+                                } else {
+                                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_WITHER_BOSS_SPAWN, this.blockPosition(), 0, true));
                                 }
-                                // CraftBukkit end
-            """);
-            source.replace("WitherBoss/customServerAiStep(ServerLevel)/call heal [1/2]", """
-                            this.heal(10.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER_SPAWN); // CraftBukkit
-            """);
-        } else {
-            source.replace("WitherBoss/customServerAiStep(ServerLevel)/call globalLevelEvent", """
-                                // CraftBukkit start - Use relative location for far away sounds
-                                // level.globalLevelEvent(LevelEvent.SOUND_WITHER_BOSS_SPAWN, this.blockPosition(), 0);
-                                int viewDistance = level.getCraftServer().getViewDistance() * 16;
-                                for (ServerPlayer player : level.getPlayersForGlobalSoundGamerule()) { // Paper - respect global sound events gamerule
-                                    double deltaX = this.getX() - player.getX();
-                                    double deltaZ = this.getZ() - player.getZ();
-                                    double distanceSquared = Mth.square(deltaX) + Mth.square(deltaZ);
-                                    final double soundRadiusSquared = level.getGlobalSoundRangeSquared(config -> config.misc.soundRadius.witherSpawn); // Paper - respect global sound events gamerule
-                                    if (!level.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) && distanceSquared > soundRadiusSquared) continue; // Spigot // Paper - respect global sound events gamerule
-                                    if (distanceSquared > Mth.square(viewDistance)) {
-                                        double deltaLength = Math.sqrt(distanceSquared);
-                                        double relativeX = player.getX() + (deltaX / deltaLength) * viewDistance;
-                                        double relativeZ = player.getZ() + (deltaZ / deltaLength) * viewDistance;
-                                        player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_WITHER_BOSS_SPAWN, new BlockPos((int) relativeX, (int) this.getY(), (int) relativeZ), 0, true));
-                                    } else {
-                                        player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_WITHER_BOSS_SPAWN, this.blockPosition(), 0, true));
-                                    }
+                            }
+                            // CraftBukkit end
+        """);
+        source.replace("WitherBoss/customServerAiStep(ServerLevel)/call healNaturally [1/2]", """
+                        this.healNaturally(10.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER_SPAWN); // CraftBukkit
+        """);
+        //?} else {
+        /*source.replace("WitherBoss/customServerAiStep(ServerLevel)/call globalLevelEvent", """
+                            // CraftBukkit start - Use relative location for far away sounds
+                            // level.globalLevelEvent(LevelEvent.SOUND_WITHER_BOSS_SPAWN, this.blockPosition(), 0);
+                            int viewDistance = level.getCraftServer().getViewDistance() * 16;
+                            for (ServerPlayer player : level.getPlayersForGlobalSoundGamerule()) { // Paper - respect global sound events gamerule
+                                double deltaX = this.getX() - player.getX();
+                                double deltaZ = this.getZ() - player.getZ();
+                                double distanceSquared = Mth.square(deltaX) + Mth.square(deltaZ);
+                                final double soundRadiusSquared = level.getGlobalSoundRangeSquared(config -> config.witherSpawnSoundRadius); // Paper - respect global sound events gamerule
+                                if (!level.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) && distanceSquared > soundRadiusSquared) continue; // Spigot // Paper - respect global sound events gamerule
+                                if (distanceSquared > Mth.square(viewDistance)) {
+                                    double deltaLength = Math.sqrt(distanceSquared);
+                                    double relativeX = player.getX() + (deltaX / deltaLength) * viewDistance;
+                                    double relativeZ = player.getZ() + (deltaZ / deltaLength) * viewDistance;
+                                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_WITHER_BOSS_SPAWN, new BlockPos((int) relativeX, (int) this.getY(), (int) relativeZ), 0, true));
+                                } else {
+                                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_WITHER_BOSS_SPAWN, this.blockPosition(), 0, true));
                                 }
-                                // CraftBukkit end
-            """);
-            source.replace("WitherBoss/customServerAiStep(ServerLevel)/call healNaturally [1/2]", """
-                            this.healNaturally(10.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER_SPAWN); // CraftBukkit
-            """);
-        }
+                            }
+                            // CraftBukkit end
+        """);
+        source.replace("WitherBoss/customServerAiStep(ServerLevel)/call heal [1/2]", """
+                        this.heal(10.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER_SPAWN); // CraftBukkit
+        """);
+        *///?}
         source.insert("before WitherBoss/customServerAiStep(ServerLevel)/use selected", """
                                     if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTargetLivingEvent(this, selected, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY).isCancelled()) continue; // CraftBukkit
         """);
@@ -79,15 +79,15 @@ public final class WitherBoss implements SourceMixin {
                                     }
                                     // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("WitherBoss/customServerAiStep(ServerLevel)/call heal [2/2]", """
-                            this.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
-            """);
-        } else {
-            source.replace("WitherBoss/customServerAiStep(ServerLevel)/call healNaturally [2/2]", """
-                            this.healNaturally(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("WitherBoss/customServerAiStep(ServerLevel)/call healNaturally [2/2]", """
+                        this.healNaturally(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
+        """);
+        //?} else {
+        /*source.replace("WitherBoss/customServerAiStep(ServerLevel)/call heal [2/2]", """
+                        this.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
+        """);
+        *///?}
         source.replace("WitherBoss/dropCustomDeathLoot(ServerLevel, DamageSource, boolean)/call spawnAtLocation", """
                 ItemEntity netherStar = this.spawnAtLocation(level, new net.minecraft.world.item.ItemStack(Items.NETHER_STAR), Vec3.ZERO, ItemEntity::setExtendedLifetime); // Paper - Restore vanilla drops behavior; spawnAtLocation returns null so modify the item entity with a consumer
         """);
@@ -114,10 +114,10 @@ public final class WitherBoss implements SourceMixin {
                 this.canPortal = canPortal;
         """);
         source.insert("after WitherBoss/canUsePortal(boolean)", "    // Paper end\n");
-        if (source.version().equals("26.3")) {
-            source.replace("WitherBoss/canBeAffected(MobEffectInstance)/call is", """
-                    return (!newEffect.is(MobEffects.WITHER) || !this.level().paperConfig().entities.mobEffects.immuneToWitherEffect.wither) && super.canBeAffected(newEffect);
-            """);
-        }
+        //? if < 26.4.1 {
+        /*source.replace("WitherBoss/canBeAffected(MobEffectInstance)/call is", """
+                return (!newEffect.is(MobEffects.WITHER) || !this.level().paperConfig().entities.mobEffects.immuneToWitherEffect.wither) && super.canBeAffected(newEffect);
+        """);
+        *///?}
     }
 }

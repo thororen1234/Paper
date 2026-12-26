@@ -19,15 +19,15 @@ public final class PrimedTnt implements SourceMixin {
         source.replace("PrimedTnt/<init>(Level, double, double, double, LivingEntity)/call getRandom", """
                 double rot = this.getRandom().nextDouble() * (float) (Math.PI * 2); // Paper - Don't use level random in entity constructors
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before PrimedTnt/tick()/call handlePortal", """
-                    if (this.level().spigotConfig.maxTntTicksPerTick > 0 && ++this.level().spigotConfig.currentPrimedTnt > this.level().spigotConfig.maxTntTicksPerTick) { return; } // Spigot
-            """);
-        } else {
-            source.insert("before PrimedTnt/tick()/call handlePortal", """
-                    if (this.level().paperConfig().fixes.maxTntPerTick > 0 && ++this.level().currentPrimedTnt > this.level().paperConfig().fixes.maxTntPerTick) { return; } // Paper - max TNT per tick
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before PrimedTnt/tick()/call handlePortal", """
+                if (this.level().paperConfig().fixes.maxTntPerTick > 0 && ++this.level().currentPrimedTnt > this.level().paperConfig().fixes.maxTntPerTick) { return; } // Paper - max TNT per tick
+        """);
+        //?} else {
+        /*source.insert("before PrimedTnt/tick()/call handlePortal", """
+                if (this.level().spigotConfig.maxTntTicksPerTick > 0 && ++this.level().spigotConfig.currentPrimedTnt > this.level().spigotConfig.maxTntTicksPerTick) { return; } // Spigot
+        """);
+        *///?}
         source.insert("before PrimedTnt/tick()/call scale", """
                 // Paper start - Configurable TNT height nerf
                 if (this.level().paperConfig().fixes.tntEntityHeightNerf.test(v -> this.getY() > v)) {
@@ -44,25 +44,25 @@ public final class PrimedTnt implements SourceMixin {
                     this.discard(EntityRemoveEvent.Cause.EXPLODE); // CraftBukkit - add Bukkit remove cause
                     // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after PrimedTnt/tick()/call setRequiresPrecisePosition", """
-                    // Paper start - Option to prevent TNT from moving in water
-                    if (!this.isRemoved() && this.wasTouchingWater && this.level().paperConfig().fixes.preventTntFromMovingInWater) {
-                        this.syncVelocity = true;
-                        this.needsSync = true;
-                    }
-                    // Paper end - Option to prevent TNT from moving in water
-            """);
-        } else {
-            source.insert("after PrimedTnt/tick()/call setRequiresPrecisePosition", """
-                    // Paper start - Option to prevent TNT from moving in water
-                    if (!this.isRemoved() && this.isInWater() && this.level().paperConfig().fixes.preventTntFromMovingInWater) {
-                        this.syncVelocity = true;
-                        this.needsSync = true;
-                    }
-                    // Paper end - Option to prevent TNT from moving in water
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after PrimedTnt/tick()/call setRequiresPrecisePosition", """
+                // Paper start - Option to prevent TNT from moving in water
+                if (!this.isRemoved() && this.isInWater() && this.level().paperConfig().fixes.preventTntFromMovingInWater) {
+                    this.syncVelocity = true;
+                    this.needsSync = true;
+                }
+                // Paper end - Option to prevent TNT from moving in water
+        """);
+        //?} else {
+        /*source.insert("after PrimedTnt/tick()/call setRequiresPrecisePosition", """
+                // Paper start - Option to prevent TNT from moving in water
+                if (!this.isRemoved() && this.wasTouchingWater && this.level().paperConfig().fixes.preventTntFromMovingInWater) {
+                    this.syncVelocity = true;
+                    this.needsSync = true;
+                }
+                // Paper end - Option to prevent TNT from moving in water
+        """);
+        *///?}
         source.insert("before PrimedTnt/explode()/call explode", """
                     // CraftBukkit start
                     ExplosionPrimeEvent event = CraftEventFactory.callExplosionPrimeEvent((org.bukkit.entity.Explosive) this.getBukkitEntity());

@@ -57,15 +57,15 @@ public final class SerializableChunkData implements SourceMixin {
         source.replace("SerializableChunkData/parse(LevelHeightAccessor, PalettedContainerFactory, CompoundTag)/use blockStatesCodec", """
                                     container -> antiXrayBlockStateCodec.parse(NbtOps.INSTANCE, container) // Paper - Anti-Xray
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("SerializableChunkData/parse(LevelHeightAccessor, PalettedContainerFactory, CompoundTag)/call getCompound [5/5]", """
-                                PalettedContainer<Holder<Biome>> biomes = sectionTag.getCompound("biomes") // CraftBukkit - read/write
-            """);
-        } else {
-            source.replace("SerializableChunkData/parse(LevelHeightAccessor, PalettedContainerFactory, CompoundTag)/call getCompound [5/6]", """
-                                PalettedContainer<Holder<Biome>> biomes = sectionTag.getCompound("biomes") // CraftBukkit - read/write
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("SerializableChunkData/parse(LevelHeightAccessor, PalettedContainerFactory, CompoundTag)/call getCompound [5/6]", """
+                            PalettedContainer<Holder<Biome>> biomes = sectionTag.getCompound("biomes") // CraftBukkit - read/write
+        """);
+        //?} else {
+        /*source.replace("SerializableChunkData/parse(LevelHeightAccessor, PalettedContainerFactory, CompoundTag)/call getCompound [5/5]", """
+                            PalettedContainer<Holder<Biome>> biomes = sectionTag.getCompound("biomes") // CraftBukkit - read/write
+        """);
+        *///?}
         source.replace("SerializableChunkData/parse(LevelHeightAccessor, PalettedContainerFactory, CompoundTag)/new SerializableChunkData.SectionData", """
                         // Paper start - starlight
                         SerializableChunkData.SectionData serializableChunkData = new SerializableChunkData.SectionData(y, section, blockLight, skyLight);
@@ -148,21 +148,21 @@ public final class SerializableChunkData implements SourceMixin {
                 // CraftBukkit end
 
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("SerializableChunkData/read(ServerLevel, PoiManager, RegionStorageInfo, ChunkPos)/new ImposterProtoChunk", """
-                        return this.loadStarlightLightData(level, new ImposterProtoChunk((LevelChunk)chunk, false)); // Paper - starlight
-            """);
-            source.replace("SerializableChunkData/read(ServerLevel, PoiManager, RegionStorageInfo, ChunkPos)/use protoChunk [7/7]", """
-                    return this.loadStarlightLightData(level, protoChunk); // Paper - starlight
-            """);
-        } else {
-            source.replace("SerializableChunkData/read(ServerLevel, PoiManager, RegionStorageInfo, ChunkPos)/new ImposterProtoChunk", """
-                        return this.loadStarlightLightData(level, new ImposterProtoChunk((LevelChunk)chunk)); // Paper - starlight
-            """);
-            source.replace("SerializableChunkData/read(ServerLevel, PoiManager, RegionStorageInfo, ChunkPos)/use protoChunk [8/8]", """
-                    return this.loadStarlightLightData(level, protoChunk); // Paper - starlight
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("SerializableChunkData/read(ServerLevel, PoiManager, RegionStorageInfo, ChunkPos)/new ImposterProtoChunk", """
+                    return this.loadStarlightLightData(level, new ImposterProtoChunk((LevelChunk)chunk)); // Paper - starlight
+        """);
+        source.replace("SerializableChunkData/read(ServerLevel, PoiManager, RegionStorageInfo, ChunkPos)/use protoChunk [8/8]", """
+                return this.loadStarlightLightData(level, protoChunk); // Paper - starlight
+        """);
+        //?} else {
+        /*source.replace("SerializableChunkData/read(ServerLevel, PoiManager, RegionStorageInfo, ChunkPos)/new ImposterProtoChunk", """
+                    return this.loadStarlightLightData(level, new ImposterProtoChunk((LevelChunk)chunk, false)); // Paper - starlight
+        """);
+        source.replace("SerializableChunkData/read(ServerLevel, PoiManager, RegionStorageInfo, ChunkPos)/use protoChunk [7/7]", """
+                return this.loadStarlightLightData(level, protoChunk); // Paper - starlight
+        """);
+        *///?}
         source.replace("before SerializableChunkData/copyOf(ServerLevel, ChunkAccess)/call getSections", "after SerializableChunkData/copyOf(ServerLevel, ChunkAccess)/new SerializableChunkData.SectionData", """
                 // Paper start - starlight
                 final int minLightSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinLightSection(level);
@@ -254,17 +254,17 @@ public final class SerializableChunkData implements SourceMixin {
                             }
                             // CraftBukkit end
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("SerializableChunkData/scanStructures(ChunkStructureScanner, ChunkPos)/call dimension", """
-                                        chunkTag, ChunkMap.getChunkDataFixContextTag(scanner.dimension(), scanner.typeNameForDataFixer(), Registries.levelToLevelStem(scanner.dimension())) // Paper - pass level stem
-            """);
-            source.replace("SerializableChunkData/scanStructures(ChunkStructureScanner, ChunkPos)/call fixerUpper", """
-                                    CompoundTag fixedChunkTag = ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry.CHUNK, DataFixTypes.CHUNK, chunkTag, version, ca.spottedleaf.dataconverter.minecraft.util.Version.getCurrentVersion()); // Paper - replace chunk converter
-            """);
-            source.replace("SerializableChunkData/scanStructures(ChunkStructureScanner, ChunkPos)/call backgroundExecutor", """
-                            scanner.storageAccess() instanceof ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkMapChunkScanAccess chunkMapScanAccess ? chunkMapScanAccess.loadExecutor() : Util.backgroundExecutor() // Paper - rewrite chunk system - process scanned structure data on the chunk load executor at the scanner's priority
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("SerializableChunkData/scanStructures(ChunkStructureScanner, ChunkPos)/call dimension", """
+                                    chunkTag, ChunkMap.getChunkDataFixContextTag(scanner.dimension(), scanner.typeNameForDataFixer(), Registries.levelToLevelStem(scanner.dimension())) // Paper - pass level stem
+        """);
+        source.replace("SerializableChunkData/scanStructures(ChunkStructureScanner, ChunkPos)/call fixerUpper", """
+                                CompoundTag fixedChunkTag = ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry.CHUNK, DataFixTypes.CHUNK, chunkTag, version, ca.spottedleaf.dataconverter.minecraft.util.Version.getCurrentVersion()); // Paper - replace chunk converter
+        """);
+        source.replace("SerializableChunkData/scanStructures(ChunkStructureScanner, ChunkPos)/call backgroundExecutor", """
+                        scanner.storageAccess() instanceof ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkMapChunkScanAccess chunkMapScanAccess ? chunkMapScanAccess.loadExecutor() : Util.backgroundExecutor() // Paper - rewrite chunk system - process scanned structure data on the chunk load executor at the scanner's priority
+        """);
+        //?}
         source.replace("SerializableChunkData/SectionData/y", """
             // Paper start - starlight - convert from record
             public static final class SectionData implements ca.spottedleaf.moonrise.patches.starlight.storage.StarlightSectionData { // Paper - starlight - our diff

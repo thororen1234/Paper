@@ -61,23 +61,23 @@ public final class JukeboxBlockEntity implements SourceMixin {
                 }
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("JukeboxBlockEntity/advancePlaylist(Container, int)/container", """
-                private void advancePlaylist(final Container container, final int newPosition, final boolean replayCurrentSongOtherwise) { // Paper - Add JukeboxPlaylistAdvanceEvent
-            """);
-            source.insert("before JukeboxBlockEntity/advancePlaylist(Container, int)/call setItem", """
-                    // Paper start - Add JukeboxPlaylistAdvanceEvent
-                    if (!org.bukkit.craftbukkit.event.CraftEventFactory.callJukeboxPlaylistAdvanceEvent(this, container, newPosition, recordItem)) {
-                        if (replayCurrentSongOtherwise) {
-                            this.replayCurrentSong();
-                        }
-                        return;
+        //? if >= 26.4.1 {
+        source.replace("JukeboxBlockEntity/advancePlaylist(Container, int)/container", """
+            private void advancePlaylist(final Container container, final int newPosition, final boolean replayCurrentSongOtherwise) { // Paper - Add JukeboxPlaylistAdvanceEvent
+        """);
+        source.insert("before JukeboxBlockEntity/advancePlaylist(Container, int)/call setItem", """
+                // Paper start - Add JukeboxPlaylistAdvanceEvent
+                if (!org.bukkit.craftbukkit.event.CraftEventFactory.callJukeboxPlaylistAdvanceEvent(this, container, newPosition, recordItem)) {
+                    if (replayCurrentSongOtherwise) {
+                        this.replayCurrentSong();
                     }
-                    // Paper end - Add JukeboxPlaylistAdvanceEvent
-            """);
-            source.replace("JukeboxBlockEntity/tryToAdvancePlaylist(boolean)/call advancePlaylist", """
-                            .ifPresentOrElse(newPosition -> this.advancePlaylist(container, newPosition, replayCurrentSongOtherwise), replayCurrentSongOtherwise ? this::replayCurrentSong : () -> {}); // Paper - Add JukeboxPlaylistAdvanceEvent
-            """);
-        }
+                    return;
+                }
+                // Paper end - Add JukeboxPlaylistAdvanceEvent
+        """);
+        source.replace("JukeboxBlockEntity/tryToAdvancePlaylist(boolean)/call advancePlaylist", """
+                        .ifPresentOrElse(newPosition -> this.advancePlaylist(container, newPosition, replayCurrentSongOtherwise), replayCurrentSongOtherwise ? this::replayCurrentSong : () -> {}); // Paper - Add JukeboxPlaylistAdvanceEvent
+        """);
+        //?}
     }
 }

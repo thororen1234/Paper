@@ -18,17 +18,17 @@ public final class ItemCombinerMenu implements SourceMixin {
                 };
                 // Paper end - Add missing InventoryHolders; delay field init
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before ItemCombinerMenu/createInputSlots(ItemCombinerMenuSlotDefinition)/call getSlots", "after ItemCombinerMenu/createInputSlots(ItemCombinerMenuSlotDefinition)/call x", """
-                    for (final ItemCombinerMenuSlotDefinition.SlotDefinition slotDefinition : itemInputSlots.getSlots()) { // Paper - fix conflicting variable name
-                        this.addSlot(new Slot(this.inputSlots, slotDefinition.slotIndex(), slotDefinition.x(), slotDefinition.y()) { // Paper - fix conflicting variable name
-            """);
-        } else {
-            source.replace("before ItemCombinerMenu/createInputSlots(ItemCombinerMenuSlotDefinition)/call getSlots", "after ItemCombinerMenu/createInputSlots(ItemCombinerMenuSlotDefinition)/call x", """
-                    for (final ItemCombinerMenuSlotDefinition.SlotDefinition slotDefinition : itemInputSlots.getSlots()) { // Paper - fix conflicting variable name
-                        this.addSlot(new Slot(this.inputSlots, slotDefinition.slotIndex(), slotDefinition.x(), slotDefinition.y(), slotDefinition.section()) { // Paper - fix conflicting variable name
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before ItemCombinerMenu/createInputSlots(ItemCombinerMenuSlotDefinition)/call getSlots", "after ItemCombinerMenu/createInputSlots(ItemCombinerMenuSlotDefinition)/call x", """
+                for (final ItemCombinerMenuSlotDefinition.SlotDefinition slotDefinition : itemInputSlots.getSlots()) { // Paper - fix conflicting variable name
+                    this.addSlot(new Slot(this.inputSlots, slotDefinition.slotIndex(), slotDefinition.x(), slotDefinition.y(), slotDefinition.section()) { // Paper - fix conflicting variable name
+        """);
+        //?} else {
+        /*source.replace("before ItemCombinerMenu/createInputSlots(ItemCombinerMenuSlotDefinition)/call getSlots", "after ItemCombinerMenu/createInputSlots(ItemCombinerMenuSlotDefinition)/call x", """
+                for (final ItemCombinerMenuSlotDefinition.SlotDefinition slotDefinition : itemInputSlots.getSlots()) { // Paper - fix conflicting variable name
+                    this.addSlot(new Slot(this.inputSlots, slotDefinition.slotIndex(), slotDefinition.x(), slotDefinition.y()) { // Paper - fix conflicting variable name
+        """);
+        *///?}
         source.replace("ItemCombinerMenu/createInputSlots(ItemCombinerMenuSlotDefinition)/anonymous/mayPlace(ItemStack)/call test", """
                             return slotDefinition.mayPlace().test(itemStack); // Paper - fix conflicting variable name
         """);

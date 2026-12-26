@@ -7,71 +7,71 @@ public final class ExperienceOrb implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("after ExperienceOrb/annotation", "before ExperienceOrb/<init>(Level, double, double, double, int)", """
-                // Paper start
-                public java.util.@Nullable UUID sourceEntityId;
-                public java.util.@Nullable UUID triggerEntityId;
-                public org.bukkit.entity.ExperienceOrb.SpawnReason spawnReason = org.bukkit.entity.ExperienceOrb.SpawnReason.UNKNOWN;
+        //? if >= 26.4.1 {
+        source.insert("before ExperienceOrb/<init>(Level, double, double, double, int)", """
+            // Paper start
+            public java.util.@Nullable UUID sourceEntityId;
+            public java.util.@Nullable UUID triggerEntityId;
+            public org.bukkit.entity.ExperienceOrb.SpawnReason spawnReason = org.bukkit.entity.ExperienceOrb.SpawnReason.UNKNOWN;
 
-                private void loadPaperNBT(ValueInput input) {
-                    input.read("Paper.ExpData", net.minecraft.nbt.CompoundTag.CODEC).ifPresent(expData -> {
-                        this.sourceEntityId = expData.read("source", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
-                        this.triggerEntityId = expData.read("trigger", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
-                        expData.getString("reason").ifPresent(reason -> {
-                            try {
-                                this.spawnReason = org.bukkit.entity.ExperienceOrb.SpawnReason.valueOf(reason);
-                            } catch (Exception e) {
-                                this.level().getCraftServer().getLogger().warning("Invalid spawnReason set for experience orb: " + e.getMessage() + " - " + reason);
-                            }
-                        });
+            private void loadPaperNBT(ValueInput input) {
+                input.read("Paper.ExpData", net.minecraft.nbt.CompoundTag.CODEC).ifPresent(expData -> {
+                    this.sourceEntityId = expData.read("source", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+                    this.triggerEntityId = expData.read("trigger", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+                    expData.getString("reason").ifPresent(reason -> {
+                        try {
+                            this.spawnReason = org.bukkit.entity.ExperienceOrb.SpawnReason.valueOf(reason);
+                        } catch (Exception e) {
+                            this.level().getCraftServer().getLogger().warning("Invalid spawnReason set for experience orb: " + e.getMessage() + " - " + reason);
+                        }
                     });
+                });
+            }
+            private void savePaperNBT(ValueOutput output) {
+                net.minecraft.nbt.CompoundTag expData = new net.minecraft.nbt.CompoundTag();
+                expData.storeNullable("source", net.minecraft.core.UUIDUtil.CODEC, this.sourceEntityId);
+                expData.storeNullable("trigger", net.minecraft.core.UUIDUtil.CODEC, this.triggerEntityId);
+                if (this.spawnReason != org.bukkit.entity.ExperienceOrb.SpawnReason.UNKNOWN) {
+                    expData.putString("reason", this.spawnReason.name());
                 }
-                private void savePaperNBT(ValueOutput output) {
-                    net.minecraft.nbt.CompoundTag expData = new net.minecraft.nbt.CompoundTag();
-                    expData.storeNullable("source", net.minecraft.core.UUIDUtil.CODEC, this.sourceEntityId);
-                    expData.storeNullable("trigger", net.minecraft.core.UUIDUtil.CODEC, this.triggerEntityId);
-                    if (this.spawnReason != org.bukkit.entity.ExperienceOrb.SpawnReason.UNKNOWN) {
-                        expData.putString("reason", this.spawnReason.name());
-                    }
-                    output.store("Paper.ExpData", net.minecraft.nbt.CompoundTag.CODEC, expData);
-                }
-                // Paper end
-                @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper - overload ctor
-            """);
-        } else {
-            source.insert("before ExperienceOrb/<init>(Level, double, double, double, int)", """
-                // Paper start
-                public java.util.@Nullable UUID sourceEntityId;
-                public java.util.@Nullable UUID triggerEntityId;
-                public org.bukkit.entity.ExperienceOrb.SpawnReason spawnReason = org.bukkit.entity.ExperienceOrb.SpawnReason.UNKNOWN;
+                output.store("Paper.ExpData", net.minecraft.nbt.CompoundTag.CODEC, expData);
+            }
+            // Paper end
+            @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper - overload ctor
+        """);
+        //?} else {
+        /*source.replace("after ExperienceOrb/annotation", "before ExperienceOrb/<init>(Level, double, double, double, int)", """
+            // Paper start
+            public java.util.@Nullable UUID sourceEntityId;
+            public java.util.@Nullable UUID triggerEntityId;
+            public org.bukkit.entity.ExperienceOrb.SpawnReason spawnReason = org.bukkit.entity.ExperienceOrb.SpawnReason.UNKNOWN;
 
-                private void loadPaperNBT(ValueInput input) {
-                    input.read("Paper.ExpData", net.minecraft.nbt.CompoundTag.CODEC).ifPresent(expData -> {
-                        this.sourceEntityId = expData.read("source", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
-                        this.triggerEntityId = expData.read("trigger", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
-                        expData.getString("reason").ifPresent(reason -> {
-                            try {
-                                this.spawnReason = org.bukkit.entity.ExperienceOrb.SpawnReason.valueOf(reason);
-                            } catch (Exception e) {
-                                this.level().getCraftServer().getLogger().warning("Invalid spawnReason set for experience orb: " + e.getMessage() + " - " + reason);
-                            }
-                        });
+            private void loadPaperNBT(ValueInput input) {
+                input.read("Paper.ExpData", net.minecraft.nbt.CompoundTag.CODEC).ifPresent(expData -> {
+                    this.sourceEntityId = expData.read("source", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+                    this.triggerEntityId = expData.read("trigger", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+                    expData.getString("reason").ifPresent(reason -> {
+                        try {
+                            this.spawnReason = org.bukkit.entity.ExperienceOrb.SpawnReason.valueOf(reason);
+                        } catch (Exception e) {
+                            this.level().getCraftServer().getLogger().warning("Invalid spawnReason set for experience orb: " + e.getMessage() + " - " + reason);
+                        }
                     });
+                });
+            }
+            private void savePaperNBT(ValueOutput output) {
+                net.minecraft.nbt.CompoundTag expData = new net.minecraft.nbt.CompoundTag();
+                expData.storeNullable("source", net.minecraft.core.UUIDUtil.CODEC, this.sourceEntityId);
+                expData.storeNullable("trigger", net.minecraft.core.UUIDUtil.CODEC, this.triggerEntityId);
+                if (this.spawnReason != org.bukkit.entity.ExperienceOrb.SpawnReason.UNKNOWN) {
+                    expData.putString("reason", this.spawnReason.name());
                 }
-                private void savePaperNBT(ValueOutput output) {
-                    net.minecraft.nbt.CompoundTag expData = new net.minecraft.nbt.CompoundTag();
-                    expData.storeNullable("source", net.minecraft.core.UUIDUtil.CODEC, this.sourceEntityId);
-                    expData.storeNullable("trigger", net.minecraft.core.UUIDUtil.CODEC, this.triggerEntityId);
-                    if (this.spawnReason != org.bukkit.entity.ExperienceOrb.SpawnReason.UNKNOWN) {
-                        expData.putString("reason", this.spawnReason.name());
-                    }
-                    output.store("Paper.ExpData", net.minecraft.nbt.CompoundTag.CODEC, expData);
-                }
-                // Paper end
-                @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper - overload ctor
-            """);
-        }
+                output.store("Paper.ExpData", net.minecraft.nbt.CompoundTag.CODEC, expData);
+            }
+            // Paper end
+            @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper - overload ctor
+        """);
+        *///?}
         source.replace("ExperienceOrb/<init>(Level, double, double, double, int)/call this", """
             // Paper start - add reasons for orbs
                 this(level, x, y, z, value, null, null, null);
@@ -98,13 +98,13 @@ public final class ExperienceOrb implements SourceMixin {
         source.replace("ExperienceOrb/tick()/call discard", """
                         this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before ExperienceOrb/followNearbyPlayer()/call distanceToSqr", """
-                    Player prevTarget = this.followingPlayer; // CraftBukkit - store old target
-            """);
-        } else {
-            source.insert("before ExperienceOrb/followNearbyPlayer()/equal_to", "        Player prevTarget = this.followingPlayer; // CraftBukkit - store old target\n");
-        }
+        //? if >= 26.4.1 {
+        source.insert("before ExperienceOrb/followNearbyPlayer()/equal_to", "        Player prevTarget = this.followingPlayer; // CraftBukkit - store old target\n");
+        //?} else {
+        /*source.insert("before ExperienceOrb/followNearbyPlayer()/call distanceToSqr", """
+                Player prevTarget = this.followingPlayer; // CraftBukkit - store old target
+        """);
+        *///?}
         source.replace("ExperienceOrb/followNearbyPlayer()/not_equal_to [2/2]", """
                 // CraftBukkit start
                 boolean cancelled = false;

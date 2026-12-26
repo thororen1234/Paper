@@ -29,15 +29,15 @@ public final class WanderingTraderSpawner implements SourceMixin {
         source.replace("WanderingTraderSpawner/tick(ServerLevel, boolean)/call setSpawnDelay [2/2]", """
                             data.setSpawnDelay(level.paperConfig().entities.spawning.wanderingTrader.spawnDayLength);
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("WanderingTraderSpawner/tick(ServerLevel, boolean)/call clamp", """
-                                int newSpawnChance = Mth.clamp(chanceToSpawn + level.paperConfig().entities.spawning.wanderingTrader.spawnChanceFailureIncrement, level.paperConfig().entities.spawning.wanderingTrader.spawnChanceMin, level.paperConfig().entities.spawning.wanderingTrader.spawnChanceMax);
-            """);
-        } else {
-            source.replace("WanderingTraderSpawner/tick(ServerLevel, boolean)/call clamp", """
-                                int newSpawnChance = Math.clamp(chanceToSpawn + level.paperConfig().entities.spawning.wanderingTrader.spawnChanceFailureIncrement, level.paperConfig().entities.spawning.wanderingTrader.spawnChanceMin, level.paperConfig().entities.spawning.wanderingTrader.spawnChanceMax);
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("WanderingTraderSpawner/tick(ServerLevel, boolean)/call clamp", """
+                            int newSpawnChance = Math.clamp(chanceToSpawn + level.paperConfig().entities.spawning.wanderingTrader.spawnChanceFailureIncrement, level.paperConfig().entities.spawning.wanderingTrader.spawnChanceMin, level.paperConfig().entities.spawning.wanderingTrader.spawnChanceMax);
+        """);
+        //?} else {
+        /*source.replace("WanderingTraderSpawner/tick(ServerLevel, boolean)/call clamp", """
+                            int newSpawnChance = Mth.clamp(chanceToSpawn + level.paperConfig().entities.spawning.wanderingTrader.spawnChanceFailureIncrement, level.paperConfig().entities.spawning.wanderingTrader.spawnChanceMin, level.paperConfig().entities.spawning.wanderingTrader.spawnChanceMax);
+        """);
+        *///?}
         source.replace("WanderingTraderSpawner/tick(ServerLevel, boolean)/call setSpawnChance [2/2]", """
                                     data.setSpawnChance(level.paperConfig().entities.spawning.wanderingTrader.spawnChanceMin);
                                     // Paper end - Add Wandering Trader spawn rate config options

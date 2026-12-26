@@ -10,15 +10,15 @@ public final class TamableAnimal implements SourceMixin {
         source.replace("TamableAnimal/readAdditionalSaveData(ValueInput)/call setInSittingPose", """
                 this.setInSittingPose(this.orderedToSit, false); // Paper - Add EntityToggleSitEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("TamableAnimal/feed(Player, InteractionHand, ItemStack, float, float)/call heal", """
-                    this.heal(foodProperties != null ? healingFactor * foodProperties.nutrition() : defaultHeal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
-            """);
-        } else {
-            source.replace("TamableAnimal/feed(Player, InteractionHand, ItemStack, float, float)/call nutrition", """
-                    this.healNaturally(foodProperties != null ? healingFactor * foodProperties.nutrition() : defaultHeal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("TamableAnimal/feed(Player, InteractionHand, ItemStack, float, float)/call nutrition", """
+                this.healNaturally(foodProperties != null ? healingFactor * foodProperties.nutrition() : defaultHeal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
+        """);
+        //?} else {
+        /*source.replace("TamableAnimal/feed(Player, InteractionHand, ItemStack, float, float)/call heal", """
+                this.heal(foodProperties != null ? healingFactor * foodProperties.nutrition() : defaultHeal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
+        """);
+        *///?}
         source.insert("before TamableAnimal/setInSittingPose(boolean)/call get", """
                 // Paper start - Add EntityToggleSitEvent
                 this.setInSittingPose(value, true);

@@ -45,22 +45,22 @@ public final class RedStoneOreBlock implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before RedStoneOreBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/if", """
-                    // CraftBukkit start - Delegated to getExpDrop
-                }
+        //? if < 26.4.1 {
+        /*source.insert("before RedStoneOreBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/if", """
+                // CraftBukkit start - Delegated to getExpDrop
+            }
 
-                @Override
-                public int getExpDrop(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
-            """);
-            source.replace("RedStoneOreBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/call of", """
-                        return this.tryDropExperience(level, pos, tool, UniformInt.of(1, 5));
-            """);
-            source.insert("after RedStoneOreBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/if", """
+            @Override
+            public int getExpDrop(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
+        """);
+        source.replace("RedStoneOreBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/call of", """
+                    return this.tryDropExperience(level, pos, tool, UniformInt.of(1, 5));
+        """);
+        source.insert("after RedStoneOreBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/if", """
 
-                    return 0;
-                    // CraftBukkit end
-            """);
-        }
+                return 0;
+                // CraftBukkit end
+        """);
+        *///?}
     }
 }

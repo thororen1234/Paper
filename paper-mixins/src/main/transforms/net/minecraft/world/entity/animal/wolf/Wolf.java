@@ -27,11 +27,8 @@ public final class Wolf implements SourceMixin {
                 return true; // CraftBukkit // Paper - return false ONLY if event was cancelled
         """);
         source.replace("Wolf/applyTamingSideEffects()/call setHealth", "            this.setHealth(this.getMaxHealth()); // CraftBukkit - 40.0 -> getMaxHealth()\n");
-        if (source.version().equals("26.3")) {
-            source.replace("Wolf/mobInteract(Player, InteractionHand)/call setTarget", """
-                                this.setTarget(null, org.bukkit.event.entity.EntityTargetEvent.TargetReason.FORGOT_TARGET); // CraftBukkit - reason
-            """);
-            source.insert("before Wolf/mobInteract(Player, InteractionHand)/call setCollarColor", """
+        //? if >= 26.4.1 {
+        source.insert("before Wolf/mobInteract(Player, InteractionHand)/access DYE_USE", """
                             // Paper start - Add EntityDyeEvent and CollarColorable interface
                             final DyeColor originalColor = color;
                             final io.papermc.paper.event.entity.EntityDyeEvent event = new io.papermc.paper.event.entity.EntityDyeEvent(this.getBukkitEntity(), org.bukkit.DyeColor.getByWoolData((byte) color.getId()), (org.bukkit.entity.Player) player.getBukkitEntity());
@@ -51,33 +48,36 @@ public final class Wolf implements SourceMixin {
                                 }
                             }
                             // Paper end - Add EntityDyeEvent and CollarColorable interface
-            """);
-        } else {
-            source.insert("before Wolf/mobInteract(Player, InteractionHand)/access DYE_USE", """
-                                // Paper start - Add EntityDyeEvent and CollarColorable interface
-                                final DyeColor originalColor = color;
-                                final io.papermc.paper.event.entity.EntityDyeEvent event = new io.papermc.paper.event.entity.EntityDyeEvent(this.getBukkitEntity(), org.bukkit.DyeColor.getByWoolData((byte) color.getId()), (org.bukkit.entity.Player) player.getBukkitEntity());
-                                if (!event.callEvent()) {
-                                    if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                                        this.resendPossiblyDesyncedDataValues(java.util.List.of(DATA_COLLAR_COLOR), serverPlayer);
-                                    }
-                                    if (!player.hasInfiniteMaterials()) {
-                                        player.containerMenu.forceHeldSlot(hand);
-                                    }
-                                    return InteractionResult.FAIL;
-                                }
-                                color = DyeColor.byId(event.getColor().getWoolData());
-                                if (originalColor != color) {
-                                    if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                                        this.resendPossiblyDesyncedDataValues(java.util.List.of(DATA_COLLAR_COLOR), serverPlayer);
-                                    }
-                                }
-                                // Paper end - Add EntityDyeEvent and CollarColorable interface
-            """);
-            source.replace("Wolf/mobInteract(Player, InteractionHand)/call setTarget", """
+        """);
+        source.replace("Wolf/mobInteract(Player, InteractionHand)/call setTarget", """
+                        this.setTarget(null, org.bukkit.event.entity.EntityTargetEvent.TargetReason.FORGOT_TARGET); // CraftBukkit - reason
+        """);
+        //?} else {
+        /*source.replace("Wolf/mobInteract(Player, InteractionHand)/call setTarget", """
                             this.setTarget(null, org.bukkit.event.entity.EntityTargetEvent.TargetReason.FORGOT_TARGET); // CraftBukkit - reason
-            """);
-        }
+        """);
+        source.insert("before Wolf/mobInteract(Player, InteractionHand)/call setCollarColor", """
+                        // Paper start - Add EntityDyeEvent and CollarColorable interface
+                        final DyeColor originalColor = color;
+                        final io.papermc.paper.event.entity.EntityDyeEvent event = new io.papermc.paper.event.entity.EntityDyeEvent(this.getBukkitEntity(), org.bukkit.DyeColor.getByWoolData((byte) color.getId()), (org.bukkit.entity.Player) player.getBukkitEntity());
+                        if (!event.callEvent()) {
+                            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                                this.resendPossiblyDesyncedDataValues(java.util.List.of(DATA_COLLAR_COLOR), serverPlayer);
+                            }
+                            if (!player.hasInfiniteMaterials()) {
+                                player.containerMenu.forceHeldSlot(hand);
+                            }
+                            return InteractionResult.FAIL;
+                        }
+                        color = DyeColor.byId(event.getColor().getWoolData());
+                        if (originalColor != color) {
+                            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                                this.resendPossiblyDesyncedDataValues(java.util.List.of(DATA_COLLAR_COLOR), serverPlayer);
+                            }
+                        }
+                        // Paper end - Add EntityDyeEvent and CollarColorable interface
+        """);
+        *///?}
         source.replace("Wolf/tryToTame(Player)/call nextInt", """
                 if (this.random.nextInt(3) == 0 && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTameEvent(this, player).isCancelled()) { // CraftBukkit - added event call
         """);

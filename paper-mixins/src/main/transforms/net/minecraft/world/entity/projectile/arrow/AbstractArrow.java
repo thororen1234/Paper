@@ -66,17 +66,17 @@ public final class AbstractArrow implements SourceMixin {
                 }
                 // Paper end - Fix loophole for arrow immunity
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before AbstractArrow/tickDespawn()/greater_than_equal", "after AbstractArrow/tickDespawn()/call discard", """
-                    if (this.life >= (this.pickup == Pickup.CREATIVE_ONLY ? this.level().paperConfig().entities.spawning.creativeArrowDespawnRate.value() : (this.pickup == Pickup.DISALLOWED ? this.level().paperConfig().entities.spawning.nonPlayerArrowDespawnRate.value() : ((this instanceof ThrownTrident) ? this.level().spigotConfig.tridentDespawnRate : this.level().spigotConfig.arrowDespawnRate)))) { // Spigot // Paper - Configurable non-player arrow despawn rate; TODO: Extract this to init?
-                        this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
-            """);
-        } else {
-            source.replace("before AbstractArrow/tickDespawn()/greater_than_equal", "after AbstractArrow/tickDespawn()/call discard", """
-                    if (this.life >= (this.pickup == Pickup.CREATIVE_ONLY ? this.level().paperConfig().entities.spawning.creativeArrowDespawnRate.value() : (this.pickup == Pickup.DISALLOWED ? this.level().paperConfig().entities.spawning.nonPlayerArrowDespawnRate.value() : ((this instanceof ThrownTrident) ? this.level().paperConfig().entities.spawning.tridentDespawnRate.or(this.level().paperConfig().entities.spawning.arrowDespawnRate) : this.level().paperConfig().entities.spawning.arrowDespawnRate)))) { // Spigot // Paper - Configurable non-player arrow despawn rate; TODO: Extract this to init?
-                        this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before AbstractArrow/tickDespawn()/greater_than_equal", "after AbstractArrow/tickDespawn()/call discard", """
+                if (this.life >= (this.pickup == Pickup.CREATIVE_ONLY ? this.level().paperConfig().entities.spawning.creativeArrowDespawnRate.value() : (this.pickup == Pickup.DISALLOWED ? this.level().paperConfig().entities.spawning.nonPlayerArrowDespawnRate.value() : ((this instanceof ThrownTrident) ? this.level().paperConfig().entities.spawning.tridentDespawnRate.or(this.level().paperConfig().entities.spawning.arrowDespawnRate) : this.level().paperConfig().entities.spawning.arrowDespawnRate)))) { // Spigot // Paper - Configurable non-player arrow despawn rate; TODO: Extract this to init?
+                    this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
+        """);
+        //?} else {
+        /*source.replace("before AbstractArrow/tickDespawn()/greater_than_equal", "after AbstractArrow/tickDespawn()/call discard", """
+                if (this.life >= (this.pickup == Pickup.CREATIVE_ONLY ? this.level().paperConfig().entities.spawning.creativeArrowDespawnRate.value() : (this.pickup == Pickup.DISALLOWED ? this.level().paperConfig().entities.spawning.nonPlayerArrowDespawnRate.value() : ((this instanceof ThrownTrident) ? this.level().spigotConfig.tridentDespawnRate : this.level().spigotConfig.arrowDespawnRate)))) { // Spigot // Paper - Configurable non-player arrow despawn rate; TODO: Extract this to init?
+                    this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
+        """);
+        *///?}
         source.replace("AbstractArrow/push(double, double, double)/xa", """
             public void push(final double xa, final double ya, final double za, final @Nullable Entity pushingEntity) { // Paper - add push source entity param
         """);

@@ -8,15 +8,15 @@ public final class SaplingBlock implements SourceMixin {
     @Override
     public void apply(final Source source) {
         source.insert("after SaplingBlock/treeGrower", "    public static org.bukkit.@org.jspecify.annotations.Nullable TreeType treeType; // CraftBukkit\n");
-        if (source.version().equals("26.3")) {
-            source.replace("SaplingBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
-                    if (level.getMaxLocalRawBrightness(pos.above()) >= 9 && random.nextFloat() < (level.spigotConfig.saplingModifier / (100.0F * 7))) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        } else {
-            source.replace("SaplingBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
-                    if (level.getMaxLocalRawBrightness(pos.above()) >= 9 && random.nextFloat() < (level.paperConfig().growthModifiers.sapling / (100.0F * 7))) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("SaplingBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
+                if (level.getMaxLocalRawBrightness(pos.above()) >= 9 && random.nextFloat() < (level.paperConfig().growthModifiers.sapling / (100.0F * 7))) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        //?} else {
+        /*source.replace("SaplingBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
+                if (level.getMaxLocalRawBrightness(pos.above()) >= 9 && random.nextFloat() < (level.spigotConfig.saplingModifier / (100.0F * 7))) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        *///?}
         source.replace("SaplingBlock/advanceTree(ServerLevel, BlockPos, BlockState, RandomSource)/call growTree", """
                     // CraftBukkit start
                     if (level.captureTreeGeneration) {

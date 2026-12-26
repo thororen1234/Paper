@@ -7,27 +7,27 @@ public final class Player implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("Player/enderChestInventory", """
-                protected PlayerEnderChestContainer enderChestInventory = new PlayerEnderChestContainer(this); // CraftBukkit - add "this" to constructor
-                // Paper start - Rework map holder tracking
-                // maps this player is subscribed to (a holder of), and the subset of those in their inventory or equipment
-                public final java.util.Set<net.minecraft.world.level.saveddata.maps.MapItemSavedData> subscribedMaps = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
-                public final java.util.Set<net.minecraft.world.level.saveddata.maps.MapItemSavedData> inventoryMaps = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
-                // Paper end - Rework map holder tracking
-            """);
-        } else {
-            source.replace("Player/enderChestInventory", """
-                protected PlayerEnderChestContainer enderChestInventory = new PlayerEnderChestContainer(this); // CraftBukkit - add "this" to constructor
-                // Paper start - Rework map holder tracking
-                // maps this player is subscribed to (a holder of), and the subset of those in their inventory or equipment
-                public final java.util.Set<net.minecraft.world.level.saveddata.maps.MapItemSavedData> subscribedMaps = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
-                public final java.util.Set<net.minecraft.world.level.saveddata.maps.MapItemSavedData> inventoryMaps = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
-                // incremented each time the player's map updates are sent, map update rates are measured in it
-                public int mapUpdateTick;
-                // Paper end - Rework map holder tracking
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Player/enderChestInventory", """
+            protected PlayerEnderChestContainer enderChestInventory = new PlayerEnderChestContainer(this); // CraftBukkit - add "this" to constructor
+            // Paper start - Rework map holder tracking
+            // maps this player is subscribed to (a holder of), and the subset of those in their inventory or equipment
+            public final java.util.Set<net.minecraft.world.level.saveddata.maps.MapItemSavedData> subscribedMaps = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
+            public final java.util.Set<net.minecraft.world.level.saveddata.maps.MapItemSavedData> inventoryMaps = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
+            // incremented each time the player's map updates are sent, map update rates are measured in it
+            public int mapUpdateTick;
+            // Paper end - Rework map holder tracking
+        """);
+        //?} else {
+        /*source.replace("Player/enderChestInventory", """
+            protected PlayerEnderChestContainer enderChestInventory = new PlayerEnderChestContainer(this); // CraftBukkit - add "this" to constructor
+            // Paper start - Rework map holder tracking
+            // maps this player is subscribed to (a holder of), and the subset of those in their inventory or equipment
+            public final java.util.Set<net.minecraft.world.level.saveddata.maps.MapItemSavedData> subscribedMaps = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
+            public final java.util.Set<net.minecraft.world.level.saveddata.maps.MapItemSavedData> inventoryMaps = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
+            // Paper end - Rework map holder tracking
+        """);
+        *///?}
         source.insert("after Player/hurtDir", """
             public boolean affectsSpawning = true; // Paper - Affects Spawning API
             public net.kyori.adventure.util.TriState flyingFallDamage = net.kyori.adventure.util.TriState.NOT_SET; // Paper - flying fall damage
@@ -84,116 +84,116 @@ public final class Player implements SourceMixin {
         source.insert("before Player/aiStep()/call getYRot", """
                 this.checkInventoryMaps(); // Paper - Rework map holder tracking - inventory and equipment have been ticked, maps that were not ticked have left the inventory
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Player/tickRegeneration()", """
-                // Paper start - Rework map holder tracking
-                private void checkInventoryMaps() {
-                    // checkStillInInventory must not modify inventoryMaps, this iterator does not detect concurrent modification
-                    for (final java.util.Iterator<net.minecraft.world.level.saveddata.maps.MapItemSavedData> iterator = this.inventoryMaps.iterator(); iterator.hasNext();) {
-                        if (!iterator.next().checkStillInInventory(this)) {
-                            iterator.remove();
-                        }
+        //? if >= 26.4.1 {
+        source.insert("before Player/tickRegeneration()", """
+            // Paper start - Rework map holder tracking
+            private void checkInventoryMaps() {
+                final ItemStack carried = this.containerMenu.getCarried();
+                if (carried.getItem() instanceof net.minecraft.world.item.MapItem) {
+                    final net.minecraft.world.level.saveddata.maps.MapItemSavedData data = net.minecraft.world.item.MapItem.getSavedData(carried, this.level());
+                    if (data != null) {
+                        data.tickOnCursor(this);
                     }
                 }
-
-                // For players whose tick is skipped (spectators touching unloaded chunks): keeps their markers and holders up to date
-                // without a full inventory tick, which would also update held maps from the world
-                public void tickInventoryMapsWithoutInventoryTick() {
-                    if (this.inventoryMaps.isEmpty()) {
-                        return;
-                    }
-                    for (int i = 0; i < this.inventory.getContainerSize(); i++) {
-                        this.tickInventoryMap(this.inventory.getItem(i));
-                    }
-                    this.checkInventoryMaps();
-                }
-
-                private void tickInventoryMap(final ItemStack itemStack) {
-                    if (itemStack.getItem() instanceof net.minecraft.world.item.MapItem) {
-                        final net.minecraft.world.level.saveddata.maps.MapItemSavedData data = net.minecraft.world.item.MapItem.getSavedData(itemStack, this.level());
-                        if (data != null) {
-                            data.tickCarriedBy(this, itemStack);
-                        }
+                // checkStillInInventory must not modify inventoryMaps, this iterator does not detect concurrent modification
+                for (final java.util.Iterator<net.minecraft.world.level.saveddata.maps.MapItemSavedData> iterator = this.inventoryMaps.iterator(); iterator.hasNext();) {
+                    if (!iterator.next().checkStillInInventory(this)) {
+                        iterator.remove();
                     }
                 }
-                // Paper end - Rework map holder tracking
+            }
 
-            """);
-        } else {
-            source.insert("before Player/tickRegeneration()", """
-                // Paper start - Rework map holder tracking
-                private void checkInventoryMaps() {
-                    final ItemStack carried = this.containerMenu.getCarried();
-                    if (carried.getItem() instanceof net.minecraft.world.item.MapItem) {
-                        final net.minecraft.world.level.saveddata.maps.MapItemSavedData data = net.minecraft.world.item.MapItem.getSavedData(carried, this.level());
-                        if (data != null) {
-                            data.tickOnCursor(this);
-                        }
-                    }
-                    // checkStillInInventory must not modify inventoryMaps, this iterator does not detect concurrent modification
-                    for (final java.util.Iterator<net.minecraft.world.level.saveddata.maps.MapItemSavedData> iterator = this.inventoryMaps.iterator(); iterator.hasNext();) {
-                        if (!iterator.next().checkStillInInventory(this)) {
-                            iterator.remove();
-                        }
+            // For players whose tick is skipped (spectators touching unloaded chunks): keeps their markers and holders up to date
+            // without a full inventory tick, which would also update held maps from the world
+            public void tickInventoryMapsWithoutInventoryTick() {
+                if (this.inventoryMaps.isEmpty()) {
+                    return;
+                }
+                for (int i = 0; i < this.inventory.getContainerSize(); i++) {
+                    this.tickInventoryMap(this.inventory.getItem(i));
+                }
+                this.checkInventoryMaps();
+            }
+
+            private void tickInventoryMap(final ItemStack itemStack) {
+                if (itemStack.getItem() instanceof net.minecraft.world.item.MapItem) {
+                    final net.minecraft.world.level.saveddata.maps.MapItemSavedData data = net.minecraft.world.item.MapItem.getSavedData(itemStack, this.level());
+                    if (data != null) {
+                        data.tickCarriedBy(this, itemStack);
                     }
                 }
+            }
+            // Paper end - Rework map holder tracking
 
-                // For players whose tick is skipped (spectators touching unloaded chunks): keeps their markers and holders up to date
-                // without a full inventory tick, which would also update held maps from the world
-                public void tickInventoryMapsWithoutInventoryTick() {
-                    if (this.inventoryMaps.isEmpty()) {
-                        return;
-                    }
-                    for (int i = 0; i < this.inventory.getContainerSize(); i++) {
-                        this.tickInventoryMap(this.inventory.getItem(i));
-                    }
-                    this.checkInventoryMaps();
-                }
-
-                private void tickInventoryMap(final ItemStack itemStack) {
-                    if (itemStack.getItem() instanceof net.minecraft.world.item.MapItem) {
-                        final net.minecraft.world.level.saveddata.maps.MapItemSavedData data = net.minecraft.world.item.MapItem.getSavedData(itemStack, this.level());
-                        if (data != null) {
-                            data.tickCarriedBy(this, itemStack);
-                        }
+        """);
+        //?} else {
+        /*source.insert("before Player/tickRegeneration()", """
+            // Paper start - Rework map holder tracking
+            private void checkInventoryMaps() {
+                // checkStillInInventory must not modify inventoryMaps, this iterator does not detect concurrent modification
+                for (final java.util.Iterator<net.minecraft.world.level.saveddata.maps.MapItemSavedData> iterator = this.inventoryMaps.iterator(); iterator.hasNext();) {
+                    if (!iterator.next().checkStillInInventory(this)) {
+                        iterator.remove();
                     }
                 }
-                // Paper end - Rework map holder tracking
+            }
 
-            """);
-        }
+            // For players whose tick is skipped (spectators touching unloaded chunks): keeps their markers and holders up to date
+            // without a full inventory tick, which would also update held maps from the world
+            public void tickInventoryMapsWithoutInventoryTick() {
+                if (this.inventoryMaps.isEmpty()) {
+                    return;
+                }
+                for (int i = 0; i < this.inventory.getContainerSize(); i++) {
+                    this.tickInventoryMap(this.inventory.getItem(i));
+                }
+                this.checkInventoryMaps();
+            }
+
+            private void tickInventoryMap(final ItemStack itemStack) {
+                if (itemStack.getItem() instanceof net.minecraft.world.item.MapItem) {
+                    final net.minecraft.world.level.saveddata.maps.MapItemSavedData data = net.minecraft.world.item.MapItem.getSavedData(itemStack, this.level());
+                    if (data != null) {
+                        data.tickCarriedBy(this, itemStack);
+                    }
+                }
+            }
+            // Paper end - Rework map holder tracking
+
+        """);
+        *///?}
         source.replace("Player/hurtServer(ServerLevel, DamageSource, float)/call removeEntitiesOnShoulder", """
                 // this.removeEntitiesOnShoulder(); // CraftBukkit - moved down
         """);
         source.replace("Player/hurtServer(ServerLevel, DamageSource, float)/float_literal [1/4]", """
                         return false; // CraftBukkit - damage = 0.0F -> return false
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Player/hurtServer(ServerLevel, DamageSource, float)/call hurtServer", """
-                    // return damage != 0.0F && super.hurtServer(level, source, damage);
-                    // CraftBukkit start - Don't filter out 0 damage
-                    boolean damaged = super.hurtServer(level, source, damage);
-                    if (damaged) {
-                        this.removeEntitiesOnShoulder();
-                    }
-                    return damaged;
-                    // CraftBukkit end
-            """);
-        } else {
-            source.replace("Player/hurtServer(ServerLevel, DamageSource, float)/return [4/5]", """
-                            // return false; // CraftBukkit - Don't filter out 0 damage
-            """);
-            source.replace("Player/hurtServer(ServerLevel, DamageSource, float)/call hurtServer", """
-                    // CraftBukkit start - Don't filter out 0 damage
-                    final boolean damaged = super.hurtServer(level, source, damage);
-                    if (damaged) {
-                        this.removeEntitiesOnShoulder();
-                    }
-                    // CraftBukkit end - Don't filter out 0 damage
+        //? if >= 26.4.1 {
+        source.replace("Player/hurtServer(ServerLevel, DamageSource, float)/return [4/5]", """
+                        // return false; // CraftBukkit - Don't filter out 0 damage
+        """);
+        source.replace("Player/hurtServer(ServerLevel, DamageSource, float)/call hurtServer", """
+                // CraftBukkit start - Don't filter out 0 damage
+                final boolean damaged = super.hurtServer(level, source, damage);
+                if (damaged) {
+                    this.removeEntitiesOnShoulder();
+                }
+                // CraftBukkit end - Don't filter out 0 damage
 
-                    return damaged; // CraftBukkit - Don't filter out 0 damage
-            """);
-        }
+                return damaged; // CraftBukkit - Don't filter out 0 damage
+        """);
+        //?} else {
+        /*source.replace("Player/hurtServer(ServerLevel, DamageSource, float)/call hurtServer", """
+                // return damage != 0.0F && super.hurtServer(level, source, damage);
+                // CraftBukkit start - Don't filter out 0 damage
+                boolean damaged = super.hurtServer(level, source, damage);
+                if (damaged) {
+                    this.removeEntitiesOnShoulder();
+                }
+                return damaged;
+                // CraftBukkit end
+        """);
+        *///?}
         source.replace("Player/blockUsingItem(ServerLevel, LivingEntity, DamageSource, float, boolean)/call disable", """
                     blocksAttacks.disable(level, this, secondsToDisableBlocking, itemBlockingWith, attacker); // Paper - Add PlayerShieldDisableEvent
         """);
@@ -273,21 +273,21 @@ public final class Player implements SourceMixin {
         source.insert("before Player/attack(Entity)/float_literal [4/7]", """
                                 damageSource = damageSource.critical(); // Paper - critical damage API
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Player/attack(Entity)/call causeFoodExhaustion", """
-                                    this.causeFoodExhaustion(this.level().spigotConfig.combatExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
-            """);
-            source.replace("Player/playServerSideSound(SoundEvent)/call getX", """
-                    sendSoundEffect(this, this.getX(), this.getY(), this.getZ(), sound, this.getSoundSource(), 1.0F, 1.0F); // Paper - send while respecting visibility
-            """);
-        } else {
-            source.replace("Player/attack(Entity)/call causeFoodExhaustion", """
-                                    this.causeFoodExhaustion(this.level().paperConfig().hunger.combatExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
-            """);
-            source.replace("Player/playServerSideSound(SoundEvent)/call getX", """
-                    sendSoundEffect(this, this.getX(), this.getY(), this.getZ(), sound, this.getSoundSource()); // Paper - send while respecting visibility
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Player/attack(Entity)/call causeFoodExhaustion", """
+                                this.causeFoodExhaustion(this.level().paperConfig().hunger.combatExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
+        """);
+        source.replace("Player/playServerSideSound(SoundEvent)/call getX", """
+                sendSoundEffect(this, this.getX(), this.getY(), this.getZ(), sound, this.getSoundSource()); // Paper - send while respecting visibility
+        """);
+        //?} else {
+        /*source.replace("Player/attack(Entity)/call causeFoodExhaustion", """
+                                this.causeFoodExhaustion(this.level().spigotConfig.combatExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
+        """);
+        source.replace("Player/playServerSideSound(SoundEvent)/call getX", """
+                sendSoundEffect(this, this.getX(), this.getY(), this.getZ(), sound, this.getSoundSource(), 1.0F, 1.0F); // Paper - send while respecting visibility
+        """);
+        *///?}
         source.replace("Player/deflectProjectile(Entity)/entity", """
             private boolean deflectProjectile(final Entity entity, final java.util.function.BooleanSupplier callEvent) { // Paper - damage events
         """);
@@ -309,11 +309,12 @@ public final class Player implements SourceMixin {
                     }
                     // Paper end - Configurable sprint interruption on attack
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Player/causeExtraKnockback(Entity, float, Vec3, DamageSource, float, boolean)/call send", """
-                        // CraftBukkit start - Add Velocity Event
-                        boolean cancelled = false;
-                        org.bukkit.entity.Player player = (org.bukkit.entity.Player) entity.getBukkitEntity();
+        //? if >= 26.4.1 {
+        source.insert("before Player/causeExtraKnockback(Entity, float, Vec3, DamageSource, float, boolean)/call send", """
+                    // CraftBukkit start - Add Velocity Event
+                    boolean cancelled = false;
+                    if (entity instanceof final ServerPlayer directHitPlayer) {
+                        org.bukkit.entity.Player player = directHitPlayer.getBukkitEntity();
                         org.bukkit.util.Vector velocity = org.bukkit.craftbukkit.util.CraftVector.toBukkit(oldMovement);
 
                         org.bukkit.event.player.PlayerVelocityEvent event = new org.bukkit.event.player.PlayerVelocityEvent(player, velocity.clone());
@@ -324,38 +325,37 @@ public final class Player implements SourceMixin {
                         } else if (!velocity.equals(event.getVelocity())) {
                             player.setVelocity(event.getVelocity());
                         }
+                    }
 
-                        if (!cancelled) {
-            """);
-            source.insert("after Player/causeExtraKnockback(Entity, float, Vec3, DamageSource, float, boolean)/use oldMovement", """
-                        }
-                        // CraftBukkit end
-            """);
-        } else {
-            source.insert("before Player/causeExtraKnockback(Entity, float, Vec3, DamageSource, float, boolean)/call send", """
-                        // CraftBukkit start - Add Velocity Event
-                        boolean cancelled = false;
-                        if (entity instanceof final ServerPlayer directHitPlayer) {
-                            org.bukkit.entity.Player player = directHitPlayer.getBukkitEntity();
-                            org.bukkit.util.Vector velocity = org.bukkit.craftbukkit.util.CraftVector.toBukkit(oldMovement);
+                    if (!cancelled) {
+                    // CraftBukkit end - Add Velocity Event
+        """);
+        source.insert("after Player/causeExtraKnockback(Entity, float, Vec3, DamageSource, float, boolean)/use oldMovement", """
+                    } // CraftBukkit - Velocity event
+        """);
+        //?} else {
+        /*source.insert("before Player/causeExtraKnockback(Entity, float, Vec3, DamageSource, float, boolean)/call send", """
+                    // CraftBukkit start - Add Velocity Event
+                    boolean cancelled = false;
+                    org.bukkit.entity.Player player = (org.bukkit.entity.Player) entity.getBukkitEntity();
+                    org.bukkit.util.Vector velocity = org.bukkit.craftbukkit.util.CraftVector.toBukkit(oldMovement);
 
-                            org.bukkit.event.player.PlayerVelocityEvent event = new org.bukkit.event.player.PlayerVelocityEvent(player, velocity.clone());
-                            this.level().getCraftServer().getPluginManager().callEvent(event);
+                    org.bukkit.event.player.PlayerVelocityEvent event = new org.bukkit.event.player.PlayerVelocityEvent(player, velocity.clone());
+                    this.level().getCraftServer().getPluginManager().callEvent(event);
 
-                            if (event.isCancelled()) {
-                                cancelled = true;
-                            } else if (!velocity.equals(event.getVelocity())) {
-                                player.setVelocity(event.getVelocity());
-                            }
-                        }
+                    if (event.isCancelled()) {
+                        cancelled = true;
+                    } else if (!velocity.equals(event.getVelocity())) {
+                        player.setVelocity(event.getVelocity());
+                    }
 
-                        if (!cancelled) {
-                        // CraftBukkit end - Add Velocity Event
-            """);
-            source.insert("after Player/causeExtraKnockback(Entity, float, Vec3, DamageSource, float, boolean)/use oldMovement", """
-                        } // CraftBukkit - Velocity event
-            """);
-        }
+                    if (!cancelled) {
+        """);
+        source.insert("after Player/causeExtraKnockback(Entity, float, Vec3, DamageSource, float, boolean)/use oldMovement", """
+                    }
+                    // CraftBukkit end
+        """);
+        *///?}
         source.replace("Player/doSweepAttack(Entity, float, DamageSource, float)/call hurtServer", """
                             // Paper start - Only apply knockback if the event is not canceled
                             nearby.lastDamageCancelled = false;
@@ -381,15 +381,15 @@ public final class Player implements SourceMixin {
                 final float dmgFinal = magicBoost; // Paper - damage events
                 if (dealsKnockback && this.deflectProjectile(target, () -> !org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(target, damageSource, dmgFinal, false))) { // Paper - damage events
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Player/stabAttack(EquipmentSlot, Entity, float, boolean, boolean, boolean)/call causeFoodExhaustion", """
-                    this.causeFoodExhaustion(this.level().spigotConfig.combatExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
-            """);
-        } else {
-            source.replace("Player/stabAttack(EquipmentSlot, Entity, float, boolean, boolean, boolean)/call causeFoodExhaustion", """
-                    this.causeFoodExhaustion(this.level().paperConfig().hunger.combatExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Player/stabAttack(EquipmentSlot, Entity, float, boolean, boolean, boolean)/call causeFoodExhaustion", """
+                this.causeFoodExhaustion(this.level().paperConfig().hunger.combatExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
+        """);
+        //?} else {
+        /*source.replace("Player/stabAttack(EquipmentSlot, Entity, float, boolean, boolean, boolean)/call causeFoodExhaustion", """
+                this.causeFoodExhaustion(this.level().spigotConfig.combatExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.ATTACK); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
+        """);
+        *///?}
         source.replace("before Player/remove(Entity.RemovalReason)/reason", "after Player/remove(Entity.RemovalReason)/call remove", """
             public void remove(final Entity.RemovalReason reason, org.bukkit.event.entity.EntityRemoveEvent.@Nullable Cause eventCause) { // CraftBukkit - add Bukkit remove cause
                 super.remove(reason, eventCause); // CraftBukkit - add Bukkit remove cause
@@ -425,35 +425,35 @@ public final class Player implements SourceMixin {
         source.replace("before Player/getXpNeededForNextLevel()/block [3/3]", "before Player/getXpNeededForNextLevel()/conditional_expression", """
                 } else { // Paper - diff on change; calculateTotalExperiencePoints
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Player/causeFoodExhaustion(float)", """
-                // Paper start - send while respecting visibility
-                private static void sendSoundEffect(Player fromEntity, double x, double y, double z, SoundEvent soundEffect, SoundSource soundCategory, float volume, float pitch) {
-                    fromEntity.level().playSound(fromEntity, x, y, z, soundEffect, soundCategory, volume, pitch); // This will not send the effect to the entity itself
-                    if (fromEntity instanceof ServerPlayer serverPlayer) {
-                        serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(soundEffect), soundCategory, x, y, z, volume, pitch, fromEntity.random.nextLong()));
-                    }
-                }
-                // Paper end - send while respecting visibility
+        //? if >= 26.4.1 {
+        source.insert("before Player/causeFoodExhaustion(float)", """
+            // Paper start - send while respecting visibility
+            private static void sendSoundEffect(Player fromEntity, double x, double y, double z, SoundEvent soundEffect, SoundSource soundCategory) {
+                sendSoundEffect(fromEntity, x, y, z, soundEffect, soundCategory, 1.0F, 1.0F);
+            }
 
-            """);
-        } else {
-            source.insert("before Player/causeFoodExhaustion(float)", """
-                // Paper start - send while respecting visibility
-                private static void sendSoundEffect(Player fromEntity, double x, double y, double z, SoundEvent soundEffect, SoundSource soundCategory) {
-                    sendSoundEffect(fromEntity, x, y, z, soundEffect, soundCategory, 1.0F, 1.0F);
+            private static void sendSoundEffect(Player fromEntity, double x, double y, double z, SoundEvent soundEffect, SoundSource soundCategory, float volume, float pitch) {
+                fromEntity.level().playSound(fromEntity, x, y, z, soundEffect, soundCategory, volume, pitch); // This will not send the effect to the entity itself
+                if (fromEntity instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(soundEffect), soundCategory, x, y, z, volume, pitch, fromEntity.random.nextLong()));
                 }
+            }
+            // Paper end - send while respecting visibility
 
-                private static void sendSoundEffect(Player fromEntity, double x, double y, double z, SoundEvent soundEffect, SoundSource soundCategory, float volume, float pitch) {
-                    fromEntity.level().playSound(fromEntity, x, y, z, soundEffect, soundCategory, volume, pitch); // This will not send the effect to the entity itself
-                    if (fromEntity instanceof ServerPlayer serverPlayer) {
-                        serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(soundEffect), soundCategory, x, y, z, volume, pitch, fromEntity.random.nextLong()));
-                    }
+        """);
+        //?} else {
+        /*source.insert("before Player/causeFoodExhaustion(float)", """
+            // Paper start - send while respecting visibility
+            private static void sendSoundEffect(Player fromEntity, double x, double y, double z, SoundEvent soundEffect, SoundSource soundCategory, float volume, float pitch) {
+                fromEntity.level().playSound(fromEntity, x, y, z, soundEffect, soundCategory, volume, pitch); // This will not send the effect to the entity itself
+                if (fromEntity instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(soundEffect), soundCategory, x, y, z, volume, pitch, fromEntity.random.nextLong()));
                 }
-                // Paper end - send while respecting visibility
+            }
+            // Paper end - send while respecting visibility
 
-            """);
-        }
+        """);
+        *///?}
         source.insert("before Player/causeFoodExhaustion(float)/access abilities", """
                 // CraftBukkit start
                 this.causeFoodExhaustion(amount, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.UNKNOWN);
@@ -470,79 +470,79 @@ public final class Player implements SourceMixin {
                         }
                         // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before Player/onAttack()/block", "after Player/onAttack()/call onAttack", """
-                // Paper start
-                public void onAttack(@Nullable Entity entity) {
-                    if (entity != null) {
-                        if (new com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent((org.bukkit.entity.Player) this.getBukkitEntity(), entity.getBukkitEntity(), this.getAttackStrengthScale(0F)).callEvent()) {
-                            this.resetOnlyAttackStrengthTicker();
-                        }
-                    } else {
+        //? if >= 26.4.1 {
+        source.replace("before Player/onAttack()/block", "after Player/onAttack()/call onAttack", """
+            // Paper start
+            public void onAttack(@Nullable Entity entity) {
+                if (entity != null) {
+                    if (new com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent((org.bukkit.entity.Player) this.getBukkitEntity(), entity.getBukkitEntity(), this.getAttackStrengthScale(0F)).callEvent()) {
                         this.resetOnlyAttackStrengthTicker();
                     }
-                    super.onAttack(entity);
-                // Paper end
+                } else {
+                    this.resetOnlyAttackStrengthTicker();
+                }
+                super.onAttack(entity);
+            // Paper end
+        """);
+        source.insert("before Player/resetOnlyAttackStrengthTicker()", """
+            // Paper start - Force update attributes.
+            @Override
+            public void detectEquipmentUpdates() {
+                super.detectEquipmentUpdates();
+
+                if (!io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.updateEquipmentOnPlayerActions) {
+                    return;
                 }
 
-                // Paper start - Force update attributes.
-                @Override
-                public void detectEquipmentUpdates() {
-                    super.detectEquipmentUpdates();
-
-                    if (!io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.updateEquipmentOnPlayerActions) {
-                        return;
+                // Copied from the tick method
+                ItemStack mainHandItemStack = this.getMainHandItem();
+                if (!ItemStack.matches(this.lastItemInMainHand, mainHandItemStack)) {
+                    if (!ItemStack.isSameItem(this.lastItemInMainHand, mainHandItemStack)) {
+                        this.resetAttackStrengthTicker();
                     }
 
-                    // Copied from the tick method
-                    ItemStack mainHandItemStack = this.getMainHandItem();
-                    if (!ItemStack.matches(this.lastItemInMainHand, mainHandItemStack)) {
-                        if (!ItemStack.isSameItem(this.lastItemInMainHand, mainHandItemStack)) {
-                            this.resetAttackStrengthTicker();
-                        }
+                    this.lastItemInMainHand = mainHandItemStack.copy();
+                }
+            }
+            // Paper end - Force update attributes.
 
-                        this.lastItemInMainHand = mainHandItemStack.copy();
-                    }
-            """);
-            source.insert("after Player/onAttack()", "    // Paper end - Force update attributes.\n");
-        } else {
-            source.replace("before Player/onAttack()/block", "after Player/onAttack()/call onAttack", """
-                // Paper start
-                public void onAttack(@Nullable Entity entity) {
-                    if (entity != null) {
-                        if (new com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent((org.bukkit.entity.Player) this.getBukkitEntity(), entity.getBukkitEntity(), this.getAttackStrengthScale(0F)).callEvent()) {
-                            this.resetOnlyAttackStrengthTicker();
-                        }
-                    } else {
+        """);
+        //?} else {
+        /*source.replace("before Player/onAttack()/block", "after Player/onAttack()/call onAttack", """
+            // Paper start
+            public void onAttack(@Nullable Entity entity) {
+                if (entity != null) {
+                    if (new com.destroystokyo.paper.event.player.PlayerAttackEntityCooldownResetEvent((org.bukkit.entity.Player) this.getBukkitEntity(), entity.getBukkitEntity(), this.getAttackStrengthScale(0F)).callEvent()) {
                         this.resetOnlyAttackStrengthTicker();
                     }
-                    super.onAttack(entity);
-                // Paper end
-            """);
-            source.insert("before Player/resetOnlyAttackStrengthTicker()", """
-                // Paper start - Force update attributes.
-                @Override
-                public void detectEquipmentUpdates() {
-                    super.detectEquipmentUpdates();
-
-                    if (!io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.updateEquipmentOnPlayerActions) {
-                        return;
-                    }
-
-                    // Copied from the tick method
-                    ItemStack mainHandItemStack = this.getMainHandItem();
-                    if (!ItemStack.matches(this.lastItemInMainHand, mainHandItemStack)) {
-                        if (!ItemStack.isSameItem(this.lastItemInMainHand, mainHandItemStack)) {
-                            this.resetAttackStrengthTicker();
-                        }
-
-                        this.lastItemInMainHand = mainHandItemStack.copy();
-                    }
+                } else {
+                    this.resetOnlyAttackStrengthTicker();
                 }
-                // Paper end - Force update attributes.
+                super.onAttack(entity);
+            // Paper end
+            }
 
-            """);
-        }
+            // Paper start - Force update attributes.
+            @Override
+            public void detectEquipmentUpdates() {
+                super.detectEquipmentUpdates();
+
+                if (!io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.updateEquipmentOnPlayerActions) {
+                    return;
+                }
+
+                // Copied from the tick method
+                ItemStack mainHandItemStack = this.getMainHandItem();
+                if (!ItemStack.matches(this.lastItemInMainHand, mainHandItemStack)) {
+                    if (!ItemStack.isSameItem(this.lastItemInMainHand, mainHandItemStack)) {
+                        this.resetAttackStrengthTicker();
+                    }
+
+                    this.lastItemInMainHand = mainHandItemStack.copy();
+                }
+        """);
+        source.insert("after Player/onAttack()", "    // Paper end - Force update attributes.\n");
+        *///?}
         source.insert("before Player/getProjectile(ItemStack)", """
             // Paper start - PlayerReadyArrowEvent
             // We pass a result mutable boolean in to allow the caller of this method to know if the event was cancelled.

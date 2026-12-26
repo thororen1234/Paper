@@ -10,10 +10,10 @@ public final class WitherSkeleton implements SourceMixin {
         source.replace("WitherSkeleton/doHurtTarget(ServerLevel, Entity)/call addEffect", """
                     livingEntity.addEffect(new MobEffectInstance(MobEffects.WITHER, 200), this, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.ATTACK); // CraftBukkit
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("WitherSkeleton/canBeAffected(MobEffectInstance)/call is", """
-                    return (!newEffect.is(MobEffects.WITHER) || !this.level().paperConfig().entities.mobEffects.immuneToWitherEffect.witherSkeleton) && super.canBeAffected(newEffect); // Paper - Add config for mobs immune to default effects
-            """);
-        }
+        //? if < 26.4.1 {
+        /*source.replace("WitherSkeleton/canBeAffected(MobEffectInstance)/call is", """
+                return (!newEffect.is(MobEffects.WITHER) || !this.level().paperConfig().entities.mobEffects.immuneToWitherEffect.witherSkeleton) && super.canBeAffected(newEffect); // Paper - Add config for mobs immune to default effects
+        """);
+        *///?}
     }
 }

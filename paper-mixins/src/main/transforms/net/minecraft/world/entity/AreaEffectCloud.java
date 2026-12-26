@@ -25,61 +25,61 @@ public final class AreaEffectCloud implements SourceMixin {
         source.replace("AreaEffectCloud/serverTick(ServerLevel)/call discard [2/4]", """
                                 this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before AreaEffectCloud/serverTick(ServerLevel)/entity", """
-                                        List<org.bukkit.entity.LivingEntity> bukkitEntities = new java.util.ArrayList<>(); // CraftBukkit
-            """);
-            source.insert("before AreaEffectCloud/serverTick(ServerLevel)/call put", """
-                                                    // CraftBukkit start
-                                                    bukkitEntities.add(entity.getBukkitEntity());
-                                                }
-                                            }
-                                        }
-                                        org.bukkit.event.entity.AreaEffectCloudApplyEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callAreaEffectCloudApplyEvent(this, bukkitEntities);
-                                        if (!event.isCancelled()) {
-                                            for (org.bukkit.entity.LivingEntity bukkitLivingEntity : event.getAffectedEntities()) {
-                                                if (bukkitLivingEntity instanceof org.bukkit.craftbukkit.entity.CraftLivingEntity craftLivingEntity) {
-                                                    LivingEntity entity = craftLivingEntity.getHandle();
-                                                    // CraftBukkit end
-            """);
-        } else {
-            source.insert("before AreaEffectCloud/serverTick(ServerLevel)/entity", """
-                                        List<org.bukkit.entity.LivingEntity> bukkitEntities = new java.util.ArrayList<>(); // CraftBukkit
-                                        // Paper start - match vanilla cloud shrinking
-                                        float walkRadius = radius;
-                                        int walkDuration = this.duration;
-                                        // Paper end - match vanilla cloud shrinking
-            """);
-            source.replace("AreaEffectCloud/serverTick(ServerLevel)/use dist", """
-                                                if (dist <= walkRadius * walkRadius) { // Paper - match vanilla cloud shrinking
-                                                    // CraftBukkit start
-                                                    bukkitEntities.add(entity.getBukkitEntity());
-                                                    // Paper start - match vanilla cloud shrinking
-                                                    if (this.radiusOnUse != 0.0F) {
-                                                        walkRadius += this.radiusOnUse;
-                                                        if (walkRadius < 0.5F) {
-                                                            break;
-                                                        }
+        //? if >= 26.4.1 {
+        source.insert("before AreaEffectCloud/serverTick(ServerLevel)/entity", """
+                                    List<org.bukkit.entity.LivingEntity> bukkitEntities = new java.util.ArrayList<>(); // CraftBukkit
+                                    // Paper start - match vanilla cloud shrinking
+                                    float walkRadius = radius;
+                                    int walkDuration = this.duration;
+                                    // Paper end - match vanilla cloud shrinking
+        """);
+        source.replace("AreaEffectCloud/serverTick(ServerLevel)/use dist", """
+                                            if (dist <= walkRadius * walkRadius) { // Paper - match vanilla cloud shrinking
+                                                // CraftBukkit start
+                                                bukkitEntities.add(entity.getBukkitEntity());
+                                                // Paper start - match vanilla cloud shrinking
+                                                if (this.radiusOnUse != 0.0F) {
+                                                    walkRadius += this.radiusOnUse;
+                                                    if (walkRadius < 0.5F) {
+                                                        break;
                                                     }
+                                                }
 
-                                                    if (this.durationOnUse != 0 && walkDuration != INFINITE_DURATION) {
-                                                        walkDuration = walkDuration + this.durationOnUse;
-                                                        if (walkDuration <= 0) {
-                                                            break;
-                                                        }
+                                                if (this.durationOnUse != 0 && walkDuration != INFINITE_DURATION) {
+                                                    walkDuration = walkDuration + this.durationOnUse;
+                                                    if (walkDuration <= 0) {
+                                                        break;
                                                     }
-                                                    // Paper end - match vanilla cloud shrinking
                                                 }
+                                                // Paper end - match vanilla cloud shrinking
                                             }
                                         }
-                                        org.bukkit.event.entity.AreaEffectCloudApplyEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callAreaEffectCloudApplyEvent(this, bukkitEntities);
-                                        if (!event.isCancelled()) {
-                                            for (org.bukkit.entity.LivingEntity bukkitLivingEntity : event.getAffectedEntities()) {
-                                                if (bukkitLivingEntity instanceof org.bukkit.craftbukkit.entity.CraftLivingEntity craftLivingEntity) {
-                                                    LivingEntity entity = craftLivingEntity.getHandle();
-                                                    // CraftBukkit end
-            """);
-        }
+                                    }
+                                    org.bukkit.event.entity.AreaEffectCloudApplyEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callAreaEffectCloudApplyEvent(this, bukkitEntities);
+                                    if (!event.isCancelled()) {
+                                        for (org.bukkit.entity.LivingEntity bukkitLivingEntity : event.getAffectedEntities()) {
+                                            if (bukkitLivingEntity instanceof org.bukkit.craftbukkit.entity.CraftLivingEntity craftLivingEntity) {
+                                                LivingEntity entity = craftLivingEntity.getHandle();
+                                                // CraftBukkit end
+        """);
+        //?} else {
+        /*source.insert("before AreaEffectCloud/serverTick(ServerLevel)/entity", """
+                                    List<org.bukkit.entity.LivingEntity> bukkitEntities = new java.util.ArrayList<>(); // CraftBukkit
+        """);
+        source.insert("before AreaEffectCloud/serverTick(ServerLevel)/call put", """
+                                                // CraftBukkit start
+                                                bukkitEntities.add(entity.getBukkitEntity());
+                                            }
+                                        }
+                                    }
+                                    org.bukkit.event.entity.AreaEffectCloudApplyEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callAreaEffectCloudApplyEvent(this, bukkitEntities);
+                                    if (!event.isCancelled()) {
+                                        for (org.bukkit.entity.LivingEntity bukkitLivingEntity : event.getAffectedEntities()) {
+                                            if (bukkitLivingEntity instanceof org.bukkit.craftbukkit.entity.CraftLivingEntity craftLivingEntity) {
+                                                LivingEntity entity = craftLivingEntity.getHandle();
+                                                // CraftBukkit end
+        """);
+        *///?}
         source.replace("AreaEffectCloud/serverTick(ServerLevel)/call addEffect", """
                                                         entity.addEffect(new MobEffectInstance(effect), this, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD); // CraftBukkit
         """);

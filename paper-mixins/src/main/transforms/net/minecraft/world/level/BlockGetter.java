@@ -50,12 +50,12 @@ public final class BlockGetter implements SourceMixin {
                 return traverseBlocks(c.getFrom(), c.getTo(), c, (context, pos) -> {
                     return this.clip(context, pos, canCollide); // CraftBukkit - moved into separate method // Paper - Add predicate for blocks when raytracing
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("before BlockGetter/traverseBlocks(Vec3, Vec3, C, BiFunction<C, BlockPos, @Nullable T>, Function<C, T>)/tDeltaX", "after BlockGetter/traverseBlocks(Vec3, Vec3, C, BiFunction<C, BlockPos, @Nullable T>, Function<C, T>)/tDeltaZ", """
-                    double tDeltaX = signX == 0 ? Double.MAX_VALUE : Math.min(signX / dx, Double.MAX_VALUE); // Paper - prevent infinity
-                    double tDeltaY = signY == 0 ? Double.MAX_VALUE : Math.min(signY / dy, Double.MAX_VALUE); // Paper - prevent infinity
-                    double tDeltaZ = signZ == 0 ? Double.MAX_VALUE : Math.min(signZ / dz, Double.MAX_VALUE); // Paper - prevent infinity
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before BlockGetter/traverseBlocks(Vec3, Vec3, C, BiFunction<C, BlockPos, @Nullable T>, Function<C, T>)/tDeltaX", "after BlockGetter/traverseBlocks(Vec3, Vec3, C, BiFunction<C, BlockPos, @Nullable T>, Function<C, T>)/tDeltaZ", """
+                double tDeltaX = signX == 0 ? Double.MAX_VALUE : Math.min(signX / dx, Double.MAX_VALUE); // Paper - prevent infinity
+                double tDeltaY = signY == 0 ? Double.MAX_VALUE : Math.min(signY / dy, Double.MAX_VALUE); // Paper - prevent infinity
+                double tDeltaZ = signZ == 0 ? Double.MAX_VALUE : Math.min(signZ / dz, Double.MAX_VALUE); // Paper - prevent infinity
+        """);
+        //?}
     }
 }

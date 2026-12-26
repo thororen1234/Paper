@@ -22,304 +22,304 @@ public final class ItemStack implements SourceMixin {
                             }
                             // Paper end - adventure; conditionally render translatable components
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ItemStack/validatedStreamCodec(StreamCodec<RegistryFriendlyByteBuf, ItemStack>)/anonymous/decode(RegistryFriendlyByteBuf)/call registryAccess", """
-                                RegistryOps<io.papermc.paper.util.CountingOps.Value> ops = input.registryAccess().createSerializationContext(io.papermc.paper.util.CountingOps.INSTANCE); // Paper - Track codec depth
-            """);
-            source.replace("ItemStack/useOn(UseOnContext)/call useOn", """
-                        // CraftBukkit start - handle all block place event logic here
-                        DataComponentPatch previousPatch = this.components.asPatch();
-                        int previousCount = this.getCount();
-                        ServerLevel level = (ServerLevel) context.getLevel();
-                        boolean isBonemeal = usedItem == Items.BONE_MEAL;
+        //? if >= 26.4.1 {
+        source.replace("ItemStack/validatedStreamCodec(StreamCodec<RegistryFriendlyByteBuf, ItemStack>)/anonymous/decode(RegistryFriendlyByteBuf)/call registries", """
+                            RegistryOps<io.papermc.paper.util.CountingOps.Value> ops = input.registries().createSerializationContext(io.papermc.paper.util.CountingOps.INSTANCE); // Paper - Track codec depth
+        """);
+        source.replace("ItemStack/useOn(UseOnContext)/call useOn", """
+                    // CraftBukkit start - handle all block place event logic here
+                    DataComponentPatch previousPatch = this.components.asPatch();
+                    int previousCount = this.getCount();
+                    ServerLevel level = (ServerLevel) context.getLevel();
+                    boolean isBonemeal = usedItem == Items.BONE_MEAL;
 
-                        if (!(usedItem instanceof BucketItem)) {
-                            level.captureBlockStates = true;
-                            level.captureTreeGeneration = isBonemeal;
+                    if (!(usedItem instanceof BucketItem)) {
+                        level.captureBlockStates = true;
+                        level.captureTreeGeneration = isBonemeal;
+                    }
+                    List<net.minecraft.world.entity.item.ItemEntity> previousCapturedDrops = level.captureDrops; // Paper - Don't leak drops of reverted block changes
+                    level.captureDrops = new java.util.ArrayList<>(); // Paper - Don't leak drops of reverted block changes
+
+                    List<org.bukkit.craftbukkit.block.CraftBlockState> capturedBlockStates;
+                    List<net.minecraft.world.level.block.entity.BlockEntity> capturedBlockEntities;
+                    List<net.minecraft.world.entity.item.ItemEntity> capturedDrops; // Paper - Don't leak drops of reverted block changes
+                    org.bukkit.TreeType treeType;
+                    InteractionResult result;
+                    try {
+                        result = usedItem.useOn(context);
+                    } finally {
+                        level.captureBlockStates = false;
+                        level.captureTreeGeneration = false;
+                        // Paper start - Don't leak drops of reverted block changes
+                        capturedDrops = level.captureDrops;
+                        level.captureDrops = previousCapturedDrops;
+                        // Paper end - Don't leak drops of reverted block changes
+
+                        capturedBlockStates = new java.util.ArrayList<>(level.capturedBlockStates.values());
+                        level.capturedBlockStates.clear();
+
+                        capturedBlockEntities = new java.util.ArrayList<>(level.capturedBlockEntities.values());
+                        level.capturedBlockEntities.clear();
+
+                        treeType = net.minecraft.world.level.block.SaplingBlock.treeType;
+                        net.minecraft.world.level.block.SaplingBlock.treeType = null;
+                    }
+
+                    DataComponentPatch newPatch = this.components.asPatch();
+                    int newCount = this.getCount();
+                    this.setCount(previousCount);
+                    this.restorePatch(previousPatch);
+
+                    if (result.consumesAction() && isBonemeal && !capturedBlockStates.isEmpty()) {
+                        org.bukkit.Location location = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level);
+                        org.bukkit.event.world.StructureGrowEvent structureEvent = null;
+                        if (treeType != null) {
+                            structureEvent = new org.bukkit.event.world.StructureGrowEvent(location, treeType, true, (org.bukkit.entity.Player) player.getBukkitEntity(), (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
+                            org.bukkit.Bukkit.getPluginManager().callEvent(structureEvent);
                         }
 
-                        List<org.bukkit.craftbukkit.block.CraftBlockState> capturedBlockStates;
-                        List<net.minecraft.world.level.block.entity.BlockEntity> capturedBlockEntities;
-                        org.bukkit.TreeType treeType;
-                        InteractionResult result;
-                        try {
-                            result = usedItem.useOn(context);
-                        } finally {
-                            level.captureBlockStates = false;
-                            level.captureTreeGeneration = false;
+                        org.bukkit.event.block.BlockFertilizeEvent fertilizeEvent = new org.bukkit.event.block.BlockFertilizeEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), (org.bukkit.entity.Player) player.getBukkitEntity(), (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
+                        fertilizeEvent.setCancelled(structureEvent != null && structureEvent.isCancelled());
+                        org.bukkit.Bukkit.getPluginManager().callEvent(fertilizeEvent);
 
-                            capturedBlockStates = new java.util.ArrayList<>(level.capturedBlockStates.values());
-                            level.capturedBlockStates.clear();
-
-                            capturedBlockEntities = new java.util.ArrayList<>(level.capturedBlockEntities.values());
-                            level.capturedBlockEntities.clear();
-
-                            treeType = net.minecraft.world.level.block.SaplingBlock.treeType;
-                            net.minecraft.world.level.block.SaplingBlock.treeType = null;
-                        }
-
-                        DataComponentPatch newPatch = this.components.asPatch();
-                        int newCount = this.getCount();
-                        this.setCount(previousCount);
-                        this.restorePatch(previousPatch);
-
-                        if (result.consumesAction() && isBonemeal && !capturedBlockStates.isEmpty()) {
-                            org.bukkit.Location location = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level);
-                            org.bukkit.event.world.StructureGrowEvent structureEvent = null;
-                            if (treeType != null) {
-                                structureEvent = new org.bukkit.event.world.StructureGrowEvent(location, treeType, true, (org.bukkit.entity.Player) player.getBukkitEntity(), (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
-                                org.bukkit.Bukkit.getPluginManager().callEvent(structureEvent);
+                        if (!fertilizeEvent.isCancelled()) {
+                            // Change the stack to its new contents if it hasn't been tampered with.
+                            if (this.getCount() == previousCount && Objects.equals(this.components.asPatch(), previousPatch)) {
+                                this.restorePatch(newPatch);
+                                this.setCount(newCount);
                             }
-
-                            org.bukkit.event.block.BlockFertilizeEvent fertilizeEvent = new org.bukkit.event.block.BlockFertilizeEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), (org.bukkit.entity.Player) player.getBukkitEntity(), (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
-                            fertilizeEvent.setCancelled(structureEvent != null && structureEvent.isCancelled());
-                            org.bukkit.Bukkit.getPluginManager().callEvent(fertilizeEvent);
-
-                            if (!fertilizeEvent.isCancelled()) {
-                                // Change the stack to its new contents if it hasn't been tampered with.
-                                if (this.getCount() == previousCount && Objects.equals(this.components.asPatch(), previousPatch)) {
-                                    this.restorePatch(newPatch);
-                                    this.setCount(newCount);
-                                }
-                                for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
-                                    // SPIGOT-7572 - Move fix for SPIGOT-7248 to CapturedBlockState, to allow bees in bee nest
-                                    snapshot.place(snapshot.getFlags());
-                                    level.checkCapturedTreeStateForObserverNotify(pos, snapshot); // Paper - notify observers even if grow failed
-                                }
-                                player.awardStat(Stats.ITEM_USED.get(usedItem)); // SPIGOT-7236 - award stat
+                            for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
+                                // SPIGOT-7572 - Move fix for SPIGOT-7248 to CapturedBlockState, to allow bees in bee nest
+                                snapshot.place(snapshot.getFlags());
+                                level.checkCapturedTreeStateForObserverNotify(pos, snapshot); // Paper - notify observers even if grow failed
                             }
-                            return result;
-                        }
-
-            """);
-            source.replace("before ItemStack/useOn(UseOnContext)/call get", "after ItemStack/useOn(UseOnContext)/use resultItemStack", """
-                            InteractionHand hand = context.getHand();
-                            org.bukkit.event.block.BlockPlaceEvent placeEvent = null;
-                            if (capturedBlockStates.size() > 1) {
-                                placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockMultiPlaceEvent(level, player, hand, (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates, pos);
-                            } else if (capturedBlockStates.size() == 1 && usedItem != Items.POWDER_SNOW_BUCKET) { // Paper - Fix cancelled powdered snow bucket placement
-                                placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent(level, player, hand, capturedBlockStates.getFirst(), pos);
-                            }
-
-                            if (placeEvent != null && (placeEvent.isCancelled() || !placeEvent.canBuild())) {
-                                result = InteractionResult.FAIL; // cancel placement
-                                // PAIL: Remove this when MC-99075 fixed
-                                player.containerMenu.forceHeldSlot(hand);
-                                // revert back all captured blocks
-                                for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
-                                    snapshot.revertPlace(true); // poi updates needs to be skipped since the poi were never registered as part of the capture
-                                }
-                            } else {
-                                // Change the stack to its new contents if it hasn't been tampered with.
-                                if (this.getCount() == previousCount && Objects.equals(this.components.asPatch(), previousPatch)) {
-                                    this.restorePatch(newPatch);
-                                    this.setCount(newCount);
-                                }
-
-                                for (net.minecraft.world.level.block.entity.BlockEntity blockEntity : capturedBlockEntities) {
-                                    level.setBlockEntity(blockEntity);
-                                }
-
-                                for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
-                                    net.minecraft.world.level.block.state.BlockState oldBlock = snapshot.getHandle();
-                                    BlockPos newPos = snapshot.getPosition();
-                                    net.minecraft.world.level.block.state.BlockState block = level.getBlockState(newPos);
-
-                                    if (!(block.getBlock() instanceof net.minecraft.world.level.block.BaseEntityBlock)) { // Containers get placed automatically
-                                        block.onPlace(level, newPos, oldBlock, true, context);
-                                    }
-
-                                    level.notifyAndUpdatePhysics(newPos, null, oldBlock, block, level.getBlockState(newPos), snapshot.getFlags(), net.minecraft.world.level.block.Block.UPDATE_LIMIT); // send null chunk as chunk.k() returns false by this point
-                                }
-
-                                BlockPos placedPos = success.paperSuccessContext().placedPos();
-                                if (usedItem == Items.WITHER_SKELETON_SKULL && placedPos != null) { // Special case skulls to allow wither spawns to be cancelled
-                                    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(placedPos);
-                                    if (blockEntity instanceof net.minecraft.world.level.block.entity.SkullBlockEntity placedSkull) {
-                                        net.minecraft.world.level.block.WitherSkullBlock.checkSpawn(level, placedPos, placedSkull);
-                                    }
-                                }
-
-                                if (placedPos != null) {
-                                    if (level.getBlockState(placedPos).getBlock() instanceof net.minecraft.world.level.block.SignBlock sign
-                                        && level.getBlockEntity(placedPos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity signEntity
-                                        && !signEntity.isWaxed()
-                                        && signEntity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasEditableText(player.isTextFilteringEnabled())
-                                        && !signEntity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasMessage(player.isTextFilteringEnabled()) // Paper - don't open editor for signs placed with existing text, re-submitting would strip formatting
-                                    ) {
-                                        sign.openTextEdit(player, signEntity, net.minecraft.world.level.block.entity.SignTextSlot.FRONT, io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.PLACE);
-                                    }
-                                }
-
-                                if (usedItem instanceof BlockItem blockItem && placedPos != null) {
-                                    BlockState placedState = level.getBlockState(placedPos);
-                                    net.minecraft.world.level.block.SoundType soundType = placedState.getSoundType();
-                                    level.playSound(player, pos, blockItem.getPlaceSound(placedState), net.minecraft.sounds.SoundSource.BLOCKS, (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
-                                }
-
-                                player.awardStat(Stats.ITEM_USED.get(usedItem));
-                                ItemStack transformTo = success.heldItemTransformedTo() == null ? this : success.heldItemTransformedTo();
-                                ItemStack resultItemStack = transformTo.applyAfterUseComponentSideEffects(player, stackBeforeUse);
-                                return success.heldItemTransformedTo(resultItemStack);
-                            }
-                            return result;
-                            // CraftBukkit end
-            """);
-        } else {
-            source.replace("ItemStack/validatedStreamCodec(StreamCodec<RegistryFriendlyByteBuf, ItemStack>)/anonymous/decode(RegistryFriendlyByteBuf)/call registries", """
-                                RegistryOps<io.papermc.paper.util.CountingOps.Value> ops = input.registries().createSerializationContext(io.papermc.paper.util.CountingOps.INSTANCE); // Paper - Track codec depth
-            """);
-            source.replace("ItemStack/useOn(UseOnContext)/call useOn", """
-                        // CraftBukkit start - handle all block place event logic here
-                        DataComponentPatch previousPatch = this.components.asPatch();
-                        int previousCount = this.getCount();
-                        ServerLevel level = (ServerLevel) context.getLevel();
-                        boolean isBonemeal = usedItem == Items.BONE_MEAL;
-
-                        if (!(usedItem instanceof BucketItem)) {
-                            level.captureBlockStates = true;
-                            level.captureTreeGeneration = isBonemeal;
-                        }
-                        List<net.minecraft.world.entity.item.ItemEntity> previousCapturedDrops = level.captureDrops; // Paper - Don't leak drops of reverted block changes
-                        level.captureDrops = new java.util.ArrayList<>(); // Paper - Don't leak drops of reverted block changes
-
-                        List<org.bukkit.craftbukkit.block.CraftBlockState> capturedBlockStates;
-                        List<net.minecraft.world.level.block.entity.BlockEntity> capturedBlockEntities;
-                        List<net.minecraft.world.entity.item.ItemEntity> capturedDrops; // Paper - Don't leak drops of reverted block changes
-                        org.bukkit.TreeType treeType;
-                        InteractionResult result;
-                        try {
-                            result = usedItem.useOn(context);
-                        } finally {
-                            level.captureBlockStates = false;
-                            level.captureTreeGeneration = false;
-                            // Paper start - Don't leak drops of reverted block changes
-                            capturedDrops = level.captureDrops;
-                            level.captureDrops = previousCapturedDrops;
-                            // Paper end - Don't leak drops of reverted block changes
-
-                            capturedBlockStates = new java.util.ArrayList<>(level.capturedBlockStates.values());
-                            level.capturedBlockStates.clear();
-
-                            capturedBlockEntities = new java.util.ArrayList<>(level.capturedBlockEntities.values());
-                            level.capturedBlockEntities.clear();
-
-                            treeType = net.minecraft.world.level.block.SaplingBlock.treeType;
-                            net.minecraft.world.level.block.SaplingBlock.treeType = null;
-                        }
-
-                        DataComponentPatch newPatch = this.components.asPatch();
-                        int newCount = this.getCount();
-                        this.setCount(previousCount);
-                        this.restorePatch(previousPatch);
-
-                        if (result.consumesAction() && isBonemeal && !capturedBlockStates.isEmpty()) {
-                            org.bukkit.Location location = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level);
-                            org.bukkit.event.world.StructureGrowEvent structureEvent = null;
-                            if (treeType != null) {
-                                structureEvent = new org.bukkit.event.world.StructureGrowEvent(location, treeType, true, (org.bukkit.entity.Player) player.getBukkitEntity(), (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
-                                org.bukkit.Bukkit.getPluginManager().callEvent(structureEvent);
-                            }
-
-                            org.bukkit.event.block.BlockFertilizeEvent fertilizeEvent = new org.bukkit.event.block.BlockFertilizeEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), (org.bukkit.entity.Player) player.getBukkitEntity(), (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
-                            fertilizeEvent.setCancelled(structureEvent != null && structureEvent.isCancelled());
-                            org.bukkit.Bukkit.getPluginManager().callEvent(fertilizeEvent);
-
-                            if (!fertilizeEvent.isCancelled()) {
-                                // Change the stack to its new contents if it hasn't been tampered with.
-                                if (this.getCount() == previousCount && Objects.equals(this.components.asPatch(), previousPatch)) {
-                                    this.restorePatch(newPatch);
-                                    this.setCount(newCount);
-                                }
-                                for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
-                                    // SPIGOT-7572 - Move fix for SPIGOT-7248 to CapturedBlockState, to allow bees in bee nest
-                                    snapshot.place(snapshot.getFlags());
-                                    level.checkCapturedTreeStateForObserverNotify(pos, snapshot); // Paper - notify observers even if grow failed
-                                }
-                                capturedDrops.forEach(level::addFreshEntity); // Paper - Don't leak drops of reverted block changes
-                                player.awardStat(Stats.ITEM_USED.get(usedItem)); // SPIGOT-7236 - award stat
-                            }
-                            return result;
-                        }
-
-            """);
-            source.replace("before ItemStack/useOn(UseOnContext)/call get", "after ItemStack/useOn(UseOnContext)/call transformAfterSuccessfulInteraction", """
-                            InteractionHand hand = context.getHand();
-                            org.bukkit.event.block.BlockPlaceEvent placeEvent = null;
-                            if (capturedBlockStates.size() > 1) {
-                                placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockMultiPlaceEvent(level, player, hand, (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates, pos);
-                            } else if (capturedBlockStates.size() == 1 && usedItem != Items.POWDER_SNOW_BUCKET) { // Paper - Fix cancelled powdered snow bucket placement
-                                placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent(level, player, hand, capturedBlockStates.getFirst(), pos);
-                            }
-
-                            if (placeEvent != null && (placeEvent.isCancelled() || !placeEvent.canBuild())) {
-                                result = InteractionResult.FAIL; // cancel placement
-                                // PAIL: Remove this when MC-99075 fixed
-                                player.containerMenu.forceHeldSlot(hand);
-                                // revert back all captured blocks
-                                for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
-                                    snapshot.revertPlace(true); // poi updates needs to be skipped since the poi were never registered as part of the capture
-                                }
-                            } else {
-                                // Change the stack to its new contents if it hasn't been tampered with.
-                                if (this.getCount() == previousCount && Objects.equals(this.components.asPatch(), previousPatch)) {
-                                    this.restorePatch(newPatch);
-                                    this.setCount(newCount);
-                                }
-
-                                for (net.minecraft.world.level.block.entity.BlockEntity blockEntity : capturedBlockEntities) {
-                                    level.setBlockEntity(blockEntity);
-                                }
-                                capturedDrops.forEach(level::addFreshEntity); // Paper - Don't leak drops of reverted block changes
-
-                                for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
-                                    net.minecraft.world.level.block.state.BlockState oldBlock = snapshot.getHandle();
-                                    BlockPos newPos = snapshot.getPosition();
-                                    net.minecraft.world.level.block.state.BlockState block = level.getBlockState(newPos);
-
-                                    if (!(block.getBlock() instanceof net.minecraft.world.level.block.BaseEntityBlock)) { // Containers get placed automatically
-                                        block.onPlace(level, newPos, oldBlock, true, context);
-                                    }
-
-                                    level.notifyAndUpdatePhysics(newPos, null, oldBlock, block, level.getBlockState(newPos), snapshot.getFlags(), net.minecraft.world.level.block.Block.UPDATE_LIMIT); // send null chunk as chunk.k() returns false by this point
-                                }
-
-                                BlockPos placedPos = success.paperSuccessContext().placedPos();
-                                if (usedItem == Items.WITHER_SKELETON_SKULL && placedPos != null) { // Special case skulls to allow wither spawns to be cancelled
-                                    net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(placedPos);
-                                    if (blockEntity instanceof net.minecraft.world.level.block.entity.SkullBlockEntity placedSkull) {
-                                        net.minecraft.world.level.block.WitherSkullBlock.checkSpawn(level, placedPos, placedSkull);
-                                    }
-                                }
-
-                                if (placedPos != null) {
-                                    if (level.getBlockState(placedPos).getBlock() instanceof net.minecraft.world.level.block.SignBlock sign
-                                        && level.getBlockEntity(placedPos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity signEntity
-                                        && !signEntity.isWaxed()
-                                        && signEntity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasEditableText(player.isTextFilteringEnabled())
-                                        && !signEntity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasMessage(player.isTextFilteringEnabled()) // Paper - don't open editor for signs placed with existing text, re-submitting would strip formatting
-                                    ) {
-                                        sign.openTextEdit(player, signEntity, net.minecraft.world.level.block.entity.SignTextSlot.FRONT, io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.PLACE);
-                                    }
-                                }
-
-                                if (usedItem instanceof BlockItem blockItem && placedPos != null) {
-                                    BlockState placedState = level.getBlockState(placedPos);
-                                    final net.minecraft.world.level.block.sounds.BlockSoundSet sounds = placedState.getSounds(level);
-                                    final net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> placeSound = blockItem.getPlaceSound(sounds);
-                                    if (placeSound != null) level.playSound(player, pos, placeSound, net.minecraft.sounds.SoundSource.BLOCKS, (sounds.volume() + 1.0F) / 2.0F, sounds.pitch() * 0.8F);
-                                }
-
-                                player.awardStat(Stats.ITEM_USED.get(usedItem));
-                                return this.transformAfterSuccessfulInteraction(success, player, stackBeforeUse);
-                            }
-                            return result;
-                            // CraftBukkit end
-            """);
-            source.insert("before ItemStack/useOn(UseOnContext)/use result [2/2]", """
                             capturedDrops.forEach(level::addFreshEntity); // Paper - Don't leak drops of reverted block changes
-            """);
-        }
+                            player.awardStat(Stats.ITEM_USED.get(usedItem)); // SPIGOT-7236 - award stat
+                        }
+                        return result;
+                    }
+
+        """);
+        source.replace("before ItemStack/useOn(UseOnContext)/call get", "after ItemStack/useOn(UseOnContext)/call transformAfterSuccessfulInteraction", """
+                        InteractionHand hand = context.getHand();
+                        org.bukkit.event.block.BlockPlaceEvent placeEvent = null;
+                        if (capturedBlockStates.size() > 1) {
+                            placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockMultiPlaceEvent(level, player, hand, (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates, pos);
+                        } else if (capturedBlockStates.size() == 1 && usedItem != Items.POWDER_SNOW_BUCKET) { // Paper - Fix cancelled powdered snow bucket placement
+                            placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent(level, player, hand, capturedBlockStates.getFirst(), pos);
+                        }
+
+                        if (placeEvent != null && (placeEvent.isCancelled() || !placeEvent.canBuild())) {
+                            result = InteractionResult.FAIL; // cancel placement
+                            // PAIL: Remove this when MC-99075 fixed
+                            player.containerMenu.forceHeldSlot(hand);
+                            // revert back all captured blocks
+                            for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
+                                snapshot.revertPlace(true); // poi updates needs to be skipped since the poi were never registered as part of the capture
+                            }
+                        } else {
+                            // Change the stack to its new contents if it hasn't been tampered with.
+                            if (this.getCount() == previousCount && Objects.equals(this.components.asPatch(), previousPatch)) {
+                                this.restorePatch(newPatch);
+                                this.setCount(newCount);
+                            }
+
+                            for (net.minecraft.world.level.block.entity.BlockEntity blockEntity : capturedBlockEntities) {
+                                level.setBlockEntity(blockEntity);
+                            }
+                            capturedDrops.forEach(level::addFreshEntity); // Paper - Don't leak drops of reverted block changes
+
+                            for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
+                                net.minecraft.world.level.block.state.BlockState oldBlock = snapshot.getHandle();
+                                BlockPos newPos = snapshot.getPosition();
+                                net.minecraft.world.level.block.state.BlockState block = level.getBlockState(newPos);
+
+                                if (!(block.getBlock() instanceof net.minecraft.world.level.block.BaseEntityBlock)) { // Containers get placed automatically
+                                    block.onPlace(level, newPos, oldBlock, true, context);
+                                }
+
+                                level.notifyAndUpdatePhysics(newPos, null, oldBlock, block, level.getBlockState(newPos), snapshot.getFlags(), net.minecraft.world.level.block.Block.UPDATE_LIMIT); // send null chunk as chunk.k() returns false by this point
+                            }
+
+                            BlockPos placedPos = success.paperSuccessContext().placedPos();
+                            if (usedItem == Items.WITHER_SKELETON_SKULL && placedPos != null) { // Special case skulls to allow wither spawns to be cancelled
+                                net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(placedPos);
+                                if (blockEntity instanceof net.minecraft.world.level.block.entity.SkullBlockEntity placedSkull) {
+                                    net.minecraft.world.level.block.WitherSkullBlock.checkSpawn(level, placedPos, placedSkull);
+                                }
+                            }
+
+                            if (placedPos != null) {
+                                if (level.getBlockState(placedPos).getBlock() instanceof net.minecraft.world.level.block.SignBlock sign
+                                    && level.getBlockEntity(placedPos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity signEntity
+                                    && !signEntity.isWaxed()
+                                    && signEntity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasEditableText(player.isTextFilteringEnabled())
+                                    && !signEntity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasMessage(player.isTextFilteringEnabled()) // Paper - don't open editor for signs placed with existing text, re-submitting would strip formatting
+                                ) {
+                                    sign.openTextEdit(player, signEntity, net.minecraft.world.level.block.entity.SignTextSlot.FRONT, io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.PLACE);
+                                }
+                            }
+
+                            if (usedItem instanceof BlockItem blockItem && placedPos != null) {
+                                BlockState placedState = level.getBlockState(placedPos);
+                                final net.minecraft.world.level.block.sounds.BlockSoundSet sounds = placedState.getSounds(level);
+                                final net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> placeSound = blockItem.getPlaceSound(sounds);
+                                if (placeSound != null) level.playSound(player, pos, placeSound, net.minecraft.sounds.SoundSource.BLOCKS, (sounds.volume() + 1.0F) / 2.0F, sounds.pitch() * 0.8F);
+                            }
+
+                            player.awardStat(Stats.ITEM_USED.get(usedItem));
+                            return this.transformAfterSuccessfulInteraction(success, player, stackBeforeUse);
+                        }
+                        return result;
+                        // CraftBukkit end
+        """);
+        source.insert("before ItemStack/useOn(UseOnContext)/use result [2/2]", """
+                        capturedDrops.forEach(level::addFreshEntity); // Paper - Don't leak drops of reverted block changes
+        """);
+        //?} else {
+        /*source.replace("ItemStack/validatedStreamCodec(StreamCodec<RegistryFriendlyByteBuf, ItemStack>)/anonymous/decode(RegistryFriendlyByteBuf)/call registryAccess", """
+                            RegistryOps<io.papermc.paper.util.CountingOps.Value> ops = input.registryAccess().createSerializationContext(io.papermc.paper.util.CountingOps.INSTANCE); // Paper - Track codec depth
+        """);
+        source.replace("ItemStack/useOn(UseOnContext)/call useOn", """
+                    // CraftBukkit start - handle all block place event logic here
+                    DataComponentPatch previousPatch = this.components.asPatch();
+                    int previousCount = this.getCount();
+                    ServerLevel level = (ServerLevel) context.getLevel();
+                    boolean isBonemeal = usedItem == Items.BONE_MEAL;
+
+                    if (!(usedItem instanceof BucketItem)) {
+                        level.captureBlockStates = true;
+                        level.captureTreeGeneration = isBonemeal;
+                    }
+
+                    List<org.bukkit.craftbukkit.block.CraftBlockState> capturedBlockStates;
+                    List<net.minecraft.world.level.block.entity.BlockEntity> capturedBlockEntities;
+                    org.bukkit.TreeType treeType;
+                    InteractionResult result;
+                    try {
+                        result = usedItem.useOn(context);
+                    } finally {
+                        level.captureBlockStates = false;
+                        level.captureTreeGeneration = false;
+
+                        capturedBlockStates = new java.util.ArrayList<>(level.capturedBlockStates.values());
+                        level.capturedBlockStates.clear();
+
+                        capturedBlockEntities = new java.util.ArrayList<>(level.capturedBlockEntities.values());
+                        level.capturedBlockEntities.clear();
+
+                        treeType = net.minecraft.world.level.block.SaplingBlock.treeType;
+                        net.minecraft.world.level.block.SaplingBlock.treeType = null;
+                    }
+
+                    DataComponentPatch newPatch = this.components.asPatch();
+                    int newCount = this.getCount();
+                    this.setCount(previousCount);
+                    this.restorePatch(previousPatch);
+
+                    if (result.consumesAction() && isBonemeal && !capturedBlockStates.isEmpty()) {
+                        org.bukkit.Location location = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level);
+                        org.bukkit.event.world.StructureGrowEvent structureEvent = null;
+                        if (treeType != null) {
+                            structureEvent = new org.bukkit.event.world.StructureGrowEvent(location, treeType, true, (org.bukkit.entity.Player) player.getBukkitEntity(), (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
+                            org.bukkit.Bukkit.getPluginManager().callEvent(structureEvent);
+                        }
+
+                        org.bukkit.event.block.BlockFertilizeEvent fertilizeEvent = new org.bukkit.event.block.BlockFertilizeEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), (org.bukkit.entity.Player) player.getBukkitEntity(), (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
+                        fertilizeEvent.setCancelled(structureEvent != null && structureEvent.isCancelled());
+                        org.bukkit.Bukkit.getPluginManager().callEvent(fertilizeEvent);
+
+                        if (!fertilizeEvent.isCancelled()) {
+                            // Change the stack to its new contents if it hasn't been tampered with.
+                            if (this.getCount() == previousCount && Objects.equals(this.components.asPatch(), previousPatch)) {
+                                this.restorePatch(newPatch);
+                                this.setCount(newCount);
+                            }
+                            for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
+                                // SPIGOT-7572 - Move fix for SPIGOT-7248 to CapturedBlockState, to allow bees in bee nest
+                                snapshot.place(snapshot.getFlags());
+                                level.checkCapturedTreeStateForObserverNotify(pos, snapshot); // Paper - notify observers even if grow failed
+                            }
+                            player.awardStat(Stats.ITEM_USED.get(usedItem)); // SPIGOT-7236 - award stat
+                        }
+                        return result;
+                    }
+
+        """);
+        source.replace("before ItemStack/useOn(UseOnContext)/call get", "after ItemStack/useOn(UseOnContext)/use resultItemStack", """
+                        InteractionHand hand = context.getHand();
+                        org.bukkit.event.block.BlockPlaceEvent placeEvent = null;
+                        if (capturedBlockStates.size() > 1) {
+                            placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockMultiPlaceEvent(level, player, hand, (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates, pos);
+                        } else if (capturedBlockStates.size() == 1 && usedItem != Items.POWDER_SNOW_BUCKET) { // Paper - Fix cancelled powdered snow bucket placement
+                            placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent(level, player, hand, capturedBlockStates.getFirst(), pos);
+                        }
+
+                        if (placeEvent != null && (placeEvent.isCancelled() || !placeEvent.canBuild())) {
+                            result = InteractionResult.FAIL; // cancel placement
+                            // PAIL: Remove this when MC-99075 fixed
+                            player.containerMenu.forceHeldSlot(hand);
+                            // revert back all captured blocks
+                            for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
+                                snapshot.revertPlace(true); // poi updates needs to be skipped since the poi were never registered as part of the capture
+                            }
+                        } else {
+                            // Change the stack to its new contents if it hasn't been tampered with.
+                            if (this.getCount() == previousCount && Objects.equals(this.components.asPatch(), previousPatch)) {
+                                this.restorePatch(newPatch);
+                                this.setCount(newCount);
+                            }
+
+                            for (net.minecraft.world.level.block.entity.BlockEntity blockEntity : capturedBlockEntities) {
+                                level.setBlockEntity(blockEntity);
+                            }
+
+                            for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
+                                net.minecraft.world.level.block.state.BlockState oldBlock = snapshot.getHandle();
+                                BlockPos newPos = snapshot.getPosition();
+                                net.minecraft.world.level.block.state.BlockState block = level.getBlockState(newPos);
+
+                                if (!(block.getBlock() instanceof net.minecraft.world.level.block.BaseEntityBlock)) { // Containers get placed automatically
+                                    block.onPlace(level, newPos, oldBlock, true, context);
+                                }
+
+                                level.notifyAndUpdatePhysics(newPos, null, oldBlock, block, level.getBlockState(newPos), snapshot.getFlags(), net.minecraft.world.level.block.Block.UPDATE_LIMIT); // send null chunk as chunk.k() returns false by this point
+                            }
+
+                            BlockPos placedPos = success.paperSuccessContext().placedPos();
+                            if (usedItem == Items.WITHER_SKELETON_SKULL && placedPos != null) { // Special case skulls to allow wither spawns to be cancelled
+                                net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(placedPos);
+                                if (blockEntity instanceof net.minecraft.world.level.block.entity.SkullBlockEntity placedSkull) {
+                                    net.minecraft.world.level.block.WitherSkullBlock.checkSpawn(level, placedPos, placedSkull);
+                                }
+                            }
+
+                            if (placedPos != null) {
+                                if (level.getBlockState(placedPos).getBlock() instanceof net.minecraft.world.level.block.SignBlock sign
+                                    && level.getBlockEntity(placedPos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity signEntity
+                                    && !signEntity.isWaxed()
+                                    && signEntity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasEditableText(player.isTextFilteringEnabled())
+                                    && !signEntity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasMessage(player.isTextFilteringEnabled()) // Paper - don't open editor for signs placed with existing text, re-submitting would strip formatting
+                                ) {
+                                    sign.openTextEdit(player, signEntity, net.minecraft.world.level.block.entity.SignTextSlot.FRONT, io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.PLACE);
+                                }
+                            }
+
+                            if (usedItem instanceof BlockItem blockItem && placedPos != null) {
+                                BlockState placedState = level.getBlockState(placedPos);
+                                net.minecraft.world.level.block.SoundType soundType = placedState.getSoundType();
+                                level.playSound(player, pos, blockItem.getPlaceSound(placedState), net.minecraft.sounds.SoundSource.BLOCKS, (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
+                            }
+
+                            player.awardStat(Stats.ITEM_USED.get(usedItem));
+                            ItemStack transformTo = success.heldItemTransformedTo() == null ? this : success.heldItemTransformedTo();
+                            ItemStack resultItemStack = transformTo.applyAfterUseComponentSideEffects(player, stackBeforeUse);
+                            return success.heldItemTransformedTo(resultItemStack);
+                        }
+                        return result;
+                        // CraftBukkit end
+        """);
+        *///?}
         source.replace("before ItemStack/hurtAndBreak(int, ServerLevel, ServerPlayer, Consumer<ItemStack>)", "after ItemStack/hurtAndBreak(int, ServerLevel, ServerPlayer, Consumer<ItemStack>)/not_equal_to", """
             public void hurtAndBreak(final int amount, final ServerLevel level, final @Nullable LivingEntity player, final Consumer<ItemStack> onBreak) { // Paper - Add EntityDamageItemEvent
                 // Paper start - add force boolean overload

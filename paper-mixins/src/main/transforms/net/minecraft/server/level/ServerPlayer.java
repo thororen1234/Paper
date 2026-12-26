@@ -17,23 +17,23 @@ public final class ServerPlayer implements SourceMixin {
             public String language = null; // Paper - default to null
             public java.util.Locale adventure$locale = java.util.Locale.US; // Paper
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("before ServerPlayer/anonymous/sendInitialData(AbstractContainerMenu, List<ItemStack>, ItemStack, int[])", """
-                    // Paper start - Cache large components separately, so that small ones don't evict them
-                    private static final Set<net.minecraft.core.component.DataComponentType<?>> LARGE_COMPONENTS = Set.of(
-                        DataComponents.CONTAINER, DataComponents.BUNDLE_CONTENTS, DataComponents.CHARGED_PROJECTILES,
-                        DataComponents.WRITABLE_BOOK_CONTENT, DataComponents.WRITTEN_BOOK_CONTENT,
-                        DataComponents.BLOCK_ENTITY_DATA, DataComponents.ENTITY_DATA, DataComponents.CUSTOM_DATA
-                    );
-                    private final LoadingCache<TypedDataComponent<?>, Integer> largeCache = CacheBuilder.newBuilder().maximumSize(256L).build(CacheLoader.from(this.cache::getUnchecked));
+        //? if >= 26.4.1 {
+        source.insert("before ServerPlayer/anonymous/sendInitialData(AbstractContainerMenu, List<ItemStack>, ItemStack, int[])", """
+                // Paper start - Cache large components separately, so that small ones don't evict them
+                private static final Set<net.minecraft.core.component.DataComponentType<?>> LARGE_COMPONENTS = Set.of(
+                    DataComponents.CONTAINER, DataComponents.BUNDLE_CONTENTS, DataComponents.CHARGED_PROJECTILES,
+                    DataComponents.WRITABLE_BOOK_CONTENT, DataComponents.WRITTEN_BOOK_CONTENT,
+                    DataComponents.BLOCK_ENTITY_DATA, DataComponents.ENTITY_DATA, DataComponents.CUSTOM_DATA
+                );
+                private final LoadingCache<TypedDataComponent<?>, Integer> largeCache = CacheBuilder.newBuilder().maximumSize(256L).build(CacheLoader.from(this.cache::getUnchecked));
 
-                    private Integer hash(final TypedDataComponent<?> component) {
-                        return (LARGE_COMPONENTS.contains(component.type()) ? this.largeCache : this.cache).getUnchecked(component);
-                    }
-                    // Paper end - Cache large components separately, so that small ones don't evict them
+                private Integer hash(final TypedDataComponent<?> component) {
+                    return (LARGE_COMPONENTS.contains(component.type()) ? this.largeCache : this.cache).getUnchecked(component);
+                }
+                // Paper end - Cache large components separately, so that small ones don't evict them
 
-            """);
-        }
+        """);
+        //?}
         source.insert("before ServerPlayer/anonymous/sendSlotChange(AbstractContainerMenu, int, ItemStack)", """
                 // Paper start - Sync offhand slot in menus
                 @Override
@@ -43,11 +43,11 @@ public final class ServerPlayer implements SourceMixin {
                 // Paper end - Sync offhand slot in menus
 
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("ServerPlayer/anonymous/createSlot()/member_reference", """
-                        return new RemoteSlot.Synchronized(this::hash); // Paper - Cache large components separately, so that small ones don't evict them
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ServerPlayer/anonymous/createSlot()/member_reference", """
+                    return new RemoteSlot.Synchronized(this::hash); // Paper - Cache large components separately, so that small ones don't evict them
+        """);
+        //?}
         source.insert("before ServerPlayer/anonymous/dataChanged(AbstractContainerMenu, int, int)", """
                 // Paper start - Add PlayerInventorySlotChangeEvent
                 @Override
@@ -217,61 +217,61 @@ public final class ServerPlayer implements SourceMixin {
                 }
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before ServerPlayer/tick()/call broadcastChanges", "after ServerPlayer/tick()/call closeContainer", """
-                    // Paper start - Configurable container update tick rate
-                    if (--this.containerUpdateDelay <= 0) {
-                        this.containerMenu.broadcastChanges();
-                        // Broadcast equipment and crafting slots when the player is in a container, fixes MC-297508
-                        if (this.containerMenu != this.inventoryMenu) {
-                            this.inventoryMenu.broadcastNonContainerSlotChanges();
-                        }
-                        this.containerUpdateDelay = this.level().paperConfig().tickRates.containerUpdate;
+        //? if >= 26.4.1 {
+        source.replace("before ServerPlayer/tick()/call broadcastChanges", "after ServerPlayer/tick()/call closeContainer", """
+                // Paper start - Configurable container update tick rate
+                if (--this.containerUpdateDelay <= 0) {
+                    this.containerMenu.broadcastChanges();
+                    // Broadcast equipment and crafting slots when the player is in a container, fixes MC-297508
+                    if (this.containerMenu != this.inventoryMenu) {
+                        this.inventoryMenu.broadcastNonContainerSlotChanges();
                     }
-                    // Paper end - Configurable container update tick rate
-                    if (this.containerMenu != this.inventoryMenu && (this.isImmobile() || !this.containerMenu.stillValid(this))) { // Paper - Prevent opening inventories when frozen
-                        this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
-            """);
-        } else {
-            source.replace("before ServerPlayer/tick()/call broadcastChanges", "after ServerPlayer/tick()/call closeContainer", """
-                    // Paper start - Configurable container update tick rate
-                    if (--this.containerUpdateDelay <= 0) {
-                        this.containerMenu.broadcastChanges();
-                        // Broadcast equipment and crafting slots when the player is in a container, fixes MC-297508
-                        if (this.containerMenu != this.inventoryMenu) {
-                            this.inventoryMenu.broadcastNonContainerSlotChanges();
-                        }
-                        this.containerUpdateDelay = this.level().paperConfig().tickRates.containerUpdate;
+                    this.containerUpdateDelay = this.level().paperConfig().tickRates.containerUpdate;
+                }
+                // Paper end - Configurable container update tick rate
+                if (this.containerMenu != this.inventoryMenu && (this.isImmobile() || !this.containerMenu.stillValidWithApi(this))) { // Paper - Prevent opening inventories when frozen; InventoryViewBuilder#validator
+                    this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
+        """);
+        //?} else {
+        /*source.replace("before ServerPlayer/tick()/call broadcastChanges", "after ServerPlayer/tick()/call closeContainer", """
+                // Paper start - Configurable container update tick rate
+                if (--this.containerUpdateDelay <= 0) {
+                    this.containerMenu.broadcastChanges();
+                    // Broadcast equipment and crafting slots when the player is in a container, fixes MC-297508
+                    if (this.containerMenu != this.inventoryMenu) {
+                        this.inventoryMenu.broadcastNonContainerSlotChanges();
                     }
-                    // Paper end - Configurable container update tick rate
-                    if (this.containerMenu != this.inventoryMenu && (this.isImmobile() || !this.containerMenu.stillValidWithApi(this))) { // Paper - Prevent opening inventories when frozen; InventoryViewBuilder#validator
-                        this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
-            """);
-        }
+                    this.containerUpdateDelay = this.level().paperConfig().tickRates.containerUpdate;
+                }
+                // Paper end - Configurable container update tick rate
+                if (this.containerMenu != this.inventoryMenu && (this.isImmobile() || !this.containerMenu.stillValid(this))) { // Paper - Prevent opening inventories when frozen
+                    this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
+        """);
+        *///?}
         source.replace("ServerPlayer/doTick()/call isSpectator", """
                     if (this.valid && (!this.isSpectator() || !this.touchingUnloadedChunk())) { // Paper - don't tick dead players that are not in the world currently (pending respawn)
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerPlayer/doTick()/call closeContainer", """
-                                this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
-            """);
-        } else {
-            source.replace("before ServerPlayer/doTick()/call stillValid", "after ServerPlayer/doTick()/call closeContainer", """
-                            if (!this.containerMenu.stillValidWithApi(this)) { // Paper - InventoryViewBuilder#validator
-                                this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before ServerPlayer/doTick()/call stillValid", "after ServerPlayer/doTick()/call closeContainer", """
+                        if (!this.containerMenu.stillValidWithApi(this)) { // Paper - InventoryViewBuilder#validator
+                            this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
+        """);
+        //?} else {
+        /*source.replace("ServerPlayer/doTick()/call closeContainer", """
+                            this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
+        """);
+        *///?}
         source.insert("after ServerPlayer/doTick()/if [5/15]", """
                     // Paper start - Rework map holder tracking - spectators touching unloaded chunks are not ticked, still keep their map holders up to date
                     } else if (this.valid) {
                         this.tickInventoryMapsWithoutInventoryTick();
                     // Paper end - Rework map holder tracking
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("ServerPlayer/doTick()/for_loop", """
-                        this.sendMapUpdates(); // Paper - Rework map holder tracking - send each held map's updates once, instead of once per copy in the inventory
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ServerPlayer/doTick()/for_loop", """
+                    this.sendMapUpdates(); // Paper - Rework map holder tracking - send each held map's updates once, instead of once per copy in the inventory
+        """);
+        //?}
         source.replace("ServerPlayer/doTick()/new ClientboundSetHealthPacket", """
                         this.connection.send(new ClientboundSetHealthPacket(this.getBukkitEntity().getScaledHealth(), this.foodData.getFoodLevel(), this.foodData.getSaturationLevel())); // CraftBukkit
         """);
@@ -299,21 +299,21 @@ public final class ServerPlayer implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("before ServerPlayer/synchronizeSpecialItemUpdates(ItemStack)", "after ServerPlayer/synchronizeSpecialItemUpdates(ItemStack)/call getUpdatePacket", """
-                // Paper start - Rework map holder tracking
-                // Sends updates for every map the player holds, both carried and viewed in item frames, at the rates decided by each holder
-                private void sendMapUpdates() {
-                    this.mapUpdateTick++;
-                    if (this.subscribedMaps.isEmpty()) {
-                        return;
-                    }
-                    // Copied, plugin renderers may change which maps the player holds
-                    for (final MapItemSavedData data : this.subscribedMaps.toArray(new MapItemSavedData[0])) {
-                        final Packet<?> packet = data.getUpdatePacket(data.id, this);
-            """);
-            source.insert("after ServerPlayer/synchronizeSpecialItemUpdates(ItemStack)", "    // Paper end - Rework map holder tracking\n");
-        }
+        //? if >= 26.4.1 {
+        source.replace("before ServerPlayer/synchronizeSpecialItemUpdates(ItemStack)", "after ServerPlayer/synchronizeSpecialItemUpdates(ItemStack)/call getUpdatePacket", """
+            // Paper start - Rework map holder tracking
+            // Sends updates for every map the player holds, both carried and viewed in item frames, at the rates decided by each holder
+            private void sendMapUpdates() {
+                this.mapUpdateTick++;
+                if (this.subscribedMaps.isEmpty()) {
+                    return;
+                }
+                // Copied, plugin renderers may change which maps the player holds
+                for (final MapItemSavedData data : this.subscribedMaps.toArray(new MapItemSavedData[0])) {
+                    final Packet<?> packet = data.getUpdatePacket(data.id, this);
+        """);
+        source.insert("after ServerPlayer/synchronizeSpecialItemUpdates(ItemStack)", "    // Paper end - Rework map holder tracking\n");
+        //?}
         source.replace("ServerPlayer/tickRegeneration()/call heal", """
                             this.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit - added regain reason of "REGEN" for filtering purposes.
         """);
@@ -602,40 +602,40 @@ public final class ServerPlayer implements SourceMixin {
                 );
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerPlayer/sendPostEffects()/call send", """
-                    this.connection.send(new ClientboundPostEffectsPacket(List.copyOf(this.postEffects))); // Paper - Prevent CME race conditions
+        //? if >= 26.4.1 {
+        source.insert("before ServerPlayer/addPostEffect(Identifier)", """
+            // Paper start - Post effects API
+            public boolean setPostEffects(final Collection<Identifier> postEffects) {
+                if (com.google.common.collect.Iterables.elementsEqual(this.postEffects, postEffects)) {
+                    return false;
                 }
 
-                // Paper start - Post effects API
-                public boolean setPostEffects(final Collection<Identifier> postEffects) {
-                    if (com.google.common.collect.Iterables.elementsEqual(this.postEffects, postEffects)) {
-                        return false;
-                    }
+                this.postEffects.clear();
+                this.postEffects.addAll(postEffects);
+                this.postEffectsDirty = true;
+                return true;
+            }
+            // Paper end - Post effects API
 
-                    this.postEffects.clear();
-                    this.postEffects.addAll(postEffects);
-                    this.postEffectsDirty = true;
-                    return true;
-            """);
-            source.insert("after ServerPlayer/sendPostEffects()", "    // Paper end - Post effects API\n");
-        } else {
-            source.insert("before ServerPlayer/addPostEffect(Identifier)", """
-                // Paper start - Post effects API
-                public boolean setPostEffects(final Collection<Identifier> postEffects) {
-                    if (com.google.common.collect.Iterables.elementsEqual(this.postEffects, postEffects)) {
-                        return false;
-                    }
+        """);
+        //?} else {
+        /*source.replace("ServerPlayer/sendPostEffects()/call send", """
+                this.connection.send(new ClientboundPostEffectsPacket(List.copyOf(this.postEffects))); // Paper - Prevent CME race conditions
+            }
 
-                    this.postEffects.clear();
-                    this.postEffects.addAll(postEffects);
-                    this.postEffectsDirty = true;
-                    return true;
+            // Paper start - Post effects API
+            public boolean setPostEffects(final Collection<Identifier> postEffects) {
+                if (com.google.common.collect.Iterables.elementsEqual(this.postEffects, postEffects)) {
+                    return false;
                 }
-                // Paper end - Post effects API
 
-            """);
-        }
+                this.postEffects.clear();
+                this.postEffects.addAll(postEffects);
+                this.postEffectsDirty = true;
+                return true;
+        """);
+        source.insert("after ServerPlayer/sendPostEffects()", "    // Paper end - Post effects API\n");
+        *///?}
         source.insert("before ServerPlayer/findRespawnAndUseSpawnBlock(ServerLevel, ServerPlayer.RespawnConfig, boolean)/standUpPosition", """
                     Runnable consumeAnchorCharge = null; // Paper - Fix SPIGOT-5989 (don't use charge until after respawn event)
         """);
@@ -658,61 +658,61 @@ public final class ServerPlayer implements SourceMixin {
             public @Nullable ServerPlayer teleport(TeleportTransition transition) { // Paper - make non-final
                 if (this.isSleeping()) return null; // CraftBukkit - SPIGOT-3154
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before ServerPlayer/teleport(TeleportTransition)/call asPassenger", """
-                    // CraftBukkit start
-                    ResourceKey<net.minecraft.world.level.dimension.LevelStem> oldLevelTypeKey = oldLevel.getTypeKey();
+        //? if >= 26.4.1 {
+        source.insert("before ServerPlayer/teleport(TeleportTransition)/call asPassenger", """
+                // CraftBukkit start
+                ResourceKey<net.minecraft.world.level.dimension.LevelStem> oldLevelTypeKey = oldLevel.getTypeKey();
 
-                    org.bukkit.Location enter = this.getBukkitEntity().getLocation();
-                    PositionMoveRotation absolutePosition = PositionMoveRotation.calculateAbsolute(PositionMoveRotation.of(this), PositionMoveRotation.of(transition), transition.relatives());
-                    org.bukkit.Location exit = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(absolutePosition.position(), newLevel, absolutePosition.yRot(), absolutePosition.xRot());
-                    final org.bukkit.event.player.PlayerTeleportEvent tpEvent;
-                    // Paper start - gateway-specific teleport event
-                    if (this.portalProcess != null && this.portalProcess.isSamePortal(((net.minecraft.world.level.block.EndGatewayBlock) net.minecraft.world.level.block.Blocks.END_GATEWAY)) && this.level().getBlockEntity(this.portalProcess.getEntryPosition()) instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
-                        tpEvent = new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(this.getBukkitEntity(), enter, exit.clone(), new org.bukkit.craftbukkit.block.CraftEndGateway(this.level().getWorld(), theEndGatewayBlockEntity, true));
-                    } else {
-                        tpEvent = new org.bukkit.event.player.PlayerTeleportEvent(this.getBukkitEntity(), enter, exit.clone(), transition.cause());
-                    }
-                    // Paper end - gateway-specific teleport event
-                    org.bukkit.Bukkit.getServer().getPluginManager().callEvent(tpEvent);
-                    org.bukkit.Location newExit = tpEvent.getTo();
-                    if (tpEvent.isCancelled()) {
-                        return null;
-                    }
-                    if (!newExit.equals(exit)) {
-                        newLevel = ((org.bukkit.craftbukkit.CraftWorld) newExit.getWorld()).getHandle();
-                        transition = transition.withChangedLocation(newExit).withVelocity(Vec3.ZERO).withRelatives(Set.of());
-                    }
-                    // CraftBukkit end
-            """);
-        } else {
-            source.insert("before ServerPlayer/teleport(TeleportTransition)/call asPassenger", """
-                    // CraftBukkit start
-                    ResourceKey<net.minecraft.world.level.dimension.LevelStem> oldLevelTypeKey = oldLevel.getTypeKey();
+                org.bukkit.Location enter = this.getBukkitEntity().getLocation();
+                PositionMoveRotation absolutePosition = PositionMoveRotation.calculateAbsolute(PositionMoveRotation.of(this), PositionMoveRotation.of(transition), transition.relatives());
+                org.bukkit.Location exit = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(absolutePosition.position(), newLevel, absolutePosition.yRot(), absolutePosition.xRot());
+                final org.bukkit.event.player.PlayerTeleportEvent tpEvent;
+                // Paper start - gateway-specific teleport event
+                if (this.portalProcess != null && this.portalProcess.isSamePortal(((net.minecraft.world.level.block.EndGatewayBlock) net.minecraft.world.level.block.Blocks.END_GATEWAY)) && this.level().getBlockEntity(this.portalProcess.getEntryPosition()) instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
+                    tpEvent = new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(this.getBukkitEntity(), enter, exit.clone(), new org.bukkit.craftbukkit.block.CraftEndGateway(this.level().getWorld(), theEndGatewayBlockEntity, true));
+                } else {
+                    tpEvent = new org.bukkit.event.player.PlayerTeleportEvent(this.getBukkitEntity(), enter, exit.clone(), transition.cause(), org.bukkit.craftbukkit.entity.CraftEntity.relativesToAPI(transition.relatives())); // Paper - Teleport API
+                }
+                // Paper end - gateway-specific teleport event
+                org.bukkit.Bukkit.getServer().getPluginManager().callEvent(tpEvent);
+                org.bukkit.Location newExit = tpEvent.getTo();
+                if (tpEvent.isCancelled()) {
+                    return null;
+                }
+                if (!newExit.equals(exit)) {
+                    newLevel = ((org.bukkit.craftbukkit.CraftWorld) newExit.getWorld()).getHandle();
+                    transition = transition.withChangedLocation(newExit).withVelocity(Vec3.ZERO).withRelatives(Set.of());
+                }
+                // CraftBukkit end
+        """);
+        //?} else {
+        /*source.insert("before ServerPlayer/teleport(TeleportTransition)/call asPassenger", """
+                // CraftBukkit start
+                ResourceKey<net.minecraft.world.level.dimension.LevelStem> oldLevelTypeKey = oldLevel.getTypeKey();
 
-                    org.bukkit.Location enter = this.getBukkitEntity().getLocation();
-                    PositionMoveRotation absolutePosition = PositionMoveRotation.calculateAbsolute(PositionMoveRotation.of(this), PositionMoveRotation.of(transition), transition.relatives());
-                    org.bukkit.Location exit = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(absolutePosition.position(), newLevel, absolutePosition.yRot(), absolutePosition.xRot());
-                    final org.bukkit.event.player.PlayerTeleportEvent tpEvent;
-                    // Paper start - gateway-specific teleport event
-                    if (this.portalProcess != null && this.portalProcess.isSamePortal(((net.minecraft.world.level.block.EndGatewayBlock) net.minecraft.world.level.block.Blocks.END_GATEWAY)) && this.level().getBlockEntity(this.portalProcess.getEntryPosition()) instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
-                        tpEvent = new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(this.getBukkitEntity(), enter, exit.clone(), new org.bukkit.craftbukkit.block.CraftEndGateway(this.level().getWorld(), theEndGatewayBlockEntity, true));
-                    } else {
-                        tpEvent = new org.bukkit.event.player.PlayerTeleportEvent(this.getBukkitEntity(), enter, exit.clone(), transition.cause(), org.bukkit.craftbukkit.entity.CraftEntity.relativesToAPI(transition.relatives())); // Paper - Teleport API
-                    }
-                    // Paper end - gateway-specific teleport event
-                    org.bukkit.Bukkit.getServer().getPluginManager().callEvent(tpEvent);
-                    org.bukkit.Location newExit = tpEvent.getTo();
-                    if (tpEvent.isCancelled()) {
-                        return null;
-                    }
-                    if (!newExit.equals(exit)) {
-                        newLevel = ((org.bukkit.craftbukkit.CraftWorld) newExit.getWorld()).getHandle();
-                        transition = transition.withChangedLocation(newExit).withVelocity(Vec3.ZERO).withRelatives(Set.of());
-                    }
-                    // CraftBukkit end
-            """);
-        }
+                org.bukkit.Location enter = this.getBukkitEntity().getLocation();
+                PositionMoveRotation absolutePosition = PositionMoveRotation.calculateAbsolute(PositionMoveRotation.of(this), PositionMoveRotation.of(transition), transition.relatives());
+                org.bukkit.Location exit = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(absolutePosition.position(), newLevel, absolutePosition.yRot(), absolutePosition.xRot());
+                final org.bukkit.event.player.PlayerTeleportEvent tpEvent;
+                // Paper start - gateway-specific teleport event
+                if (this.portalProcess != null && this.portalProcess.isSamePortal(((net.minecraft.world.level.block.EndGatewayBlock) net.minecraft.world.level.block.Blocks.END_GATEWAY)) && this.level().getBlockEntity(this.portalProcess.getEntryPosition()) instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
+                    tpEvent = new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(this.getBukkitEntity(), enter, exit.clone(), new org.bukkit.craftbukkit.block.CraftEndGateway(this.level().getWorld(), theEndGatewayBlockEntity, true));
+                } else {
+                    tpEvent = new org.bukkit.event.player.PlayerTeleportEvent(this.getBukkitEntity(), enter, exit.clone(), transition.cause());
+                }
+                // Paper end - gateway-specific teleport event
+                org.bukkit.Bukkit.getServer().getPluginManager().callEvent(tpEvent);
+                org.bukkit.Location newExit = tpEvent.getTo();
+                if (tpEvent.isCancelled()) {
+                    return null;
+                }
+                if (!newExit.equals(exit)) {
+                    newLevel = ((org.bukkit.craftbukkit.CraftWorld) newExit.getWorld()).getHandle();
+                    transition = transition.withChangedLocation(newExit).withVelocity(Vec3.ZERO).withRelatives(Set.of());
+                }
+                // CraftBukkit end
+        """);
+        *///?}
         source.replace("ServerPlayer/teleport(TeleportTransition)/call of [1/2]", """
                     this.connection.internalTeleport(PositionMoveRotation.of(transition), transition.relatives()); // CraftBukkit
         """);
@@ -739,45 +739,45 @@ public final class ServerPlayer implements SourceMixin {
                 }
                 // Paper end - Reset shield blocking on dimension change
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before ServerPlayer/triggerDimensionChangeTriggers(ServerLevel)/access CHANGED_DIMENSION", "after ServerPlayer/triggerDimensionChangeTriggers(ServerLevel)/equal_to", """
-                    // CraftBukkit start
-                    ResourceKey<Level> oldMainDimensionKey = org.bukkit.craftbukkit.util.CraftDimensionUtil.getMainDimensionKey(oldLevel);
-                    ResourceKey<Level> newMainDimensionKey = org.bukkit.craftbukkit.util.CraftDimensionUtil.getMainDimensionKey(this.level());
-                    // Paper start - Add option for strict advancement dimension checks
-                    if (io.papermc.paper.configuration.GlobalConfiguration.get().misc.strictAdvancementDimensionCheck) {
-                        oldMainDimensionKey = oldKey;
-                        newMainDimensionKey = newKey;
-                    }
-                    // Paper end - Add option for strict advancement dimension checks
-                    CriteriaTriggers.CHANGED_DIMENSION.trigger(this, oldMainDimensionKey, newMainDimensionKey);
-                    if (oldMainDimensionKey != oldKey || newMainDimensionKey != newKey) {
-                        CriteriaTriggers.CHANGED_DIMENSION.trigger(this, oldKey, newKey);
-                    }
+        //? if >= 26.4.1 {
+        source.replace("before ServerPlayer/triggerDimensionChangeTriggers(ServerLevel)/access CHANGED_DIMENSION", "after ServerPlayer/triggerDimensionChangeTriggers(ServerLevel)/equal_to", """
+                // CraftBukkit start
+                ResourceKey<Level> oldMainDimensionKey = org.bukkit.craftbukkit.util.CraftDimensionUtil.getMainDimensionKey(oldLevel);
+                ResourceKey<Level> newMainDimensionKey = org.bukkit.craftbukkit.util.CraftDimensionUtil.getMainDimensionKey(this.level());
+                // Paper start - Add option for strict advancement dimension checks
+                if (io.papermc.paper.configuration.GlobalConfiguration.get().advancements.strictDimensionCheck) {
+                    oldMainDimensionKey = oldKey;
+                    newMainDimensionKey = newKey;
+                }
+                // Paper end - Add option for strict advancement dimension checks
+                CriteriaTriggers.CHANGED_DIMENSION.trigger(this, oldMainDimensionKey, newMainDimensionKey);
+                if (oldMainDimensionKey != oldKey || newMainDimensionKey != newKey) {
+                    CriteriaTriggers.CHANGED_DIMENSION.trigger(this, oldKey, newKey);
+                }
 
-                    if (oldMainDimensionKey == Level.NETHER && newMainDimensionKey == Level.OVERWORLD && this.enteredNetherPosition != null) {
-                        // CraftBukkit end
-            """);
-        } else {
-            source.replace("before ServerPlayer/triggerDimensionChangeTriggers(ServerLevel)/access CHANGED_DIMENSION", "after ServerPlayer/triggerDimensionChangeTriggers(ServerLevel)/equal_to", """
-                    // CraftBukkit start
-                    ResourceKey<Level> oldMainDimensionKey = org.bukkit.craftbukkit.util.CraftDimensionUtil.getMainDimensionKey(oldLevel);
-                    ResourceKey<Level> newMainDimensionKey = org.bukkit.craftbukkit.util.CraftDimensionUtil.getMainDimensionKey(this.level());
-                    // Paper start - Add option for strict advancement dimension checks
-                    if (io.papermc.paper.configuration.GlobalConfiguration.get().advancements.strictDimensionCheck) {
-                        oldMainDimensionKey = oldKey;
-                        newMainDimensionKey = newKey;
-                    }
-                    // Paper end - Add option for strict advancement dimension checks
-                    CriteriaTriggers.CHANGED_DIMENSION.trigger(this, oldMainDimensionKey, newMainDimensionKey);
-                    if (oldMainDimensionKey != oldKey || newMainDimensionKey != newKey) {
-                        CriteriaTriggers.CHANGED_DIMENSION.trigger(this, oldKey, newKey);
-                    }
+                if (oldMainDimensionKey == Level.NETHER && newMainDimensionKey == Level.OVERWORLD && this.enteredNetherPosition != null) {
+                    // CraftBukkit end
+        """);
+        //?} else {
+        /*source.replace("before ServerPlayer/triggerDimensionChangeTriggers(ServerLevel)/access CHANGED_DIMENSION", "after ServerPlayer/triggerDimensionChangeTriggers(ServerLevel)/equal_to", """
+                // CraftBukkit start
+                ResourceKey<Level> oldMainDimensionKey = org.bukkit.craftbukkit.util.CraftDimensionUtil.getMainDimensionKey(oldLevel);
+                ResourceKey<Level> newMainDimensionKey = org.bukkit.craftbukkit.util.CraftDimensionUtil.getMainDimensionKey(this.level());
+                // Paper start - Add option for strict advancement dimension checks
+                if (io.papermc.paper.configuration.GlobalConfiguration.get().misc.strictAdvancementDimensionCheck) {
+                    oldMainDimensionKey = oldKey;
+                    newMainDimensionKey = newKey;
+                }
+                // Paper end - Add option for strict advancement dimension checks
+                CriteriaTriggers.CHANGED_DIMENSION.trigger(this, oldMainDimensionKey, newMainDimensionKey);
+                if (oldMainDimensionKey != oldKey || newMainDimensionKey != newKey) {
+                    CriteriaTriggers.CHANGED_DIMENSION.trigger(this, oldKey, newKey);
+                }
 
-                    if (oldMainDimensionKey == Level.NETHER && newMainDimensionKey == Level.OVERWORLD && this.enteredNetherPosition != null) {
-                        // CraftBukkit end
-            """);
-        }
+                if (oldMainDimensionKey == Level.NETHER && newMainDimensionKey == Level.OVERWORLD && this.enteredNetherPosition != null) {
+                    // CraftBukkit end
+        """);
+        *///?}
         source.replace("ServerPlayer/triggerDimensionChangeTriggers(ServerLevel)/not_equal_to [2/2]", """
                 if (newMainDimensionKey != Level.NETHER) { // CraftBukkit
         """);
@@ -949,66 +949,66 @@ public final class ServerPlayer implements SourceMixin {
             // Paper end - special close for unloaded inventory
 
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [1/6]", """
-                                this.causeFoodExhaustion(this.level().spigotConfig.swimMultiplier * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SWIM); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [2/6]", """
-                                this.causeFoodExhaustion(this.level().spigotConfig.swimMultiplier * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_UNDERWATER); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [3/6]", """
-                                this.causeFoodExhaustion(this.level().spigotConfig.swimMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_ON_WATER); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [4/6]", """
-                                    this.causeFoodExhaustion(this.level().spigotConfig.sprintMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [5/6]", """
-                                    this.causeFoodExhaustion(this.level().spigotConfig.otherMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.CROUCH); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [6/6]", """
-                                    this.causeFoodExhaustion(this.level().spigotConfig.otherMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-        } else {
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [1/6]", """
-                                this.causeFoodExhaustion(this.level().paperConfig().hunger.swimMultiplier * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SWIM); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [2/6]", """
-                                this.causeFoodExhaustion(this.level().paperConfig().hunger.swimMultiplier * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_UNDERWATER); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [3/6]", """
-                                this.causeFoodExhaustion(this.level().paperConfig().hunger.swimMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_ON_WATER); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [4/6]", """
-                                    this.causeFoodExhaustion(this.level().paperConfig().hunger.sprintMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [5/6]", """
-                                    this.causeFoodExhaustion(this.level().paperConfig().hunger.otherMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.CROUCH); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-            source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [6/6]", """
-                                    this.causeFoodExhaustion(this.level().paperConfig().hunger.otherMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK); // CraftBukkit - EntityExhaustionEvent // Spigot
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [1/6]", """
+                            this.causeFoodExhaustion(this.level().paperConfig().hunger.swimMultiplier * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SWIM); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [2/6]", """
+                            this.causeFoodExhaustion(this.level().paperConfig().hunger.swimMultiplier * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_UNDERWATER); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [3/6]", """
+                            this.causeFoodExhaustion(this.level().paperConfig().hunger.swimMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_ON_WATER); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [4/6]", """
+                                this.causeFoodExhaustion(this.level().paperConfig().hunger.sprintMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [5/6]", """
+                                this.causeFoodExhaustion(this.level().paperConfig().hunger.otherMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.CROUCH); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [6/6]", """
+                                this.causeFoodExhaustion(this.level().paperConfig().hunger.otherMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        //?} else {
+        /*source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [1/6]", """
+                            this.causeFoodExhaustion(this.level().spigotConfig.swimMultiplier * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SWIM); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [2/6]", """
+                            this.causeFoodExhaustion(this.level().spigotConfig.swimMultiplier * distance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_UNDERWATER); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [3/6]", """
+                            this.causeFoodExhaustion(this.level().spigotConfig.swimMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK_ON_WATER); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [4/6]", """
+                                this.causeFoodExhaustion(this.level().spigotConfig.sprintMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [5/6]", """
+                                this.causeFoodExhaustion(this.level().spigotConfig.otherMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.CROUCH); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        source.replace("ServerPlayer/checkMovementStatistics(double, double, double)/call causeFoodExhaustion [6/6]", """
+                                this.causeFoodExhaustion(this.level().spigotConfig.otherMultiplier * horizontalDistance * 0.01F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.WALK); // CraftBukkit - EntityExhaustionEvent // Spigot
+        """);
+        *///?}
         source.replace("ServerPlayer/awardStat(Stat<?>, int)/call add", """
                 this.level().getCraftServer().getScoreboardManager().forAllObjectives(stat, this, score -> score.add(count)); // CraftBukkit - Get our scores instead
         """);
         source.replace("ServerPlayer/resetStat(Stat<?>)/call level", """
                 this.level().getCraftServer().getScoreboardManager().forAllObjectives(stat, this, ScoreAccess::reset); // CraftBukkit - Get our scores instead
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerPlayer/jumpFromGround()/call causeFoodExhaustion [1/2]", """
-                        this.causeFoodExhaustion(this.level().spigotConfig.jumpSprintExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP_SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
-            """);
-            source.replace("ServerPlayer/jumpFromGround()/call causeFoodExhaustion [2/2]", """
-                        this.causeFoodExhaustion(this.level().spigotConfig.jumpWalkExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
-            """);
-        } else {
-            source.replace("ServerPlayer/jumpFromGround()/call causeFoodExhaustion [1/2]", """
-                        this.causeFoodExhaustion(this.level().paperConfig().hunger.jumpSprintExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP_SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
-            """);
-            source.replace("ServerPlayer/jumpFromGround()/call causeFoodExhaustion [2/2]", """
-                        this.causeFoodExhaustion(this.level().paperConfig().hunger.jumpWalkExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ServerPlayer/jumpFromGround()/call causeFoodExhaustion [1/2]", """
+                    this.causeFoodExhaustion(this.level().paperConfig().hunger.jumpSprintExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP_SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
+        """);
+        source.replace("ServerPlayer/jumpFromGround()/call causeFoodExhaustion [2/2]", """
+                    this.causeFoodExhaustion(this.level().paperConfig().hunger.jumpWalkExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
+        """);
+        //?} else {
+        /*source.replace("ServerPlayer/jumpFromGround()/call causeFoodExhaustion [1/2]", """
+                    this.causeFoodExhaustion(this.level().spigotConfig.jumpSprintExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP_SPRINT); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
+        """);
+        source.replace("ServerPlayer/jumpFromGround()/call causeFoodExhaustion [2/2]", """
+                    this.causeFoodExhaustion(this.level().spigotConfig.jumpWalkExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.JUMP); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
+        """);
+        *///?}
         source.insert("before ServerPlayer/disconnect()/call isSleeping", """
 
                 // Paper start - Workaround vehicle not tracking the passenger disconnection dismount
@@ -1221,274 +1221,274 @@ public final class ServerPlayer implements SourceMixin {
                     return new ServerPlayer.RespawnPosAngle(position, calculateLookAtYaw(position, lookAtBlockPos), pitch, isBedSpawn, isAnchorSpawn, consumeAnchorCharge);
                     // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after ServerPlayer/SavedPosition", """
+        //? if >= 26.4.1 {
+        source.insert("after ServerPlayer/SavedPosition", """
 
-                // CraftBukkit start - Add per-player time and weather.
-                public long timeOffset = 0;
-                public boolean relativeTime = true;
+            // CraftBukkit start - Add per-player time and weather.
+            public long timeOffset = 0;
+            public boolean relativeTime = true;
 
-                public long getPlayerTime() {
-                    if (this.relativeTime) {
-                        // Adds timeOffset to the current server time.
-                        return this.level().getDefaultClockTime() + this.timeOffset;
+            public long getPlayerTime() {
+                if (this.relativeTime) {
+                    // Adds timeOffset to the current server time.
+                    return this.level().getDefaultClockTime() + this.timeOffset;
+                } else {
+                    // Adds timeOffset to the beginning of this day.
+                    return this.level().getDefaultClockTime() - (this.level().getDefaultClockTime() % net.minecraft.SharedConstants.TICKS_PER_GAME_DAY) + this.timeOffset;
+                }
+            }
+
+            public org.bukkit.@Nullable WeatherType weatherType = null;
+
+            public void setPlayerWeather(org.bukkit.WeatherType type, boolean plugin) {
+                if (!plugin && this.weatherType != null) {
+                    return;
+                }
+
+                if (plugin) {
+                    this.weatherType = type;
+                }
+
+                if (type == org.bukkit.WeatherType.DOWNFALL) {
+                    this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.STOP_RAINING, 0));
+                } else {
+                    this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.START_RAINING, 0));
+                }
+            }
+
+            private float pluginRainPosition;
+            private float pluginRainPositionPrevious;
+
+            public void updateWeather(float oldRain, float newRain, float oldThunder, float newThunder) {
+                if (this.weatherType == null) {
+                    // Vanilla
+                    if (oldRain != newRain) {
+                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, newRain));
+                    }
+                } else {
+                    // Plugin
+                    if (this.pluginRainPositionPrevious != this.pluginRainPosition) {
+                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, this.pluginRainPosition));
+                    }
+                }
+
+                if (oldThunder != newThunder) {
+                    if (this.weatherType == org.bukkit.WeatherType.DOWNFALL || this.weatherType == null) {
+                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, newThunder));
                     } else {
-                        // Adds timeOffset to the beginning of this day.
-                        return this.level().getDefaultClockTime() - (this.level().getDefaultClockTime() % net.minecraft.SharedConstants.TICKS_PER_GAME_DAY) + this.timeOffset;
+                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, 0));
+                    }
+                }
+            }
+
+            public void tickWeather() {
+                if (this.weatherType == null) return;
+
+                this.pluginRainPositionPrevious = this.pluginRainPosition;
+                if (this.weatherType == org.bukkit.WeatherType.DOWNFALL) {
+                    this.pluginRainPosition += 0.01F;
+                } else {
+                    this.pluginRainPosition -= 0.01F;
+                }
+
+                this.pluginRainPosition = Math.clamp(this.pluginRainPosition, 0.0F, 1.0F);
+            }
+
+            public void resetPlayerWeather() {
+                this.weatherType = null;
+                this.setPlayerWeather(this.level().isRaining() ? org.bukkit.WeatherType.DOWNFALL : org.bukkit.WeatherType.CLEAR, false);
+            }
+
+            @Override
+            public String toString() {
+                return super.toString() + "(" + this.getScoreboardName() + " at " + this.getX() + "," + this.getY() + "," + this.getZ() + ")";
+            }
+
+            @Override
+            public boolean isImmobile() {
+                return super.isImmobile() || (this.connection != null && this.connection.isDisconnected()); // Paper - Fix duplication bugs
+            }
+
+            public void reset() {
+                float exp = 0;
+
+                if (this.keepLevel) { // CraftBukkit - SPIGOT-6687: Only use keepLevel (was pre-set with RULE_KEEPINVENTORY value in PlayerDeathEvent)
+                    exp = this.experienceProgress;
+                    this.newTotalExp = this.totalExperience;
+                    this.newLevel = this.experienceLevel;
+                }
+
+                this.setHealth(this.getMaxHealth());
+                this.stopUsingItem(); // CraftBukkit - SPIGOT-6682: Clear active item on reset
+                this.setAirSupply(this.getMaxAirSupply()); // Paper - Reset players airTicks on respawn
+                this.setRemainingFireTicks(0);
+                this.fallDistance = 0;
+                this.foodData = new net.minecraft.world.food.FoodData();
+                this.experienceLevel = this.newLevel;
+                this.totalExperience = this.newTotalExp;
+                this.experienceProgress = 0;
+                this.deathTime = 0;
+                this.setStingerCount(0);
+                this.removeStingerTime = 0;
+                this.setArrowCount(0, true); // CraftBukkit - ArrowBodyCountChangeEvent
+                this.removeArrowTime = 0;
+                this.removeAllEffects(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.DEATH);
+                this.effectsDirty = true;
+                this.containerMenu = this.inventoryMenu;
+                this.lastHurtByPlayer = null;
+                this.lastHurtByMob = null;
+                this.combatTracker = new net.minecraft.world.damagesource.CombatTracker(this);
+                this.lastSentExp = -1;
+                if (this.keepLevel) { // CraftBukkit - SPIGOT-6687: Only use keepLevel (was pre-set with RULE_KEEPINVENTORY value in PlayerDeathEvent)
+                    this.experienceProgress = exp;
+                } else {
+                    this.giveExperiencePoints(this.newExp);
+                }
+                this.keepLevel = false;
+                this.setDeltaMovement(0, 0, 0); // CraftBukkit - SPIGOT-6948: Reset velocity on death
+                this.skipDropExperience = false; // CraftBukkit - SPIGOT-7462: Reset experience drop skip, so that further deaths drop xp
+            }
+
+            @Override
+            public org.bukkit.craftbukkit.entity.CraftPlayer getBukkitEntity() {
+                return (org.bukkit.craftbukkit.entity.CraftPlayer) super.getBukkitEntity();
+            }
+            // CraftBukkit end
+        """);
+        //?} else {
+        /*source.insert("after ServerPlayer/SavedPosition", """
+
+            // CraftBukkit start - Add per-player time and weather.
+            public long timeOffset = 0;
+            public boolean relativeTime = true;
+
+            public long getPlayerTime() {
+                if (this.relativeTime) {
+                    // Adds timeOffset to the current server time.
+                    return this.level().getDefaultClockTime() + this.timeOffset;
+                } else {
+                    // Adds timeOffset to the beginning of this day.
+                    return this.level().getDefaultClockTime() - (this.level().getDefaultClockTime() % net.minecraft.SharedConstants.TICKS_PER_GAME_DAY) + this.timeOffset;
+                }
+            }
+
+            public org.bukkit.@Nullable WeatherType weatherType = null;
+
+            public void setPlayerWeather(org.bukkit.WeatherType type, boolean plugin) {
+                if (!plugin && this.weatherType != null) {
+                    return;
+                }
+
+                if (plugin) {
+                    this.weatherType = type;
+                }
+
+                if (type == org.bukkit.WeatherType.DOWNFALL) {
+                    this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.STOP_RAINING, 0));
+                } else {
+                    this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.START_RAINING, 0));
+                }
+            }
+
+            private float pluginRainPosition;
+            private float pluginRainPositionPrevious;
+
+            public void updateWeather(float oldRain, float newRain, float oldThunder, float newThunder) {
+                if (this.weatherType == null) {
+                    // Vanilla
+                    if (oldRain != newRain) {
+                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, newRain));
+                    }
+                } else {
+                    // Plugin
+                    if (this.pluginRainPositionPrevious != this.pluginRainPosition) {
+                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, this.pluginRainPosition));
                     }
                 }
 
-                public org.bukkit.@Nullable WeatherType weatherType = null;
-
-                public void setPlayerWeather(org.bukkit.WeatherType type, boolean plugin) {
-                    if (!plugin && this.weatherType != null) {
-                        return;
-                    }
-
-                    if (plugin) {
-                        this.weatherType = type;
-                    }
-
-                    if (type == org.bukkit.WeatherType.DOWNFALL) {
-                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.STOP_RAINING, 0));
+                if (oldThunder != newThunder) {
+                    if (this.weatherType == org.bukkit.WeatherType.DOWNFALL || this.weatherType == null) {
+                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, newThunder));
                     } else {
-                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.START_RAINING, 0));
+                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, 0));
                     }
                 }
+            }
 
-                private float pluginRainPosition;
-                private float pluginRainPositionPrevious;
+            public void tickWeather() {
+                if (this.weatherType == null) return;
 
-                public void updateWeather(float oldRain, float newRain, float oldThunder, float newThunder) {
-                    if (this.weatherType == null) {
-                        // Vanilla
-                        if (oldRain != newRain) {
-                            this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, newRain));
-                        }
-                    } else {
-                        // Plugin
-                        if (this.pluginRainPositionPrevious != this.pluginRainPosition) {
-                            this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, this.pluginRainPosition));
-                        }
-                    }
-
-                    if (oldThunder != newThunder) {
-                        if (this.weatherType == org.bukkit.WeatherType.DOWNFALL || this.weatherType == null) {
-                            this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, newThunder));
-                        } else {
-                            this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, 0));
-                        }
-                    }
+                this.pluginRainPositionPrevious = this.pluginRainPosition;
+                if (this.weatherType == org.bukkit.WeatherType.DOWNFALL) {
+                    this.pluginRainPosition += 0.01F;
+                } else {
+                    this.pluginRainPosition -= 0.01F;
                 }
 
-                public void tickWeather() {
-                    if (this.weatherType == null) return;
+                this.pluginRainPosition = Mth.clamp(this.pluginRainPosition, 0.0F, 1.0F);
+            }
 
-                    this.pluginRainPositionPrevious = this.pluginRainPosition;
-                    if (this.weatherType == org.bukkit.WeatherType.DOWNFALL) {
-                        this.pluginRainPosition += 0.01F;
-                    } else {
-                        this.pluginRainPosition -= 0.01F;
-                    }
+            public void resetPlayerWeather() {
+                this.weatherType = null;
+                this.setPlayerWeather(this.level().isRaining() ? org.bukkit.WeatherType.DOWNFALL : org.bukkit.WeatherType.CLEAR, false);
+            }
 
-                    this.pluginRainPosition = Mth.clamp(this.pluginRainPosition, 0.0F, 1.0F);
+            @Override
+            public String toString() {
+                return super.toString() + "(" + this.getScoreboardName() + " at " + this.getX() + "," + this.getY() + "," + this.getZ() + ")";
+            }
+
+            @Override
+            public boolean isImmobile() {
+                return super.isImmobile() || (this.connection != null && this.connection.isDisconnected()); // Paper - Fix duplication bugs
+            }
+
+            public void reset() {
+                float exp = 0;
+
+                if (this.keepLevel) { // CraftBukkit - SPIGOT-6687: Only use keepLevel (was pre-set with RULE_KEEPINVENTORY value in PlayerDeathEvent)
+                    exp = this.experienceProgress;
+                    this.newTotalExp = this.totalExperience;
+                    this.newLevel = this.experienceLevel;
                 }
 
-                public void resetPlayerWeather() {
-                    this.weatherType = null;
-                    this.setPlayerWeather(this.level().isRaining() ? org.bukkit.WeatherType.DOWNFALL : org.bukkit.WeatherType.CLEAR, false);
+                this.setHealth(this.getMaxHealth());
+                this.stopUsingItem(); // CraftBukkit - SPIGOT-6682: Clear active item on reset
+                this.setAirSupply(this.getMaxAirSupply()); // Paper - Reset players airTicks on respawn
+                this.setRemainingFireTicks(0);
+                this.fallDistance = 0;
+                this.foodData = new net.minecraft.world.food.FoodData();
+                this.experienceLevel = this.newLevel;
+                this.totalExperience = this.newTotalExp;
+                this.experienceProgress = 0;
+                this.deathTime = 0;
+                this.setStingerCount(0);
+                this.removeStingerTime = 0;
+                this.setArrowCount(0, true); // CraftBukkit - ArrowBodyCountChangeEvent
+                this.removeArrowTime = 0;
+                this.removeAllEffects(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.DEATH);
+                this.effectsDirty = true;
+                this.containerMenu = this.inventoryMenu;
+                this.lastHurtByPlayer = null;
+                this.lastHurtByMob = null;
+                this.combatTracker = new net.minecraft.world.damagesource.CombatTracker(this);
+                this.lastSentExp = -1;
+                if (this.keepLevel) { // CraftBukkit - SPIGOT-6687: Only use keepLevel (was pre-set with RULE_KEEPINVENTORY value in PlayerDeathEvent)
+                    this.experienceProgress = exp;
+                } else {
+                    this.giveExperiencePoints(this.newExp);
                 }
+                this.keepLevel = false;
+                this.setDeltaMovement(0, 0, 0); // CraftBukkit - SPIGOT-6948: Reset velocity on death
+                this.skipDropExperience = false; // CraftBukkit - SPIGOT-7462: Reset experience drop skip, so that further deaths drop xp
+            }
 
-                @Override
-                public String toString() {
-                    return super.toString() + "(" + this.getScoreboardName() + " at " + this.getX() + "," + this.getY() + "," + this.getZ() + ")";
-                }
-
-                @Override
-                public boolean isImmobile() {
-                    return super.isImmobile() || (this.connection != null && this.connection.isDisconnected()); // Paper - Fix duplication bugs
-                }
-
-                public void reset() {
-                    float exp = 0;
-
-                    if (this.keepLevel) { // CraftBukkit - SPIGOT-6687: Only use keepLevel (was pre-set with RULE_KEEPINVENTORY value in PlayerDeathEvent)
-                        exp = this.experienceProgress;
-                        this.newTotalExp = this.totalExperience;
-                        this.newLevel = this.experienceLevel;
-                    }
-
-                    this.setHealth(this.getMaxHealth());
-                    this.stopUsingItem(); // CraftBukkit - SPIGOT-6682: Clear active item on reset
-                    this.setAirSupply(this.getMaxAirSupply()); // Paper - Reset players airTicks on respawn
-                    this.setRemainingFireTicks(0);
-                    this.fallDistance = 0;
-                    this.foodData = new net.minecraft.world.food.FoodData();
-                    this.experienceLevel = this.newLevel;
-                    this.totalExperience = this.newTotalExp;
-                    this.experienceProgress = 0;
-                    this.deathTime = 0;
-                    this.setStingerCount(0);
-                    this.removeStingerTime = 0;
-                    this.setArrowCount(0, true); // CraftBukkit - ArrowBodyCountChangeEvent
-                    this.removeArrowTime = 0;
-                    this.removeAllEffects(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.DEATH);
-                    this.effectsDirty = true;
-                    this.containerMenu = this.inventoryMenu;
-                    this.lastHurtByPlayer = null;
-                    this.lastHurtByMob = null;
-                    this.combatTracker = new net.minecraft.world.damagesource.CombatTracker(this);
-                    this.lastSentExp = -1;
-                    if (this.keepLevel) { // CraftBukkit - SPIGOT-6687: Only use keepLevel (was pre-set with RULE_KEEPINVENTORY value in PlayerDeathEvent)
-                        this.experienceProgress = exp;
-                    } else {
-                        this.giveExperiencePoints(this.newExp);
-                    }
-                    this.keepLevel = false;
-                    this.setDeltaMovement(0, 0, 0); // CraftBukkit - SPIGOT-6948: Reset velocity on death
-                    this.skipDropExperience = false; // CraftBukkit - SPIGOT-7462: Reset experience drop skip, so that further deaths drop xp
-                }
-
-                @Override
-                public org.bukkit.craftbukkit.entity.CraftPlayer getBukkitEntity() {
-                    return (org.bukkit.craftbukkit.entity.CraftPlayer) super.getBukkitEntity();
-                }
-                // CraftBukkit end
-            """);
-        } else {
-            source.insert("after ServerPlayer/SavedPosition", """
-
-                // CraftBukkit start - Add per-player time and weather.
-                public long timeOffset = 0;
-                public boolean relativeTime = true;
-
-                public long getPlayerTime() {
-                    if (this.relativeTime) {
-                        // Adds timeOffset to the current server time.
-                        return this.level().getDefaultClockTime() + this.timeOffset;
-                    } else {
-                        // Adds timeOffset to the beginning of this day.
-                        return this.level().getDefaultClockTime() - (this.level().getDefaultClockTime() % net.minecraft.SharedConstants.TICKS_PER_GAME_DAY) + this.timeOffset;
-                    }
-                }
-
-                public org.bukkit.@Nullable WeatherType weatherType = null;
-
-                public void setPlayerWeather(org.bukkit.WeatherType type, boolean plugin) {
-                    if (!plugin && this.weatherType != null) {
-                        return;
-                    }
-
-                    if (plugin) {
-                        this.weatherType = type;
-                    }
-
-                    if (type == org.bukkit.WeatherType.DOWNFALL) {
-                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.STOP_RAINING, 0));
-                    } else {
-                        this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.START_RAINING, 0));
-                    }
-                }
-
-                private float pluginRainPosition;
-                private float pluginRainPositionPrevious;
-
-                public void updateWeather(float oldRain, float newRain, float oldThunder, float newThunder) {
-                    if (this.weatherType == null) {
-                        // Vanilla
-                        if (oldRain != newRain) {
-                            this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, newRain));
-                        }
-                    } else {
-                        // Plugin
-                        if (this.pluginRainPositionPrevious != this.pluginRainPosition) {
-                            this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, this.pluginRainPosition));
-                        }
-                    }
-
-                    if (oldThunder != newThunder) {
-                        if (this.weatherType == org.bukkit.WeatherType.DOWNFALL || this.weatherType == null) {
-                            this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, newThunder));
-                        } else {
-                            this.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, 0));
-                        }
-                    }
-                }
-
-                public void tickWeather() {
-                    if (this.weatherType == null) return;
-
-                    this.pluginRainPositionPrevious = this.pluginRainPosition;
-                    if (this.weatherType == org.bukkit.WeatherType.DOWNFALL) {
-                        this.pluginRainPosition += 0.01F;
-                    } else {
-                        this.pluginRainPosition -= 0.01F;
-                    }
-
-                    this.pluginRainPosition = Math.clamp(this.pluginRainPosition, 0.0F, 1.0F);
-                }
-
-                public void resetPlayerWeather() {
-                    this.weatherType = null;
-                    this.setPlayerWeather(this.level().isRaining() ? org.bukkit.WeatherType.DOWNFALL : org.bukkit.WeatherType.CLEAR, false);
-                }
-
-                @Override
-                public String toString() {
-                    return super.toString() + "(" + this.getScoreboardName() + " at " + this.getX() + "," + this.getY() + "," + this.getZ() + ")";
-                }
-
-                @Override
-                public boolean isImmobile() {
-                    return super.isImmobile() || (this.connection != null && this.connection.isDisconnected()); // Paper - Fix duplication bugs
-                }
-
-                public void reset() {
-                    float exp = 0;
-
-                    if (this.keepLevel) { // CraftBukkit - SPIGOT-6687: Only use keepLevel (was pre-set with RULE_KEEPINVENTORY value in PlayerDeathEvent)
-                        exp = this.experienceProgress;
-                        this.newTotalExp = this.totalExperience;
-                        this.newLevel = this.experienceLevel;
-                    }
-
-                    this.setHealth(this.getMaxHealth());
-                    this.stopUsingItem(); // CraftBukkit - SPIGOT-6682: Clear active item on reset
-                    this.setAirSupply(this.getMaxAirSupply()); // Paper - Reset players airTicks on respawn
-                    this.setRemainingFireTicks(0);
-                    this.fallDistance = 0;
-                    this.foodData = new net.minecraft.world.food.FoodData();
-                    this.experienceLevel = this.newLevel;
-                    this.totalExperience = this.newTotalExp;
-                    this.experienceProgress = 0;
-                    this.deathTime = 0;
-                    this.setStingerCount(0);
-                    this.removeStingerTime = 0;
-                    this.setArrowCount(0, true); // CraftBukkit - ArrowBodyCountChangeEvent
-                    this.removeArrowTime = 0;
-                    this.removeAllEffects(org.bukkit.event.entity.EntityPotionEffectEvent.Cause.DEATH);
-                    this.effectsDirty = true;
-                    this.containerMenu = this.inventoryMenu;
-                    this.lastHurtByPlayer = null;
-                    this.lastHurtByMob = null;
-                    this.combatTracker = new net.minecraft.world.damagesource.CombatTracker(this);
-                    this.lastSentExp = -1;
-                    if (this.keepLevel) { // CraftBukkit - SPIGOT-6687: Only use keepLevel (was pre-set with RULE_KEEPINVENTORY value in PlayerDeathEvent)
-                        this.experienceProgress = exp;
-                    } else {
-                        this.giveExperiencePoints(this.newExp);
-                    }
-                    this.keepLevel = false;
-                    this.setDeltaMovement(0, 0, 0); // CraftBukkit - SPIGOT-6948: Reset velocity on death
-                    this.skipDropExperience = false; // CraftBukkit - SPIGOT-7462: Reset experience drop skip, so that further deaths drop xp
-                }
-
-                @Override
-                public org.bukkit.craftbukkit.entity.CraftPlayer getBukkitEntity() {
-                    return (org.bukkit.craftbukkit.entity.CraftPlayer) super.getBukkitEntity();
-                }
-                // CraftBukkit end
-            """);
-        }
+            @Override
+            public org.bukkit.craftbukkit.entity.CraftPlayer getBukkitEntity() {
+                return (org.bukkit.craftbukkit.entity.CraftPlayer) super.getBukkitEntity();
+            }
+            // CraftBukkit end
+        """);
+        *///?}
     }
 }

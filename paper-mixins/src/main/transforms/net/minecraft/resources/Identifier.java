@@ -11,39 +11,39 @@ public final class Identifier implements SourceMixin {
         public final class Identifier implements Comparable<Identifier>, ca.spottedleaf.moonrise.patches.typed_instance.InternIdentifier { // Paper - optimise TypedInstance
         """);
         source.insert("before Identifier/namespace", "    public static final String PAPER_NAMESPACE = \"paper\"; // Paper\n");
-        if (source.version().equals("26.3")) {
-            source.insert("before Identifier/<init>(String, String)", """
-                // Paper start - optimise TypedInstance
-                private static final com.google.common.collect.Interner<Identifier> IDENTIFIER_INTERNER = com.google.common.collect.Interners.newWeakInterner();
-                private static final com.google.common.collect.Interner<String> STRING_INTERNER = com.google.common.collect.Interners.newWeakInterner();
+        //? if >= 26.4.1 {
+        source.insert("before Identifier/streamCodec(int)", """
+            // Paper start - optimise TypedInstance
+            private static final com.google.common.collect.Interner<Identifier> IDENTIFIER_INTERNER = com.google.common.collect.Interners.newWeakInterner();
+            private static final com.google.common.collect.Interner<String> STRING_INTERNER = com.google.common.collect.Interners.newWeakInterner();
 
-                @Override
-                public final Identifier moonrise$intern() {
-                    final String namespace = STRING_INTERNER.intern(this.namespace);
-                    final String path = STRING_INTERNER.intern(this.path);
+            @Override
+            public final Identifier moonrise$intern() {
+                final String namespace = STRING_INTERNER.intern(this.namespace);
+                final String path = STRING_INTERNER.intern(this.path);
 
-                    return IDENTIFIER_INTERNER.intern(new Identifier(namespace, path));
-                }
-                // Paper end - optimise TypedInstance
+                return IDENTIFIER_INTERNER.intern(new Identifier(namespace, path));
+            }
+            // Paper end - optimise TypedInstance
 
-            """);
-        } else {
-            source.insert("before Identifier/streamCodec(int)", """
-                // Paper start - optimise TypedInstance
-                private static final com.google.common.collect.Interner<Identifier> IDENTIFIER_INTERNER = com.google.common.collect.Interners.newWeakInterner();
-                private static final com.google.common.collect.Interner<String> STRING_INTERNER = com.google.common.collect.Interners.newWeakInterner();
+        """);
+        //?} else {
+        /*source.insert("before Identifier/<init>(String, String)", """
+            // Paper start - optimise TypedInstance
+            private static final com.google.common.collect.Interner<Identifier> IDENTIFIER_INTERNER = com.google.common.collect.Interners.newWeakInterner();
+            private static final com.google.common.collect.Interner<String> STRING_INTERNER = com.google.common.collect.Interners.newWeakInterner();
 
-                @Override
-                public final Identifier moonrise$intern() {
-                    final String namespace = STRING_INTERNER.intern(this.namespace);
-                    final String path = STRING_INTERNER.intern(this.path);
+            @Override
+            public final Identifier moonrise$intern() {
+                final String namespace = STRING_INTERNER.intern(this.namespace);
+                final String path = STRING_INTERNER.intern(this.path);
 
-                    return IDENTIFIER_INTERNER.intern(new Identifier(namespace, path));
-                }
-                // Paper end - optimise TypedInstance
+                return IDENTIFIER_INTERNER.intern(new Identifier(namespace, path));
+            }
+            // Paper end - optimise TypedInstance
 
-            """);
-        }
+        """);
+        *///?}
         source.insert("before Identifier/<init>(String, String)/access namespace", """
                 // Paper start - Validate Identifier
                 // Check for the max network string length (capped at Short.MAX_VALUE) as well as the max bytes of a StringTag (length written as an unsigned short)

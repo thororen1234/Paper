@@ -21,21 +21,21 @@ public final class AbstractHorse implements SourceMixin {
         source.replace("AbstractHorse/handleEating(Player, ItemStack)/call setInLove [2/2]", """
                         this.setInLove(player, itemStack.copy()); // Paper - Fix EntityBreedEvent copying
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("AbstractHorse/handleEating(Player, ItemStack)/call heal", """
-                        this.heal(heal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // CraftBukkit
-            """);
-            source.replace("AbstractHorse/aiStep()/call heal", """
-                            this.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
-            """);
-        } else {
-            source.replace("AbstractHorse/handleEating(Player, ItemStack)/call healNaturally", """
-                        this.healNaturally(heal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // CraftBukkit
-            """);
-            source.replace("AbstractHorse/aiStep()/call healNaturally", """
-                            this.healNaturally(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("AbstractHorse/handleEating(Player, ItemStack)/call healNaturally", """
+                    this.healNaturally(heal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // CraftBukkit
+        """);
+        source.replace("AbstractHorse/aiStep()/call healNaturally", """
+                        this.healNaturally(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
+        """);
+        //?} else {
+        /*source.replace("AbstractHorse/handleEating(Player, ItemStack)/call heal", """
+                    this.heal(heal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // CraftBukkit
+        """);
+        source.replace("AbstractHorse/aiStep()/call heal", """
+                        this.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
+        """);
+        *///?}
         source.insert("before AbstractHorse/mobInteract(Player, InteractionHand)", """
             // Paper start - Horse API
             public void setMouthOpen(boolean open) {

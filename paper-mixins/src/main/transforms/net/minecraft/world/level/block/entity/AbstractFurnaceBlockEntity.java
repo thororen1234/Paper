@@ -138,32 +138,32 @@ public final class AbstractFurnaceBlockEntity implements SourceMixin {
             public void awardUsedRecipesAndPopExperience(final ServerPlayer player, final ItemStack itemStack, final int amount) { // CraftBukkit
                 List<RecipeHolder<?>> recipesToAward = this.getRecipesToAwardAndPopExperience(player.level(), player.position(), this.worldPosition, player, itemStack, amount); // CraftBukkit - overload for exp spawn events
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before AbstractFurnaceBlockEntity/getRecipesToAwardAndPopExperience(ServerLevel, Vec3)/call newArrayList", """
-                    // CraftBukkit start
-                    return this.getRecipesToAwardAndPopExperience(level, position, this.worldPosition, null, null, 0);
-                }
-                public List<RecipeHolder<?>> getRecipesToAwardAndPopExperience(final ServerLevel level, final Vec3 position, final BlockPos blockPos, final @Nullable ServerPlayer serverPlayer, final @Nullable ItemStack itemStack, final int amount) {
-                    // CraftBukkit end
-            """);
-            source.insert("before AbstractFurnaceBlockEntity/getRecipesToAwardAndPopExperience(ServerLevel, Vec3)/call add", """
-                            if (!(recipe.value() instanceof AbstractCookingRecipe)) return; // Paper - don't process non-cooking recipes
-            """);
-            source.replace("AbstractFurnaceBlockEntity/getRecipesToAwardAndPopExperience(ServerLevel, Vec3)/call value", """
-                            createExperience(level, position, entry.getIntValue(), ((AbstractCookingRecipe)recipe.value()).experience(), blockPos, serverPlayer, itemStack, amount); // Paper - don't process non-cooking recipes
-            """);
-        } else {
-            source.insert("before AbstractFurnaceBlockEntity/getRecipesToAwardAndPopExperience(ServerLevel, Vec3)/recipesToAward", """
-                    // CraftBukkit start
-                    return this.getRecipesToAwardAndPopExperience(level, position, this.worldPosition, null, null, 0);
-                }
-                public List<RecipeHolder<?>> getRecipesToAwardAndPopExperience(final ServerLevel level, final Vec3 position, final BlockPos blockPos, final @Nullable ServerPlayer serverPlayer, final @Nullable ItemStack itemStack, final int amount) {
-                    // CraftBukkit end
-            """);
-            source.replace("AbstractFurnaceBlockEntity/getRecipesToAwardAndPopExperience(ServerLevel, Vec3)/call experience", """
-                                createExperience(level, position, entry.getIntValue(), cookingRecipe.experience(), blockPos, serverPlayer, itemStack, amount); // Paper - furnace events
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before AbstractFurnaceBlockEntity/getRecipesToAwardAndPopExperience(ServerLevel, Vec3)/recipesToAward", """
+                // CraftBukkit start
+                return this.getRecipesToAwardAndPopExperience(level, position, this.worldPosition, null, null, 0);
+            }
+            public List<RecipeHolder<?>> getRecipesToAwardAndPopExperience(final ServerLevel level, final Vec3 position, final BlockPos blockPos, final @Nullable ServerPlayer serverPlayer, final @Nullable ItemStack itemStack, final int amount) {
+                // CraftBukkit end
+        """);
+        source.replace("AbstractFurnaceBlockEntity/getRecipesToAwardAndPopExperience(ServerLevel, Vec3)/call experience", """
+                            createExperience(level, position, entry.getIntValue(), cookingRecipe.experience(), blockPos, serverPlayer, itemStack, amount); // Paper - furnace events
+        """);
+        //?} else {
+        /*source.insert("before AbstractFurnaceBlockEntity/getRecipesToAwardAndPopExperience(ServerLevel, Vec3)/call newArrayList", """
+                // CraftBukkit start
+                return this.getRecipesToAwardAndPopExperience(level, position, this.worldPosition, null, null, 0);
+            }
+            public List<RecipeHolder<?>> getRecipesToAwardAndPopExperience(final ServerLevel level, final Vec3 position, final BlockPos blockPos, final @Nullable ServerPlayer serverPlayer, final @Nullable ItemStack itemStack, final int amount) {
+                // CraftBukkit end
+        """);
+        source.insert("before AbstractFurnaceBlockEntity/getRecipesToAwardAndPopExperience(ServerLevel, Vec3)/call add", """
+                        if (!(recipe.value() instanceof AbstractCookingRecipe)) return; // Paper - don't process non-cooking recipes
+        """);
+        source.replace("AbstractFurnaceBlockEntity/getRecipesToAwardAndPopExperience(ServerLevel, Vec3)/call value", """
+                        createExperience(level, position, entry.getIntValue(), ((AbstractCookingRecipe)recipe.value()).experience(), blockPos, serverPlayer, itemStack, amount); // Paper - don't process non-cooking recipes
+        """);
+        *///?}
         source.replace("AbstractFurnaceBlockEntity/createExperience(ServerLevel, Vec3, int, float)/level", """
             private static void createExperience(final ServerLevel level, final Vec3 position, final int amount, final float value, final BlockPos blockPos, final ServerPlayer player, final ItemStack itemStack, final int removeCount) {
         """);

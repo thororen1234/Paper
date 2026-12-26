@@ -11,15 +11,15 @@ public final class GenerationChunkHolder implements SourceMixin {
         source.replace("before GenerationChunkHolder/scheduleChunkGenerationTask(ChunkStatus, ChunkMap)/call isStatusDisallowed", "tail GenerationChunkHolder/scheduleChunkGenerationTask(ChunkStatus, ChunkMap)", """
                 throw new UnsupportedOperationException(); // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("GenerationChunkHolder/applyStep(ChunkStep, GeneratingChunkMap, StaticCache2D<GenerationChunkHolder>)/if [1/2]", """
-                    throw new UnsupportedOperationException(); // Paper - rewrite chunk system
-            """);
-        } else {
-            source.replace("GenerationChunkHolder/applyStep(ChunkStep, GeneratingChunkMap, StaticCache2D<GenerationChunkHolder>)/if [1/3]", """
-                    throw new UnsupportedOperationException(); // Paper - rewrite chunk system
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("GenerationChunkHolder/applyStep(ChunkStep, GeneratingChunkMap, StaticCache2D<GenerationChunkHolder>)/if [1/3]", """
+                throw new UnsupportedOperationException(); // Paper - rewrite chunk system
+        """);
+        //?} else {
+        /*source.replace("GenerationChunkHolder/applyStep(ChunkStep, GeneratingChunkMap, StaticCache2D<GenerationChunkHolder>)/if [1/2]", """
+                throw new UnsupportedOperationException(); // Paper - rewrite chunk system
+        """);
+        *///?}
         source.replace("before GenerationChunkHolder/updateHighestAllowedStatus(ChunkMap)/oldStatus", "tail GenerationChunkHolder/updateHighestAllowedStatus(ChunkMap)", """
                 throw new UnsupportedOperationException(); // Paper - rewrite chunk system
         """);

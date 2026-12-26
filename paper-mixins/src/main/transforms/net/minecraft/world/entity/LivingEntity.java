@@ -20,9 +20,9 @@ public final class LivingEntity implements SourceMixin {
         // CraftBukkit end
 
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("LivingEntity/lastDamageSource", "    protected @Nullable DamageSource lastDamageSource; // Paper - Backport MC-311924 fix\n");
-        }
+        //? if < 26.4.1 {
+        /*source.replace("LivingEntity/lastDamageSource", "    protected @Nullable DamageSource lastDamageSource; // Paper - Backport MC-311924 fix\n");
+        *///?}
         source.insert("after LivingEntity/currentImpulseImpactPos", """
             // CraftBukkit start
             public int expToDrop;
@@ -41,29 +41,29 @@ public final class LivingEntity implements SourceMixin {
                 // CraftBukkit - this.setHealth(this.getMaxHealth()) inlined and simplified to skip the instanceof check for Player, as getBukkitEntity() is not initialized in constructor
                 this.entityData.set(LivingEntity.DATA_HEALTH_ID, this.getMaxHealth());
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before LivingEntity/checkFallDamage(double, boolean, BlockState, BlockPos)/call sendParticles", """
-                            // CraftBukkit start - visibility API
-                            if (this instanceof ServerPlayer) {
-                                level.sendParticlesSource(this, new BlockParticleOption(ParticleTypes.BLOCK, onState), false, false, x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
-                            } else {
-            """);
-            source.insert("after LivingEntity/checkFallDamage(double, boolean, BlockState, BlockPos)/call sendParticles", """
-                            }
-                            // CraftBukkit end - visibility API
-            """);
-        } else {
-            source.insert("before LivingEntity/checkFallDamage(boolean, BlockState, BlockPos)/call sendParticles", """
-                            // CraftBukkit start - visibility API
-                            if (this instanceof ServerPlayer) {
-                                level.sendParticlesSource(this, new BlockParticleOption(ParticleTypes.BLOCK, onState), false, false, x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
-                            } else {
-            """);
-            source.insert("after LivingEntity/checkFallDamage(boolean, BlockState, BlockPos)/call sendParticles", """
-                            }
-                            // CraftBukkit end - visibility API
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before LivingEntity/checkFallDamage(boolean, BlockState, BlockPos)/call sendParticles", """
+                        // CraftBukkit start - visibility API
+                        if (this instanceof ServerPlayer) {
+                            level.sendParticlesSource(this, new BlockParticleOption(ParticleTypes.BLOCK, onState), false, false, x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
+                        } else {
+        """);
+        source.insert("after LivingEntity/checkFallDamage(boolean, BlockState, BlockPos)/call sendParticles", """
+                        }
+                        // CraftBukkit end - visibility API
+        """);
+        //?} else {
+        /*source.insert("before LivingEntity/checkFallDamage(double, boolean, BlockState, BlockPos)/call sendParticles", """
+                        // CraftBukkit start - visibility API
+                        if (this instanceof ServerPlayer) {
+                            level.sendParticlesSource(this, new BlockParticleOption(ParticleTypes.BLOCK, onState), false, false, x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
+                        } else {
+        """);
+        source.insert("after LivingEntity/checkFallDamage(double, boolean, BlockState, BlockPos)/call sendParticles", """
+                        }
+                        // CraftBukkit end - visibility API
+        """);
+        *///?}
         source.replace("LivingEntity/tickDeath()/call remove", """
                     this.remove(Entity.RemovalReason.KILLED, org.bukkit.event.entity.EntityRemoveEvent.Cause.DEATH); // CraftBukkit - add Bukkit remove cause
         """);
@@ -199,47 +199,47 @@ public final class LivingEntity implements SourceMixin {
             public boolean removeAllEffects(EntityPotionEffectEvent.Cause cause) {
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before LivingEntity/removeAllEffects()/call newHashMap", "tail LivingEntity/removeAllEffects()", """
-                    // CraftBukkit start
-                    List<MobEffectInstance> toRemove = new java.util.LinkedList<>();
-                    Iterator<MobEffectInstance> iterator = this.activeEffects.values().iterator();
-                    while (iterator.hasNext()) {
-                        MobEffectInstance effect = iterator.next();
-                        EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, effect, null, cause, EntityPotionEffectEvent.Action.CLEARED);
-                        if (event.isCancelled()) {
-                            continue;
-                        }
-
-                        iterator.remove();
-                        toRemove.add(effect);
+        //? if >= 26.4.1 {
+        source.replace("before LivingEntity/removeAllEffects()/copy", "tail LivingEntity/removeAllEffects()", """
+                // CraftBukkit start
+                List<MobEffectInstance> toRemove = new java.util.LinkedList<>();
+                Iterator<MobEffectInstance> iterator = this.activeEffects.values().iterator();
+                while (iterator.hasNext()) {
+                    MobEffectInstance effect = iterator.next();
+                    EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, effect, null, cause, EntityPotionEffectEvent.Action.CLEARED);
+                    if (event.isCancelled()) {
+                        continue;
                     }
 
-                    this.onEffectsRemoved(toRemove);
-                    return !toRemove.isEmpty();
-                    // CraftBukkit end
-            """);
-        } else {
-            source.replace("before LivingEntity/removeAllEffects()/copy", "tail LivingEntity/removeAllEffects()", """
-                    // CraftBukkit start
-                    List<MobEffectInstance> toRemove = new java.util.LinkedList<>();
-                    Iterator<MobEffectInstance> iterator = this.activeEffects.values().iterator();
-                    while (iterator.hasNext()) {
-                        MobEffectInstance effect = iterator.next();
-                        EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, effect, null, cause, EntityPotionEffectEvent.Action.CLEARED);
-                        if (event.isCancelled()) {
-                            continue;
-                        }
+                    iterator.remove();
+                    toRemove.add(effect);
+                }
 
-                        iterator.remove();
-                        toRemove.add(effect);
+                this.onEffectsRemoved(toRemove);
+                return !toRemove.isEmpty();
+                // CraftBukkit end
+        """);
+        //?} else {
+        /*source.replace("before LivingEntity/removeAllEffects()/call newHashMap", "tail LivingEntity/removeAllEffects()", """
+                // CraftBukkit start
+                List<MobEffectInstance> toRemove = new java.util.LinkedList<>();
+                Iterator<MobEffectInstance> iterator = this.activeEffects.values().iterator();
+                while (iterator.hasNext()) {
+                    MobEffectInstance effect = iterator.next();
+                    EntityPotionEffectEvent event = CraftEventFactory.callEntityPotionEffectChangeEvent(this, effect, null, cause, EntityPotionEffectEvent.Action.CLEARED);
+                    if (event.isCancelled()) {
+                        continue;
                     }
 
-                    this.onEffectsRemoved(toRemove);
-                    return !toRemove.isEmpty();
-                    // CraftBukkit end
-            """);
-        }
+                    iterator.remove();
+                    toRemove.add(effect);
+                }
+
+                this.onEffectsRemoved(toRemove);
+                return !toRemove.isEmpty();
+                // CraftBukkit end
+        """);
+        *///?}
         source.replace("LivingEntity/addEffect(MobEffectInstance)/call addEffect", """
                 return this.addEffect(newEffect, (Entity)null); // CraftBukkit
             }
@@ -297,11 +297,11 @@ public final class LivingEntity implements SourceMixin {
                     }
                     // Paper end - Properly update hidden effects
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("LivingEntity/canBeAffected(MobEffectInstance)/access WITHER", """
-                        && (!newEffect.is(MobEffects.WITHER) || !(this.is(EntityTypeTags.IMMUNE_TO_WITHER) && this.level().paperConfig().entities.mobEffects.configWitherImmunityOrTrue(this))) // Paper - effect immunity config options
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("LivingEntity/canBeAffected(MobEffectInstance)/access WITHER", """
+                    && (!newEffect.is(MobEffects.WITHER) || !(this.is(EntityTypeTags.IMMUNE_TO_WITHER) && this.level().paperConfig().entities.mobEffects.configWitherImmunityOrTrue(this))) // Paper - effect immunity config options
+        """);
+        //?}
         source.insert("before LivingEntity/removeEffectNoUpdate(Holder<MobEffect>)/call remove", """
                 // CraftBukkit start
                 return this.removeEffectNoUpdate(effect, org.bukkit.event.entity.EntityPotionEffectEvent.Cause.UNKNOWN);
@@ -362,27 +362,27 @@ public final class LivingEntity implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("before LivingEntity/healNaturally(float)/call canHealNaturally", """
+        //? if >= 26.4.1 {
+        source.insert("before LivingEntity/healNaturally(float)/call canHealNaturally", """
+                // Paper start - EntityRegainHealthEvent
+                this.healNaturally(heal, EntityRegainHealthEvent.RegainReason.CUSTOM);
+            }
+            public void healNaturally(final float heal, final EntityRegainHealthEvent.RegainReason regainReason) {
+                this.healNaturally(heal, regainReason, false);
+            }
+            public void healNaturally(final float heal, final EntityRegainHealthEvent.RegainReason regainReason, final boolean isFastRegen) {
+                // Paper end - EntityRegainHealthEvent
+        """);
+        source.replace("LivingEntity/healNaturally(float)/call min", """
                     // Paper start - EntityRegainHealthEvent
-                    this.healNaturally(heal, EntityRegainHealthEvent.RegainReason.CUSTOM);
-                }
-                public void healNaturally(final float heal, final EntityRegainHealthEvent.RegainReason regainReason) {
-                    this.healNaturally(heal, regainReason, false);
-                }
-                public void healNaturally(final float heal, final EntityRegainHealthEvent.RegainReason regainReason, final boolean isFastRegen) {
+                    final EntityRegainHealthEvent event = new EntityRegainHealthEvent(this.getBukkitEntity(), heal, regainReason, isFastRegen);
+                    if (valid) event.callEvent();
+                    if (!event.isCancelled()) {
+                    this.setHealth(Math.min(this.getHealth() + (float) event.getAmount(), this.getMaxHealth()));
+                    }
                     // Paper end - EntityRegainHealthEvent
-            """);
-            source.replace("LivingEntity/healNaturally(float)/call min", """
-                        // Paper start - EntityRegainHealthEvent
-                        final EntityRegainHealthEvent event = new EntityRegainHealthEvent(this.getBukkitEntity(), heal, regainReason, isFastRegen);
-                        if (valid) event.callEvent();
-                        if (!event.isCancelled()) {
-                        this.setHealth(Math.min(this.getHealth() + (float) event.getAmount(), this.getMaxHealth()));
-                        }
-                        // Paper end - EntityRegainHealthEvent
-            """);
-        }
+        """);
+        //?}
         source.insert("before LivingEntity/getHealth()/call get", """
                 // CraftBukkit start - Use unscaled health
                 if (this instanceof ServerPlayer player) {
@@ -429,27 +429,27 @@ public final class LivingEntity implements SourceMixin {
         source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/call isDeadOrDying [1/2]", """
                 if (this.isRemoved() || this.dead || this.getHealth() <= 0.0F) { // CraftBukkit - Don't allow entities that got set to dead/killed elsewhere to get damaged and die
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before LivingEntity/hurtServer(ServerLevel, DamageSource, float)/call applyItemBlocking", "after LivingEntity/hurtServer(ServerLevel, DamageSource, float)/minus_assignment", """
-                    float damageBlocked = this.applyItemBlocking(level, source, damage, true); // Paper
-                    // damage -= damageBlocked; // CraftBukkit - Moved into handleEntityDamage(DamageSource, float) to allow modification
-            """);
-            source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/access IS_FREEZING", """
-                    // CraftBukkit - Moved into handleEntityDamage(DamageSource, float) to get amount
-                    if (false && source.is(DamageTypeTags.IS_FREEZING) && this.is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
-            """);
-        } else {
-            source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/call applyItemBlocking", """
-                    Optional<Float> damageBlocked = this.applyItemBlocking(level, source, damage, true); // Paper
-            """);
-            source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/use blocked [1/8]", """
-                    if (false && blocked) { // CraftBukkit - Moved into handleEntityDamage(DamageSource, float) to allow modification
-            """);
-            source.replace("after LivingEntity/hurtServer(ServerLevel, DamageSource, float)/if [6/23]", "after LivingEntity/hurtServer(ServerLevel, DamageSource, float)/access IS_FREEZING", """
-                    // CraftBukkit - Moved into handleEntityDamage(DamageSource, float) to get amount
-                    if (false && source.is(DamageTypeTags.IS_FREEZING) && this.is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/call applyItemBlocking", """
+                Optional<Float> damageBlocked = this.applyItemBlocking(level, source, damage, true); // Paper
+        """);
+        source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/use blocked [1/8]", """
+                if (false && blocked) { // CraftBukkit - Moved into handleEntityDamage(DamageSource, float) to allow modification
+        """);
+        source.replace("after LivingEntity/hurtServer(ServerLevel, DamageSource, float)/if [6/23]", "after LivingEntity/hurtServer(ServerLevel, DamageSource, float)/access IS_FREEZING", """
+                // CraftBukkit - Moved into handleEntityDamage(DamageSource, float) to get amount
+                if (false && source.is(DamageTypeTags.IS_FREEZING) && this.is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
+        """);
+        //?} else {
+        /*source.replace("before LivingEntity/hurtServer(ServerLevel, DamageSource, float)/call applyItemBlocking", "after LivingEntity/hurtServer(ServerLevel, DamageSource, float)/minus_assignment", """
+                float damageBlocked = this.applyItemBlocking(level, source, damage, true); // Paper
+                // damage -= damageBlocked; // CraftBukkit - Moved into handleEntityDamage(DamageSource, float) to allow modification
+        """);
+        source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/access IS_FREEZING", """
+                // CraftBukkit - Moved into handleEntityDamage(DamageSource, float) to get amount
+                if (false && source.is(DamageTypeTags.IS_FREEZING) && this.is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
+        """);
+        *///?}
         source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/call isEmpty", """
                 // CraftBukkit - Moved into handleEntityDamage(DamageSource, float) to get amount and actuallyHurt(DamageSource, float, EntityDamageEvent) for handle damage
                 if (false && source.is(DamageTypeTags.DAMAGES_HELMET) && !this.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
@@ -463,79 +463,79 @@ public final class LivingEntity implements SourceMixin {
         source.insert("before LivingEntity/hurtServer(ServerLevel, DamageSource, float)/return [4/5]", """
                         this.applyItemBlocking(level, source, damage); // Paper - fix shields not being disabled during damage cooldown
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/minus", """
-                        // Paper start - only call damage event when actuallyHurt will be called - move call logic down
-                        event = this.handleEntityDamage(source, damage, this.lastHurt); // Paper - fix invulnerability reduction in EntityDamageEvent - pass lastDamage reduction
-                        damage = this.computeAmountFromEntityDamageEvent(event);
-                        // Paper end - only call damage event when actuallyHurt will be called - move call logic down
+        //? if >= 26.4.1 {
+        source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/minus", """
+                    // Paper start - only call damage event when actuallyHurt will be called - move call logic down
+                    event = this.handleEntityDamage(source, damage, this.lastHurt); // Paper - fix invulnerability reduction in EntityDamageEvent - pass lastDamage reduction
+                    damage = this.computeAmountFromEntityDamageEvent(event);
+                    // Paper end - only call damage event when actuallyHurt will be called - move call logic down
 
-                        // CraftBukkit start
-                        if (!this.actuallyHurt(level, source, (float)event.getFinalDamage(), event)) { // Paper - fix invulnerability reduction in EntityDamageEvent - no longer subtract lastHurt, that is part of the damage event calc now
-                            return false;
-                        }
-                        if (this instanceof ServerPlayer && event.getDamage() == 0 && originalDamage == 0) return false; // Paper - revert to vanilla damage - players are not affected by damage that is 0 - skip damage if the vanilla damage is 0 and was not modified by plugins in the event.
-                        // CraftBukkit end
-            """);
-            source.insert("before LivingEntity/hurtServer(ServerLevel, DamageSource, float)/use this [16/39]", """
-                        // Paper start - only call damage event when actuallyHurt will be called - move call logic down
-                        event = this.handleEntityDamage(source, damage, 0); // Paper - fix invulnerability reduction in EntityDamageEvent - pass lastDamage reduction (none in this branch)
-                        damage = this.computeAmountFromEntityDamageEvent(event);
-                        // Paper end - only call damage event when actuallyHurt will be called - move call logic down
-                        // CraftBukkit start
-                        if (!this.actuallyHurt(level, source, (float)event.getFinalDamage(), event)) {
-                            return false;
-                        }
-                        if (this instanceof ServerPlayer && event.getDamage() == 0 && originalDamage == 0) return false; // Paper - revert to vanilla damage - players are not affected by damage that is 0 - skip damage if the vanilla damage is 0 and was not modified by plugins in the event.
-            """);
-            source.replace("before LivingEntity/hurtServer(ServerLevel, DamageSource, float)/use this [17/39]", "after LivingEntity/hurtServer(ServerLevel, DamageSource, float)/call actuallyHurt [2/2]", """
-                        this.damageCooldownTime = this.invulnerableDuration; // CraftBukkit - restore use of maxNoDamageTicks
-                        // this.actuallyHurt(level, source, damage);
-                        // CraftBukkit end
-            """);
-        } else {
-            source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/minus", """
-                        // Paper start - only call damage event when actuallyHurt will be called - move call logic down
-                        event = this.handleEntityDamage(source, damage, this.lastHurt); // Paper - fix invulnerability reduction in EntityDamageEvent - pass lastDamage reduction
-                        damage = this.computeAmountFromEntityDamageEvent(event);
-                        // Paper end - only call damage event when actuallyHurt will be called - move call logic down
+                    // CraftBukkit start
+                    if (!this.actuallyHurt(level, source, (float)event.getFinalDamage(), event)) { // Paper - fix invulnerability reduction in EntityDamageEvent - no longer subtract lastHurt, that is part of the damage event calc now
+                        return false;
+                    }
+                    if (this instanceof ServerPlayer && event.getDamage() == 0 && originalDamage == 0 && (source.getWeaponItem() == null || !source.getWeaponItem().is(ItemTags.KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE))) return false; // Paper - revert to vanilla damage - players are not affected by damage that is 0 - skip damage if the vanilla damage is 0 and was not modified by plugins in the event.
+                    // CraftBukkit end
+        """);
+        source.insert("before LivingEntity/hurtServer(ServerLevel, DamageSource, float)/use this [16/38]", """
+                    // Paper start - only call damage event when actuallyHurt will be called - move call logic down
+                    event = this.handleEntityDamage(source, damage, 0); // Paper - fix invulnerability reduction in EntityDamageEvent - pass lastDamage reduction (none in this branch)
+                    damage = this.computeAmountFromEntityDamageEvent(event);
+                    // Paper end - only call damage event when actuallyHurt will be called - move call logic down
+                    // CraftBukkit start
+                    if (!this.actuallyHurt(level, source, (float)event.getFinalDamage(), event)) {
+                        return false;
+                    }
+                    if (this instanceof ServerPlayer && event.getDamage() == 0 && originalDamage == 0 && (source.getWeaponItem() == null || !source.getWeaponItem().is(ItemTags.KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE))) return false; // Paper - revert to vanilla damage - players are not affected by damage that is 0 - skip damage if the vanilla damage is 0 and was not modified by plugins in the event.
+        """);
+        source.replace("before LivingEntity/hurtServer(ServerLevel, DamageSource, float)/use this [17/38]", "after LivingEntity/hurtServer(ServerLevel, DamageSource, float)/call actuallyHurt [2/2]", """
+                    this.damageCooldownTime = this.invulnerableDuration; // CraftBukkit - restore use of maxNoDamageTicks
+                    // this.actuallyHurt(level, source, damage);
+                    // CraftBukkit end
+        """);
+        //?} else {
+        /*source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/minus", """
+                    // Paper start - only call damage event when actuallyHurt will be called - move call logic down
+                    event = this.handleEntityDamage(source, damage, this.lastHurt); // Paper - fix invulnerability reduction in EntityDamageEvent - pass lastDamage reduction
+                    damage = this.computeAmountFromEntityDamageEvent(event);
+                    // Paper end - only call damage event when actuallyHurt will be called - move call logic down
 
-                        // CraftBukkit start
-                        if (!this.actuallyHurt(level, source, (float)event.getFinalDamage(), event)) { // Paper - fix invulnerability reduction in EntityDamageEvent - no longer subtract lastHurt, that is part of the damage event calc now
-                            return false;
-                        }
-                        if (this instanceof ServerPlayer && event.getDamage() == 0 && originalDamage == 0 && (source.getWeaponItem() == null || !source.getWeaponItem().is(ItemTags.KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE))) return false; // Paper - revert to vanilla damage - players are not affected by damage that is 0 - skip damage if the vanilla damage is 0 and was not modified by plugins in the event.
-                        // CraftBukkit end
-            """);
-            source.insert("before LivingEntity/hurtServer(ServerLevel, DamageSource, float)/use this [16/38]", """
-                        // Paper start - only call damage event when actuallyHurt will be called - move call logic down
-                        event = this.handleEntityDamage(source, damage, 0); // Paper - fix invulnerability reduction in EntityDamageEvent - pass lastDamage reduction (none in this branch)
-                        damage = this.computeAmountFromEntityDamageEvent(event);
-                        // Paper end - only call damage event when actuallyHurt will be called - move call logic down
-                        // CraftBukkit start
-                        if (!this.actuallyHurt(level, source, (float)event.getFinalDamage(), event)) {
-                            return false;
-                        }
-                        if (this instanceof ServerPlayer && event.getDamage() == 0 && originalDamage == 0 && (source.getWeaponItem() == null || !source.getWeaponItem().is(ItemTags.KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE))) return false; // Paper - revert to vanilla damage - players are not affected by damage that is 0 - skip damage if the vanilla damage is 0 and was not modified by plugins in the event.
-            """);
-            source.replace("before LivingEntity/hurtServer(ServerLevel, DamageSource, float)/use this [17/38]", "after LivingEntity/hurtServer(ServerLevel, DamageSource, float)/call actuallyHurt [2/2]", """
-                        this.damageCooldownTime = this.invulnerableDuration; // CraftBukkit - restore use of maxNoDamageTicks
-                        // this.actuallyHurt(level, source, damage);
-                        // CraftBukkit end
-            """);
-        }
+                    // CraftBukkit start
+                    if (!this.actuallyHurt(level, source, (float)event.getFinalDamage(), event)) { // Paper - fix invulnerability reduction in EntityDamageEvent - no longer subtract lastHurt, that is part of the damage event calc now
+                        return false;
+                    }
+                    if (this instanceof ServerPlayer && event.getDamage() == 0 && originalDamage == 0) return false; // Paper - revert to vanilla damage - players are not affected by damage that is 0 - skip damage if the vanilla damage is 0 and was not modified by plugins in the event.
+                    // CraftBukkit end
+        """);
+        source.insert("before LivingEntity/hurtServer(ServerLevel, DamageSource, float)/use this [16/39]", """
+                    // Paper start - only call damage event when actuallyHurt will be called - move call logic down
+                    event = this.handleEntityDamage(source, damage, 0); // Paper - fix invulnerability reduction in EntityDamageEvent - pass lastDamage reduction (none in this branch)
+                    damage = this.computeAmountFromEntityDamageEvent(event);
+                    // Paper end - only call damage event when actuallyHurt will be called - move call logic down
+                    // CraftBukkit start
+                    if (!this.actuallyHurt(level, source, (float)event.getFinalDamage(), event)) {
+                        return false;
+                    }
+                    if (this instanceof ServerPlayer && event.getDamage() == 0 && originalDamage == 0) return false; // Paper - revert to vanilla damage - players are not affected by damage that is 0 - skip damage if the vanilla damage is 0 and was not modified by plugins in the event.
+        """);
+        source.replace("before LivingEntity/hurtServer(ServerLevel, DamageSource, float)/use this [17/39]", "after LivingEntity/hurtServer(ServerLevel, DamageSource, float)/call actuallyHurt [2/2]", """
+                    this.damageCooldownTime = this.invulnerableDuration; // CraftBukkit - restore use of maxNoDamageTicks
+                    // this.actuallyHurt(level, source, damage);
+                    // CraftBukkit end
+        """);
+        *///?}
         source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/access NO_IMPACT", """
                     if (!source.is(DamageTypeTags.NO_IMPACT) && !blocked) { // CraftBukkit - Prevent marking hurt if the damage is blocked
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/if [17/22]", """
-                            this.silentDeath = !tookFullDamage; // Paper - moved into CraftEventFactory event caller for configurable death event
-            """);
-        } else {
-            source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/if [18/23]", """
-                            this.silentDeath = !tookFullDamage; // Paper - moved into CraftEventFactory event caller for configurable death event
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/if [18/23]", """
+                        this.silentDeath = !tookFullDamage; // Paper - moved into CraftEventFactory event caller for configurable death event
+        """);
+        //?} else {
+        /*source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/if [17/22]", """
+                        this.silentDeath = !tookFullDamage; // Paper - moved into CraftEventFactory event caller for configurable death event
+        """);
+        *///?}
         source.insert("after LivingEntity/hurtServer(ServerLevel, DamageSource, float)/call die", "                this.silentDeath = true; // Paper\n");
         source.replace("LivingEntity/hurtServer(ServerLevel, DamageSource, float)/success", """
                 boolean success = !blocked; // CraftBukkit - Ensure to return false if damage is blocked
@@ -552,149 +552,149 @@ public final class LivingEntity implements SourceMixin {
 
                 this.knockback(0.4F, xd, zd, source, damage, source.getDirectEntity(), source.getDirectEntity() == null ? io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.DAMAGE : io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK); // CraftBukkit // Paper - knockback events
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before LivingEntity/applyItemBlocking(ServerLevel, DamageSource, float)/less_than_equal", """
-                    // Paper start
-                    return this.applyItemBlocking(level, source, damage, false);
-                }
+        //? if >= 26.4.1 {
+        source.insert("before LivingEntity/applyItemBlocking(ServerLevel, DamageSource, float)/call getItemBlockingWith", """
+                // Paper start
+                return this.applyItemBlocking(level, source, damage, false);
+            }
 
-                public float applyItemBlocking(final ServerLevel level, final DamageSource source, final float damage, final boolean dryRun) {
-                    // Paper end
-            """);
-        } else {
-            source.insert("before LivingEntity/applyItemBlocking(ServerLevel, DamageSource, float)/call getItemBlockingWith", """
-                    // Paper start
-                    return this.applyItemBlocking(level, source, damage, false);
-                }
+            public Optional<Float> applyItemBlocking(final ServerLevel level, final DamageSource source, final float damage, final boolean dryRun) {
+                // Paper end
+        """);
+        //?} else {
+        /*source.insert("before LivingEntity/applyItemBlocking(ServerLevel, DamageSource, float)/less_than_equal", """
+                // Paper start
+                return this.applyItemBlocking(level, source, damage, false);
+            }
 
-                public Optional<Float> applyItemBlocking(final ServerLevel level, final DamageSource source, final float damage, final boolean dryRun) {
-                    // Paper end
-            """);
-        }
+            public float applyItemBlocking(final ServerLevel level, final DamageSource source, final float damage, final boolean dryRun) {
+                // Paper end
+        """);
+        *///?}
         source.insert("before LivingEntity/applyItemBlocking(ServerLevel, DamageSource, float)/call level", "                if (!dryRun) { // Paper\n");
-        if (source.version().equals("26.3")) {
-            source.replace("LivingEntity/applyItemBlocking(ServerLevel, DamageSource, float)/call is", """
-                            if (damageBlocked > 0.0F && !source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof LivingEntity livingEntity && livingEntity.distanceToSqr(this) <= Mth.square(200.0)) { // Paper - Fix shield disable inconsistency & Check distance in entity interactions
-            """);
-        } else {
-            source.replace("LivingEntity/applyItemBlocking(ServerLevel, DamageSource, float)/call isPresent", """
-                            if (damageBlocked.isPresent() && !source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof LivingEntity livingEntity && livingEntity.distanceToSqr(this) <= Mth.square(200.0)) { // Paper - Fix shield disable inconsistency & Check distance in entity interactions
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("LivingEntity/applyItemBlocking(ServerLevel, DamageSource, float)/call isPresent", """
+                        if (damageBlocked.isPresent() && !source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof LivingEntity livingEntity && livingEntity.distanceToSqr(this) <= Mth.square(200.0)) { // Paper - Fix shield disable inconsistency & Check distance in entity interactions
+        """);
+        //?} else {
+        /*source.replace("LivingEntity/applyItemBlocking(ServerLevel, DamageSource, float)/call is", """
+                        if (damageBlocked > 0.0F && !source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof LivingEntity livingEntity && livingEntity.distanceToSqr(this) <= Mth.square(200.0)) { // Paper - Fix shield disable inconsistency & Check distance in entity interactions
+        """);
+        *///?}
         source.insert("after LivingEntity/applyItemBlocking(ServerLevel, DamageSource, float)/if [6/6]", "                } // Paper\n");
-        if (source.version().equals("26.3")) {
-            source.insert("before LivingEntity/playSecondaryHurtSound(DamageSource)", """
-                // Paper start - copied from above split by relevant part
-                public boolean canBlockAttack(DamageSource source, float damage) {
-                    if (damage <= 0.0F) {
-                        return false;
-                    }
+        //? if >= 26.4.1 {
+        source.insert("before LivingEntity/playSecondaryHurtSound(DamageSource)", """
+            // Paper start - copied from above split by relevant part
+            public boolean canBlockAttack(DamageSource source, float damage) {
+                if (damage <= 0.0F) {
+                    if (source.getWeaponItem() == null || !source.getWeaponItem().is(ItemTags.KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE)) return false;
+                }
 
-                    ItemStack blockingWith = this.getItemBlockingWith();
-                    if (blockingWith == null) {
-                        return false;
-                    }
+                ItemStack blockingWith = this.getItemBlockingWith();
+                if (blockingWith == null) {
+                    return false;
+                }
 
-                    BlocksAttacks blocksAttacks = blockingWith.get(DataComponents.BLOCKS_ATTACKS);
-                    if (blocksAttacks != null && !blocksAttacks.bypassedBy().map(t -> t.contains(source.typeHolder())).orElse(false)) {
-                        if (source.getDirectEntity() instanceof AbstractArrow abstractArrow && abstractArrow.getPierceLevel() > 0) {
-                            return false;
-                        } else {
-                            return true;
-                        }
+                BlocksAttacks blocksAttacks = blockingWith.get(DataComponents.BLOCKS_ATTACKS);
+                if (blocksAttacks != null && !blocksAttacks.bypassedBy().map(t -> t.contains(source.typeHolder())).orElse(false)) {
+                    if (source.getDirectEntity() instanceof AbstractArrow abstractArrow && abstractArrow.getPierceLevel() > 0) {
+                        return false;
                     } else {
+                        return true;
+                    }
+                } else {
+                    return false;
+                }
+            }
+
+            public float resolveBlockedDamage(DamageSource source, float damage) {
+                Vec3 sourcePosition = source.getSourcePosition();
+                double angle;
+                if (sourcePosition != null) {
+                    Vec3 viewVector = this.calculateViewVector(0.0F, this.getYHeadRot());
+                    Vec3 vectorTo = sourcePosition.subtract(this.position());
+                    vectorTo = new Vec3(vectorTo.x, 0.0, vectorTo.z).normalize();
+                    angle = Math.acos(vectorTo.dot(viewVector));
+                } else {
+                    angle = (float) Math.PI;
+                }
+
+                BlocksAttacks blocksAttacks = this.getItemBlockingWith().get(DataComponents.BLOCKS_ATTACKS);
+                return blocksAttacks.resolveBlockedDamage(source, damage, angle).orElse(0f);
+            }
+
+            public void blockingItemEffects(ServerLevel level, DamageSource source, final float damage, float damageBlocked) {
+                ItemStack blockingWith = this.getItemBlockingWith();
+                if (blockingWith == null) return;
+
+                BlocksAttacks blocksAttacks = blockingWith.get(DataComponents.BLOCKS_ATTACKS);
+                if (blocksAttacks == null) return;
+
+                blocksAttacks.hurtBlockingItem(this.level(), blockingWith, this, this.getUsedItemHand(), damageBlocked);
+                if (damageBlocked > 0.0F && !source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof LivingEntity livingEntity && livingEntity.distanceToSqr(this) <= Mth.square(200.0)) { // Paper - Fix shield disable inconsistency & Check distance in entity interactions
+                    this.blockUsingItem(level, livingEntity, source, damage, damageBlocked >= damage);
+                }
+            }
+            // Paper end - copied from above split by relevant part
+
+        """);
+        //?} else {
+        /*source.insert("before LivingEntity/playSecondaryHurtSound(DamageSource)", """
+            // Paper start - copied from above split by relevant part
+            public boolean canBlockAttack(DamageSource source, float damage) {
+                if (damage <= 0.0F) {
+                    return false;
+                }
+
+                ItemStack blockingWith = this.getItemBlockingWith();
+                if (blockingWith == null) {
+                    return false;
+                }
+
+                BlocksAttacks blocksAttacks = blockingWith.get(DataComponents.BLOCKS_ATTACKS);
+                if (blocksAttacks != null && !blocksAttacks.bypassedBy().map(t -> t.contains(source.typeHolder())).orElse(false)) {
+                    if (source.getDirectEntity() instanceof AbstractArrow abstractArrow && abstractArrow.getPierceLevel() > 0) {
                         return false;
-                    }
-                }
-
-                public float resolveBlockedDamage(DamageSource source, float damage) {
-                    Vec3 sourcePosition = source.getSourcePosition();
-                    double angle;
-                    if (sourcePosition != null) {
-                        Vec3 viewVector = this.calculateViewVector(0.0F, this.getYHeadRot());
-                        Vec3 vectorTo = sourcePosition.subtract(this.position());
-                        vectorTo = new Vec3(vectorTo.x, 0.0, vectorTo.z).normalize();
-                        angle = Math.acos(vectorTo.dot(viewVector));
                     } else {
-                        angle = (float) Math.PI;
+                        return true;
                     }
+                } else {
+                    return false;
+                }
+            }
 
-                    BlocksAttacks blocksAttacks = this.getItemBlockingWith().get(DataComponents.BLOCKS_ATTACKS);
-                    return blocksAttacks.resolveBlockedDamage(source, damage, angle);
+            public float resolveBlockedDamage(DamageSource source, float damage) {
+                Vec3 sourcePosition = source.getSourcePosition();
+                double angle;
+                if (sourcePosition != null) {
+                    Vec3 viewVector = this.calculateViewVector(0.0F, this.getYHeadRot());
+                    Vec3 vectorTo = sourcePosition.subtract(this.position());
+                    vectorTo = new Vec3(vectorTo.x, 0.0, vectorTo.z).normalize();
+                    angle = Math.acos(vectorTo.dot(viewVector));
+                } else {
+                    angle = (float) Math.PI;
                 }
 
-                public void blockingItemEffects(ServerLevel level, DamageSource source, final float damage, float damageBlocked) {
-                    ItemStack blockingWith = this.getItemBlockingWith();
-                    if (blockingWith == null) return;
+                BlocksAttacks blocksAttacks = this.getItemBlockingWith().get(DataComponents.BLOCKS_ATTACKS);
+                return blocksAttacks.resolveBlockedDamage(source, damage, angle);
+            }
 
-                    BlocksAttacks blocksAttacks = blockingWith.get(DataComponents.BLOCKS_ATTACKS);
-                    if (blocksAttacks == null) return;
+            public void blockingItemEffects(ServerLevel level, DamageSource source, final float damage, float damageBlocked) {
+                ItemStack blockingWith = this.getItemBlockingWith();
+                if (blockingWith == null) return;
 
-                    blocksAttacks.hurtBlockingItem(this.level(), blockingWith, this, this.getUsedItemHand(), damageBlocked);
-                    if (damageBlocked > 0.0F && !source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof LivingEntity livingEntity && livingEntity.distanceToSqr(this) <= Mth.square(200.0)) { // Paper - Fix shield disable inconsistency & Check distance in entity interactions
-                        this.blockUsingItem(level, livingEntity, source, damage, damageBlocked >= damage);
-                    }
+                BlocksAttacks blocksAttacks = blockingWith.get(DataComponents.BLOCKS_ATTACKS);
+                if (blocksAttacks == null) return;
+
+                blocksAttacks.hurtBlockingItem(this.level(), blockingWith, this, this.getUsedItemHand(), damageBlocked);
+                if (damageBlocked > 0.0F && !source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof LivingEntity livingEntity && livingEntity.distanceToSqr(this) <= Mth.square(200.0)) { // Paper - Fix shield disable inconsistency & Check distance in entity interactions
+                    this.blockUsingItem(level, livingEntity, source, damage, damageBlocked >= damage);
                 }
-                // Paper end - copied from above split by relevant part
+            }
+            // Paper end - copied from above split by relevant part
 
-            """);
-        } else {
-            source.insert("before LivingEntity/playSecondaryHurtSound(DamageSource)", """
-                // Paper start - copied from above split by relevant part
-                public boolean canBlockAttack(DamageSource source, float damage) {
-                    if (damage <= 0.0F) {
-                        if (source.getWeaponItem() == null || !source.getWeaponItem().is(ItemTags.KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE)) return false;
-                    }
-
-                    ItemStack blockingWith = this.getItemBlockingWith();
-                    if (blockingWith == null) {
-                        return false;
-                    }
-
-                    BlocksAttacks blocksAttacks = blockingWith.get(DataComponents.BLOCKS_ATTACKS);
-                    if (blocksAttacks != null && !blocksAttacks.bypassedBy().map(t -> t.contains(source.typeHolder())).orElse(false)) {
-                        if (source.getDirectEntity() instanceof AbstractArrow abstractArrow && abstractArrow.getPierceLevel() > 0) {
-                            return false;
-                        } else {
-                            return true;
-                        }
-                    } else {
-                        return false;
-                    }
-                }
-
-                public float resolveBlockedDamage(DamageSource source, float damage) {
-                    Vec3 sourcePosition = source.getSourcePosition();
-                    double angle;
-                    if (sourcePosition != null) {
-                        Vec3 viewVector = this.calculateViewVector(0.0F, this.getYHeadRot());
-                        Vec3 vectorTo = sourcePosition.subtract(this.position());
-                        vectorTo = new Vec3(vectorTo.x, 0.0, vectorTo.z).normalize();
-                        angle = Math.acos(vectorTo.dot(viewVector));
-                    } else {
-                        angle = (float) Math.PI;
-                    }
-
-                    BlocksAttacks blocksAttacks = this.getItemBlockingWith().get(DataComponents.BLOCKS_ATTACKS);
-                    return blocksAttacks.resolveBlockedDamage(source, damage, angle).orElse(0f);
-                }
-
-                public void blockingItemEffects(ServerLevel level, DamageSource source, final float damage, float damageBlocked) {
-                    ItemStack blockingWith = this.getItemBlockingWith();
-                    if (blockingWith == null) return;
-
-                    BlocksAttacks blocksAttacks = blockingWith.get(DataComponents.BLOCKS_ATTACKS);
-                    if (blocksAttacks == null) return;
-
-                    blocksAttacks.hurtBlockingItem(this.level(), blockingWith, this, this.getUsedItemHand(), damageBlocked);
-                    if (damageBlocked > 0.0F && !source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof LivingEntity livingEntity && livingEntity.distanceToSqr(this) <= Mth.square(200.0)) { // Paper - Fix shield disable inconsistency & Check distance in entity interactions
-                        this.blockUsingItem(level, livingEntity, source, damage, damageBlocked >= damage);
-                    }
-                }
-                // Paper end - copied from above split by relevant part
-
-            """);
-        }
+        """);
+        *///?}
         source.insert("before LivingEntity/blockUsingItem(ServerLevel, LivingEntity, DamageSource, float, boolean)", """
             // Paper start - only call damage event when actuallyHurt will be called - move out amount computation logic
             private float computeAmountFromEntityDamageEvent(final EntityDamageEvent event) {
@@ -746,15 +746,15 @@ public final class LivingEntity implements SourceMixin {
 
         """);
         source.insert("before LivingEntity/die(DamageSource)/not_equal_to", "            Runnable afterEvent = () -> { // Paper\n");
-        if (source.version().equals("26.3")) {
-            source.replace("LivingEntity/die(DamageSource)/call info", """
-                            if (org.spigotmc.SpigotConfig.logNamedDeaths) LOGGER.info("Named entity {} died: {}", this, this.getCombatTracker().getDeathMessage().getString()); // Spigot
-            """);
-        } else {
-            source.replace("LivingEntity/die(DamageSource)/call info", """
-                            if (io.papermc.paper.configuration.GlobalConfiguration.get().logging.namedLivingEntityDeaths) LOGGER.info("Named entity {} died: {}", this, this.getCombatTracker().getDeathMessage().getString()); // Spigot
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("LivingEntity/die(DamageSource)/call info", """
+                        if (io.papermc.paper.configuration.GlobalConfiguration.get().logging.namedLivingEntityDeaths) LOGGER.info("Named entity {} died: {}", this, this.getCombatTracker().getDeathMessage().getString()); // Spigot
+        """);
+        //?} else {
+        /*source.replace("LivingEntity/die(DamageSource)/call info", """
+                        if (org.spigotmc.SpigotConfig.logNamedDeaths) LOGGER.info("Named entity {} died: {}", this, this.getCombatTracker().getDeathMessage().getString()); // Spigot
+        """);
+        *///?}
         source.insert("before LivingEntity/die(DamageSource)/instance_of", "            }; // Paper\n");
         source.insert("before LivingEntity/die(DamageSource)/call killedEntity", """
                         // Paper start
@@ -1100,29 +1100,29 @@ public final class LivingEntity implements SourceMixin {
             // Paper end - EAR 2
 
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("LivingEntity/tick()/while_loop [1/8]", """
-                    // Paper start - stop large pitch and yaw changes from crashing the server
-                    this.yRotO += Math.round((this.getYRot() - this.yRotO) / 360.0F) * 360.0F;
-            """);
-            source.replace("LivingEntity/tick()/while_loop [2/8]", "        this.yBodyRotO += Math.round((this.yBodyRot - this.yBodyRotO) / 360.0F) * 360.0F;\n");
-            source.replace("LivingEntity/tick()/while_loop [3/8]", "        this.xRotO += Math.round((this.getXRot() - this.xRotO) / 360.0F) * 360.0F;\n");
-            source.replace("before LivingEntity/tick()/minus [13/17]", "after LivingEntity/tick()/while_loop [8/8]", """
-                    this.yHeadRotO += Math.round((this.yHeadRot - this.yHeadRotO) / 360.0F) * 360.0F;
-                    // Paper end - stop large pitch and yaw changes from crashing the server
-            """);
-        } else {
-            source.replace("before LivingEntity/tick()/call getYRot [3/4]", "after LivingEntity/tick()/while_loop [3/8]", """
-                    // Paper start - stop large pitch and yaw changes from crashing the server
-                    this.yRotO += Math.round((this.getYRot() - this.yRotO) / 360.0F) * 360.0F;
-            """);
-            source.replace("LivingEntity/tick()/while_loop [4/8]", "        this.yBodyRotO += Math.round((this.yBodyRot - this.yBodyRotO) / 360.0F) * 360.0F;\n");
-            source.replace("LivingEntity/tick()/while_loop [5/8]", "        this.xRotO += Math.round((this.getXRot() - this.xRotO) / 360.0F) * 360.0F;\n");
-            source.replace("before LivingEntity/tick()/call getXRot [2/2]", "after LivingEntity/tick()/while_loop [8/8]", """
-                    this.yHeadRotO += Math.round((this.yHeadRot - this.yHeadRotO) / 360.0F) * 360.0F;
-                    // Paper end - stop large pitch and yaw changes from crashing the server
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before LivingEntity/tick()/call getYRot [3/4]", "after LivingEntity/tick()/while_loop [3/8]", """
+                // Paper start - stop large pitch and yaw changes from crashing the server
+                this.yRotO += Math.round((this.getYRot() - this.yRotO) / 360.0F) * 360.0F;
+        """);
+        source.replace("LivingEntity/tick()/while_loop [4/8]", "        this.yBodyRotO += Math.round((this.yBodyRot - this.yBodyRotO) / 360.0F) * 360.0F;\n");
+        source.replace("LivingEntity/tick()/while_loop [5/8]", "        this.xRotO += Math.round((this.getXRot() - this.xRotO) / 360.0F) * 360.0F;\n");
+        source.replace("before LivingEntity/tick()/call getXRot [2/2]", "after LivingEntity/tick()/while_loop [8/8]", """
+                this.yHeadRotO += Math.round((this.yHeadRot - this.yHeadRotO) / 360.0F) * 360.0F;
+                // Paper end - stop large pitch and yaw changes from crashing the server
+        """);
+        //?} else {
+        /*source.replace("LivingEntity/tick()/while_loop [1/8]", """
+                // Paper start - stop large pitch and yaw changes from crashing the server
+                this.yRotO += Math.round((this.getYRot() - this.yRotO) / 360.0F) * 360.0F;
+        """);
+        source.replace("LivingEntity/tick()/while_loop [2/8]", "        this.yBodyRotO += Math.round((this.yBodyRot - this.yBodyRotO) / 360.0F) * 360.0F;\n");
+        source.replace("LivingEntity/tick()/while_loop [3/8]", "        this.xRotO += Math.round((this.getXRot() - this.xRotO) / 360.0F) * 360.0F;\n");
+        source.replace("before LivingEntity/tick()/minus [13/17]", "after LivingEntity/tick()/while_loop [8/8]", """
+                this.yHeadRotO += Math.round((this.yHeadRot - this.yHeadRotO) / 360.0F) * 360.0F;
+                // Paper end - stop large pitch and yaw changes from crashing the server
+        """);
+        *///?}
         source.insert("after LivingEntity/onAttack()/modifiers", """
                 // Paper start
                 this.onAttack(null);
@@ -1155,15 +1155,15 @@ public final class LivingEntity implements SourceMixin {
                         }
                         // Paper end - EntityEquipmentChangedEvent, PlayerArmorChangeEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after LivingEntity/collectEquipmentChanges(Map<EquipmentSlot, ItemStack>)/call newEnumMap", """
-                                equipmentChanges = Maps.newEnumMap(org.bukkit.inventory.EquipmentSlot.class); // Paper - EntityEquipmentChangedEvent
-            """);
-        } else {
-            source.insert("after LivingEntity/collectEquipmentChanges(Map<EquipmentSlot, ItemStack>)/new EnumMap<>", """
-                                equipmentChanges = new EnumMap<>(org.bukkit.inventory.EquipmentSlot.class); // Paper - EntityEquipmentChangedEvent
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after LivingEntity/collectEquipmentChanges(Map<EquipmentSlot, ItemStack>)/new EnumMap<>", """
+                            equipmentChanges = new EnumMap<>(org.bukkit.inventory.EquipmentSlot.class); // Paper - EntityEquipmentChangedEvent
+        """);
+        //?} else {
+        /*source.insert("after LivingEntity/collectEquipmentChanges(Map<EquipmentSlot, ItemStack>)/call newEnumMap", """
+                            equipmentChanges = Maps.newEnumMap(org.bukkit.inventory.EquipmentSlot.class); // Paper - EntityEquipmentChangedEvent
+        """);
+        *///?}
         source.insert("before LivingEntity/collectEquipmentChanges(Map<EquipmentSlot, ItemStack>)/call getAttributes", """
                         equipmentChanges.put(org.bukkit.craftbukkit.CraftEquipmentSlot.getSlot(slot), new EquipmentChangeImpl(oldItem, newItem)); // Paper - EntityEquipmentChangedEvent
         """);
@@ -1174,27 +1174,27 @@ public final class LivingEntity implements SourceMixin {
         source.replace("LivingEntity/updatePlayersWithNewEquipment(ServerLevel, List<Pair<EquipmentSlot, ItemStack>>)/call getId", """
                 level.getChunkSource().sendToTrackingPlayers(this, new ClientboundSetEquipmentPacket(this.getId(), itemsToSend, true)); // Paper - data sanitization
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before LivingEntity/aiStep()/call jumpFromGround", """
-                                    if (new com.destroystokyo.paper.event.entity.EntityJumpEvent(this.getBukkitEntity()).callEvent()) { // Paper - Entity Jump API
-            """);
-            source.insert("after LivingEntity/aiStep()/use this [29/59]", """
-                                    } else { this.setJumping(false); } // Paper - Entity Jump API; setJumping(false) stops a potential loop
-            """);
-            source.replace("LivingEntity/aiStep()/access isInPowderSnow", """
-                        if ((!this.isInPowderSnow || !this.canFreeze()) && !this.freezeLocked) { // Paper - Freeze Tick Lock API
-            """);
-        } else {
-            source.insert("before LivingEntity/aiStep()/call jumpFromGround", """
-                            if (new com.destroystokyo.paper.event.entity.EntityJumpEvent(this.getBukkitEntity()).callEvent()) { // Paper - Entity Jump API
-            """);
-            source.insert("after LivingEntity/aiStep()/use this [24/52]", """
-                            } else { this.setJumping(false); } // Paper - Entity Jump API; setJumping(false) stops a potential loop
-            """);
-            source.replace("LivingEntity/aiStep()/call max", """
-                            if (!this.freezeLocked) this.setTicksFrozen(Math.max(0, this.getTicksFrozen() - 2)); // Paper - Freeze Tick Lock API
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before LivingEntity/aiStep()/call jumpFromGround", """
+                        if (new com.destroystokyo.paper.event.entity.EntityJumpEvent(this.getBukkitEntity()).callEvent()) { // Paper - Entity Jump API
+        """);
+        source.insert("after LivingEntity/aiStep()/use this [24/52]", """
+                        } else { this.setJumping(false); } // Paper - Entity Jump API; setJumping(false) stops a potential loop
+        """);
+        source.replace("LivingEntity/aiStep()/call max", """
+                        if (!this.freezeLocked) this.setTicksFrozen(Math.max(0, this.getTicksFrozen() - 2)); // Paper - Freeze Tick Lock API
+        """);
+        //?} else {
+        /*source.insert("before LivingEntity/aiStep()/call jumpFromGround", """
+                                if (new com.destroystokyo.paper.event.entity.EntityJumpEvent(this.getBukkitEntity()).callEvent()) { // Paper - Entity Jump API
+        """);
+        source.insert("after LivingEntity/aiStep()/use this [29/59]", """
+                                } else { this.setJumping(false); } // Paper - Entity Jump API; setJumping(false) stops a potential loop
+        """);
+        source.replace("LivingEntity/aiStep()/access isInPowderSnow", """
+                    if ((!this.isInPowderSnow || !this.canFreeze()) && !this.freezeLocked) { // Paper - Freeze Tick Lock API
+        """);
+        *///?}
         source.insert("before LivingEntity/aiStep()/call isInWaterOrRain", """
                 // Paper start - Add EntityMoveEvent
                 if (((ServerLevel) this.level()).hasEntityMoveEvent && !(this instanceof Player)) {
@@ -1310,15 +1310,15 @@ public final class LivingEntity implements SourceMixin {
             // CraftBukkit end
 
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("LivingEntity/setAbsorptionAmount(float)/call clamp", """
-                    this.internalSetAbsorptionAmount(!Float.isNaN(absorptionAmount) ? Mth.clamp(absorptionAmount, 0.0F, this.getMaxAbsorption()) : 0.0F); // Paper - Check for NaN
-            """);
-        } else {
-            source.replace("LivingEntity/setAbsorptionAmount(float)/call clamp", """
-                    this.internalSetAbsorptionAmount(!Float.isNaN(absorptionAmount) ? Math.clamp(absorptionAmount, 0.0F, this.getMaxAbsorption()) : 0.0F); // Paper - Check for NaN
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("LivingEntity/setAbsorptionAmount(float)/call clamp", """
+                this.internalSetAbsorptionAmount(!Float.isNaN(absorptionAmount) ? Math.clamp(absorptionAmount, 0.0F, this.getMaxAbsorption()) : 0.0F); // Paper - Check for NaN
+        """);
+        //?} else {
+        /*source.replace("LivingEntity/setAbsorptionAmount(float)/call clamp", """
+                this.internalSetAbsorptionAmount(!Float.isNaN(absorptionAmount) ? Mth.clamp(absorptionAmount, 0.0F, this.getMaxAbsorption()) : 0.0F); // Paper - Check for NaN
+        """);
+        *///?}
         source.insert("before LivingEntity/updatingUsingItem()", """
             // Paper start - Properly cancel usable items
             public void resyncUsingItem(ServerPlayer serverPlayer) {
@@ -1505,47 +1505,47 @@ public final class LivingEntity implements SourceMixin {
         source.replace("LivingEntity/checkPositionAndTeleport(double, double, double, boolean, Predicate<BlockState>, BlockState, Level)/return [2/5]", """
                         return RandomTeleportResult.FAILURE; // Paper - teleport event
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("LivingEntity/checkPositionAndTeleport(double, double, double, boolean, Predicate<BlockState>, BlockState, Level)/call teleportTo", """
-                            // Paper start - teleport event
-                            if (this instanceof net.minecraft.server.level.ServerPlayer player) {
-                                // player teleport event is called in the underlining code
-                                if (!player.connection.teleport(xx, y, zz, this.getYRot(), this.getXRot(), cause)) {
-                                    return net.minecraft.world.entity.LivingEntity.RandomTeleportResult.EVENT_CANCELLED;
-                                }
-                            } else {
-                                org.bukkit.event.entity.EntityTeleportEvent teleport = new org.bukkit.event.entity.EntityTeleportEvent(this.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.oldPosition(), this.level()), new org.bukkit.Location(this.level().getWorld(), xx, y, zz));
-                                this.level().getCraftServer().getPluginManager().callEvent(teleport);
-                                if (!teleport.isCancelled() && teleport.getTo() != null) { // Paper
-                                    org.bukkit.Location to = teleport.getTo();
-                                    this.teleportTo(to.getX(), to.getY(), to.getZ());
-                                } else {
-                                    return net.minecraft.world.entity.LivingEntity.RandomTeleportResult.EVENT_CANCELLED;
-                                }
+        //? if >= 26.4.1 {
+        source.replace("LivingEntity/checkPositionAndTeleport(double, double, double, boolean, Predicate<BlockState>, BlockState, Level)/call teleportTo", """
+                        // Paper start - teleport event
+                        if (this instanceof net.minecraft.server.level.ServerPlayer player) {
+                            // player teleport event is called in the underlining code
+                            if (!player.connection.teleport(x, y, z, this.getYRot(), this.getXRot(), cause)) {
+                                return net.minecraft.world.entity.LivingEntity.RandomTeleportResult.EVENT_CANCELLED;
                             }
-                            // Paper end - teleport event
-            """);
-        } else {
-            source.replace("LivingEntity/checkPositionAndTeleport(double, double, double, boolean, Predicate<BlockState>, BlockState, Level)/call teleportTo", """
-                            // Paper start - teleport event
-                            if (this instanceof net.minecraft.server.level.ServerPlayer player) {
-                                // player teleport event is called in the underlining code
-                                if (!player.connection.teleport(x, y, z, this.getYRot(), this.getXRot(), cause)) {
-                                    return net.minecraft.world.entity.LivingEntity.RandomTeleportResult.EVENT_CANCELLED;
-                                }
+                        } else {
+                            org.bukkit.event.entity.EntityTeleportEvent teleport = new org.bukkit.event.entity.EntityTeleportEvent(this.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.oldPosition(), this.level()), new org.bukkit.Location(this.level().getWorld(), x, y, z));
+                            this.level().getCraftServer().getPluginManager().callEvent(teleport);
+                            if (!teleport.isCancelled() && teleport.getTo() != null) { // Paper
+                                org.bukkit.Location to = teleport.getTo();
+                                this.teleportTo(to.getX(), to.getY(), to.getZ());
                             } else {
-                                org.bukkit.event.entity.EntityTeleportEvent teleport = new org.bukkit.event.entity.EntityTeleportEvent(this.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.oldPosition(), this.level()), new org.bukkit.Location(this.level().getWorld(), x, y, z));
-                                this.level().getCraftServer().getPluginManager().callEvent(teleport);
-                                if (!teleport.isCancelled() && teleport.getTo() != null) { // Paper
-                                    org.bukkit.Location to = teleport.getTo();
-                                    this.teleportTo(to.getX(), to.getY(), to.getZ());
-                                } else {
-                                    return net.minecraft.world.entity.LivingEntity.RandomTeleportResult.EVENT_CANCELLED;
-                                }
+                                return net.minecraft.world.entity.LivingEntity.RandomTeleportResult.EVENT_CANCELLED;
                             }
-                            // Paper end - teleport event
-            """);
-        }
+                        }
+                        // Paper end - teleport event
+        """);
+        //?} else {
+        /*source.replace("LivingEntity/checkPositionAndTeleport(double, double, double, boolean, Predicate<BlockState>, BlockState, Level)/call teleportTo", """
+                        // Paper start - teleport event
+                        if (this instanceof net.minecraft.server.level.ServerPlayer player) {
+                            // player teleport event is called in the underlining code
+                            if (!player.connection.teleport(xx, y, zz, this.getYRot(), this.getXRot(), cause)) {
+                                return net.minecraft.world.entity.LivingEntity.RandomTeleportResult.EVENT_CANCELLED;
+                            }
+                        } else {
+                            org.bukkit.event.entity.EntityTeleportEvent teleport = new org.bukkit.event.entity.EntityTeleportEvent(this.getBukkitEntity(), org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.oldPosition(), this.level()), new org.bukkit.Location(this.level().getWorld(), xx, y, zz));
+                            this.level().getCraftServer().getPluginManager().callEvent(teleport);
+                            if (!teleport.isCancelled() && teleport.getTo() != null) { // Paper
+                                org.bukkit.Location to = teleport.getTo();
+                                this.teleportTo(to.getX(), to.getY(), to.getZ());
+                            } else {
+                                return net.minecraft.world.entity.LivingEntity.RandomTeleportResult.EVENT_CANCELLED;
+                            }
+                        }
+                        // Paper end - teleport event
+        """);
+        *///?}
         source.replace("LivingEntity/checkPositionAndTeleport(double, double, double, boolean, Predicate<BlockState>, BlockState, Level)/return [3/5]", """
                         return RandomTeleportResult.SUCCESS; // Paper - teleport event
         """);

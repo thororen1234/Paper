@@ -18,18 +18,18 @@ public final class PlayerSpawnFinder implements SourceMixin {
                 this.offset = RandomSource.createThreadLocalInstance().nextInt(this.candidateArea);
                 // Paper end - Sample respawn candidates from the whole square (MC-302446)
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("PlayerSpawnFinder/findSpawn(ServerLevel, BlockPos)/call getServer", """
-                    if (level.serverLevelData.getGameType() == GameType.ADVENTURE) { // CraftBukkit
-            """);
-        } else {
-            source.replace("PlayerSpawnFinder/findSpawn(ServerLevel, BlockPos)/access SPECTATOR", """
-                    if (level.serverLevelData.getGameType() == GameType.SPECTATOR) { // Paper
-            """);
-            source.replace("PlayerSpawnFinder/findSpawn(ServerLevel, BlockPos)/access ADVENTURE", """
-                    if (level.serverLevelData.getGameType() == GameType.ADVENTURE) { // CraftBukkit
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("PlayerSpawnFinder/findSpawn(ServerLevel, BlockPos)/access SPECTATOR", """
+                if (level.serverLevelData.getGameType() == GameType.SPECTATOR) { // Paper
+        """);
+        source.replace("PlayerSpawnFinder/findSpawn(ServerLevel, BlockPos)/access ADVENTURE", """
+                if (level.serverLevelData.getGameType() == GameType.ADVENTURE) { // CraftBukkit
+        """);
+        //?} else {
+        /*source.replace("PlayerSpawnFinder/findSpawn(ServerLevel, BlockPos)/call getServer", """
+                if (level.serverLevelData.getGameType() == GameType.ADVENTURE) { // CraftBukkit
+        """);
+        *///?}
         source.replace("PlayerSpawnFinder/scheduleNext()/value", """
                     int value = (int)((this.offset + (long)this.coprime * candidateIndex) % this.candidateArea); // Paper - Sample respawn candidates from the whole square (MC-302446)
         """);

@@ -39,19 +39,19 @@ public final class ZombieVillager implements SourceMixin {
                 }
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("before ZombieVillager/getVillagerXp()", """
-                // Paper start - Fix MC-302467 - always send the villager data
-                @Override
-                public void startSeenByPlayer(final ServerPlayer player) {
-                    super.startSeenByPlayer(player);
-                    // The default value is a random profession that the client rolls on its own, so if the
-                    // villager data was never changed, the spawn data skips it and the client shows a random profession
-                    this.resendPossiblyDesyncedDataValues(java.util.List.of(DATA_VILLAGER_DATA), player);
-                }
-                // Paper end - Fix MC-302467 - always send the villager data
+        //? if >= 26.4.1 {
+        source.insert("before ZombieVillager/getVillagerXp()", """
+            // Paper start - Fix MC-302467 - always send the villager data
+            @Override
+            public void startSeenByPlayer(final ServerPlayer player) {
+                super.startSeenByPlayer(player);
+                // The default value is a random profession that the client rolls on its own, so if the
+                // villager data was never changed, the spawn data skips it and the client shows a random profession
+                this.resendPossiblyDesyncedDataValues(java.util.List.of(DATA_VILLAGER_DATA), player);
+            }
+            // Paper end - Fix MC-302467 - always send the villager data
 
-            """);
-        }
+        """);
+        //?}
     }
 }

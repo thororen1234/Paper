@@ -75,50 +75,50 @@ public final class AbstractVillager implements SourceMixin {
         source.replace("AbstractVillager/addOffersFromItemListingsWithoutDuplicates(LootContext, MerchantOffers, HolderSet<VillagerTrade>, int)/call add", """
                         tryAcquireTrade(villager, merchantOffers, offer); // Paper
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before AbstractVillager/getRopeHoldPosition(float)", """
-                // Paper start
-                private static void tryAcquireTrade(final AbstractVillager villager, final MerchantOffers merchantOffers, MerchantOffer offer) {
-                    // CraftBukkit start
-                    org.bukkit.event.entity.VillagerAcquireTradeEvent event = new org.bukkit.event.entity.VillagerAcquireTradeEvent((org.bukkit.entity.AbstractVillager) villager.getBukkitEntity(), offer.asBukkit());
-                    // Suppress during worldgen
-                    if (villager.valid) {
-                        event.callEvent();
-                    }
-                    if (!event.isCancelled()) {
-                        // Paper start - Fix crash from invalid ingredient list
-                        final org.bukkit.craftbukkit.inventory.CraftMerchantRecipe craftMerchantRecipe = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getRecipe());
-                        if (craftMerchantRecipe.getIngredients().isEmpty()) return;
-                        merchantOffers.add(craftMerchantRecipe.toMinecraft());
-                        // Paper end - Fix crash from invalid ingredient list
-                    }
-                    // CraftBukkit end
+        //? if >= 26.4.1 {
+        source.insert("before AbstractVillager/canShearEquipment(Player)", """
+            // Paper start
+            private static void tryAcquireTrade(final AbstractVillager villager, final MerchantOffers merchantOffers, MerchantOffer offer) {
+                // CraftBukkit start
+                org.bukkit.event.entity.VillagerAcquireTradeEvent event = new org.bukkit.event.entity.VillagerAcquireTradeEvent((org.bukkit.entity.AbstractVillager) villager.getBukkitEntity(), offer.asBukkit());
+                // Suppress during worldgen
+                if (villager.valid) {
+                    event.callEvent();
                 }
-                // Paper end
-
-            """);
-        } else {
-            source.insert("before AbstractVillager/canShearEquipment(Player)", """
-                // Paper start
-                private static void tryAcquireTrade(final AbstractVillager villager, final MerchantOffers merchantOffers, MerchantOffer offer) {
-                    // CraftBukkit start
-                    org.bukkit.event.entity.VillagerAcquireTradeEvent event = new org.bukkit.event.entity.VillagerAcquireTradeEvent((org.bukkit.entity.AbstractVillager) villager.getBukkitEntity(), offer.asBukkit());
-                    // Suppress during worldgen
-                    if (villager.valid) {
-                        event.callEvent();
-                    }
-                    if (!event.isCancelled()) {
-                        // Paper start - Fix crash from invalid ingredient list
-                        final org.bukkit.craftbukkit.inventory.CraftMerchantRecipe craftMerchantRecipe = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getRecipe());
-                        if (craftMerchantRecipe.getIngredients().isEmpty()) return;
-                        merchantOffers.add(craftMerchantRecipe.toMinecraft());
-                        // Paper end - Fix crash from invalid ingredient list
-                    }
-                    // CraftBukkit end
+                if (!event.isCancelled()) {
+                    // Paper start - Fix crash from invalid ingredient list
+                    final org.bukkit.craftbukkit.inventory.CraftMerchantRecipe craftMerchantRecipe = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getRecipe());
+                    if (craftMerchantRecipe.getIngredients().isEmpty()) return;
+                    merchantOffers.add(craftMerchantRecipe.toMinecraft());
+                    // Paper end - Fix crash from invalid ingredient list
                 }
-                // Paper end
+                // CraftBukkit end
+            }
+            // Paper end
 
-            """);
-        }
+        """);
+        //?} else {
+        /*source.insert("before AbstractVillager/getRopeHoldPosition(float)", """
+            // Paper start
+            private static void tryAcquireTrade(final AbstractVillager villager, final MerchantOffers merchantOffers, MerchantOffer offer) {
+                // CraftBukkit start
+                org.bukkit.event.entity.VillagerAcquireTradeEvent event = new org.bukkit.event.entity.VillagerAcquireTradeEvent((org.bukkit.entity.AbstractVillager) villager.getBukkitEntity(), offer.asBukkit());
+                // Suppress during worldgen
+                if (villager.valid) {
+                    event.callEvent();
+                }
+                if (!event.isCancelled()) {
+                    // Paper start - Fix crash from invalid ingredient list
+                    final org.bukkit.craftbukkit.inventory.CraftMerchantRecipe craftMerchantRecipe = org.bukkit.craftbukkit.inventory.CraftMerchantRecipe.fromBukkit(event.getRecipe());
+                    if (craftMerchantRecipe.getIngredients().isEmpty()) return;
+                    merchantOffers.add(craftMerchantRecipe.toMinecraft());
+                    // Paper end - Fix crash from invalid ingredient list
+                }
+                // CraftBukkit end
+            }
+            // Paper end
+
+        """);
+        *///?}
     }
 }

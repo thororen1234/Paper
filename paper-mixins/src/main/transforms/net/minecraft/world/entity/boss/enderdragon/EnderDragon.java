@@ -55,119 +55,119 @@ public final class EnderDragon implements SourceMixin {
                                     destroyedBlocks.add(org.bukkit.craftbukkit.block.CraftBlock.at(level, blockPos));
                                     // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before EnderDragon/checkWalls(ServerLevel, AABB)/use destroyedBlock [2/2]", """
-                    // CraftBukkit start - Set off an EntityExplodeEvent for the dragon exploding all these blocks
-                    // SPIGOT-4882: don't fire event if nothing hit
-                    if (!destroyedBlock) {
-                        return hitWall;
+        //? if >= 26.4.1 {
+        source.insert("before EnderDragon/checkWalls(ServerLevel, AABB)/use destroyedBlock [2/2]", """
+                // CraftBukkit start - Set off an EntityExplodeEvent for the dragon exploding all these blocks
+                // SPIGOT-4882: don't fire event if nothing hit
+                if (!destroyedBlock) {
+                    return hitWall;
+                }
+
+                org.bukkit.event.entity.EntityExplodeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityExplodeEvent(this, destroyedBlocks, 0F, this.explosionSource.getBlockInteraction());
+                if (event.isCancelled()) {
+                    // This flag literally means 'Dragon hit something hard' (Obsidian, White Stone or Bedrock) and will cause the dragon to slow down.
+                    // We should consider adding an event extension for it, or perhaps returning true if the event is cancelled.
+                    return hitWall;
+                } else if (event.getYield() == 0F) {
+                    // Yield zero ==> no drops
+                    for (org.bukkit.block.Block block : event.blockList()) {
+                        this.level().removeBlock(new BlockPos(block.getX(), block.getY(), block.getZ()), false);
                     }
-
-                    org.bukkit.event.entity.EntityExplodeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityExplodeEvent(this, destroyedBlocks, 0F, this.explosionSource.getBlockInteraction());
-                    if (event.isCancelled()) {
-                        // This flag literally means 'Dragon hit something hard' (Obsidian, White Stone or Bedrock) and will cause the dragon to slow down.
-                        // We should consider adding an event extension for it, or perhaps returning true if the event is cancelled.
-                        return hitWall;
-                    } else if (event.getYield() == 0F) {
-                        // Yield zero ==> no drops
-                        for (org.bukkit.block.Block block : event.blockList()) {
-                            this.level().removeBlock(new BlockPos(block.getX(), block.getY(), block.getZ()), false);
+                } else {
+                    for (org.bukkit.block.Block b : event.blockList()) {
+                        org.bukkit.Material blockType = b.getType();
+                        if (blockType.isAir()) {
+                            continue;
                         }
-                    } else {
-                        for (org.bukkit.block.Block b : event.blockList()) {
-                            org.bukkit.Material blockType = b.getType();
-                            if (blockType.isAir()) {
-                                continue;
-                            }
 
-                            org.bukkit.craftbukkit.block.CraftBlock craftBlock = ((org.bukkit.craftbukkit.block.CraftBlock) b);
-                            BlockPos pos = craftBlock.getPosition();
-                            net.minecraft.world.level.block.state.BlockState state = craftBlock.getBlockState();
-                            net.minecraft.world.level.block.Block block = state.getBlock();
+                        org.bukkit.craftbukkit.block.CraftBlock craftBlock = ((org.bukkit.craftbukkit.block.CraftBlock) b);
+                        BlockPos pos = craftBlock.getPosition();
+                        net.minecraft.world.level.block.state.BlockState state = craftBlock.getBlockState();
+                        net.minecraft.world.level.block.Block block = state.getBlock();
 
-                            if (block.dropFromExplosion(this.explosionSource)) {
-                                net.minecraft.world.level.block.entity.BlockEntity blockEntity = state.hasBlockEntity() ? this.level().getBlockEntity(pos) : null;
-                                net.minecraft.world.level.storage.loot.LootParams.Builder builder = new net.minecraft.world.level.storage.loot.LootParams.Builder((ServerLevel) this.level())
-                                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
-                                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, net.minecraft.world.item.ItemStack.EMPTY)
-                                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS, 1.0F / event.getYield())
-                                    .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, blockEntity);
+                        if (block.dropFromExplosion(this.explosionSource)) {
+                            net.minecraft.world.level.block.entity.BlockEntity blockEntity = state.hasBlockEntity() ? this.level().getBlockEntity(pos) : null;
+                            net.minecraft.world.level.storage.loot.LootParams.Builder builder = new net.minecraft.world.level.storage.loot.LootParams.Builder((ServerLevel) this.level())
+                                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+                                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, net.minecraft.world.item.ItemStack.EMPTY)
+                                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS, 1.0F / event.getYield())
+                                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, blockEntity);
 
-                                state.getDrops(builder).forEach((item) -> {
-                                    net.minecraft.world.level.block.Block.popResource(this.level(), pos, item);
-                                });
-                                state.spawnAfterBreak((ServerLevel) this.level(), pos, net.minecraft.world.item.ItemStack.EMPTY, false);
-                            }
-                            // Paper start - TNTPrimeEvent
-                            org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this.level(), pos);
-                            if (!new com.destroystokyo.paper.event.block.TNTPrimeEvent(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.EXPLOSION, explosionSource.getIndirectSourceEntity().getBukkitEntity()).callEvent())
-                                continue;
-                            // Paper end - TNTPrimeEvent
-                            block.wasExploded((ServerLevel) this.level(), pos, this.explosionSource);
-
-                            this.level().removeBlock(pos, false);
+                            state.getDrops(builder).forEach((item) -> {
+                                net.minecraft.world.level.block.Block.popResource(this.level(), pos, item);
+                            });
+                            state.spawnAfterBreak((ServerLevel) this.level(), pos, net.minecraft.world.item.ItemStack.EMPTY, false, null);
                         }
+                        // Paper start - TNTPrimeEvent
+                        org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this.level(), pos);
+                        if (!new com.destroystokyo.paper.event.block.TNTPrimeEvent(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.EXPLOSION, explosionSource.getIndirectSourceEntity().getBukkitEntity()).callEvent())
+                            continue;
+                        // Paper end - TNTPrimeEvent
+                        block.wasExploded((ServerLevel) this.level(), pos, this.explosionSource);
+
+                        this.level().removeBlock(pos, false);
                     }
-                    // CraftBukkit end
+                }
+                // CraftBukkit end
 
-            """);
-        } else {
-            source.insert("before EnderDragon/checkWalls(ServerLevel, AABB)/use destroyedBlock [2/2]", """
-                    // CraftBukkit start - Set off an EntityExplodeEvent for the dragon exploding all these blocks
-                    // SPIGOT-4882: don't fire event if nothing hit
-                    if (!destroyedBlock) {
-                        return hitWall;
+        """);
+        //?} else {
+        /*source.insert("before EnderDragon/checkWalls(ServerLevel, AABB)/use destroyedBlock [2/2]", """
+                // CraftBukkit start - Set off an EntityExplodeEvent for the dragon exploding all these blocks
+                // SPIGOT-4882: don't fire event if nothing hit
+                if (!destroyedBlock) {
+                    return hitWall;
+                }
+
+                org.bukkit.event.entity.EntityExplodeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityExplodeEvent(this, destroyedBlocks, 0F, this.explosionSource.getBlockInteraction());
+                if (event.isCancelled()) {
+                    // This flag literally means 'Dragon hit something hard' (Obsidian, White Stone or Bedrock) and will cause the dragon to slow down.
+                    // We should consider adding an event extension for it, or perhaps returning true if the event is cancelled.
+                    return hitWall;
+                } else if (event.getYield() == 0F) {
+                    // Yield zero ==> no drops
+                    for (org.bukkit.block.Block block : event.blockList()) {
+                        this.level().removeBlock(new BlockPos(block.getX(), block.getY(), block.getZ()), false);
                     }
-
-                    org.bukkit.event.entity.EntityExplodeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityExplodeEvent(this, destroyedBlocks, 0F, this.explosionSource.getBlockInteraction());
-                    if (event.isCancelled()) {
-                        // This flag literally means 'Dragon hit something hard' (Obsidian, White Stone or Bedrock) and will cause the dragon to slow down.
-                        // We should consider adding an event extension for it, or perhaps returning true if the event is cancelled.
-                        return hitWall;
-                    } else if (event.getYield() == 0F) {
-                        // Yield zero ==> no drops
-                        for (org.bukkit.block.Block block : event.blockList()) {
-                            this.level().removeBlock(new BlockPos(block.getX(), block.getY(), block.getZ()), false);
+                } else {
+                    for (org.bukkit.block.Block b : event.blockList()) {
+                        org.bukkit.Material blockType = b.getType();
+                        if (blockType.isAir()) {
+                            continue;
                         }
-                    } else {
-                        for (org.bukkit.block.Block b : event.blockList()) {
-                            org.bukkit.Material blockType = b.getType();
-                            if (blockType.isAir()) {
-                                continue;
-                            }
 
-                            org.bukkit.craftbukkit.block.CraftBlock craftBlock = ((org.bukkit.craftbukkit.block.CraftBlock) b);
-                            BlockPos pos = craftBlock.getPosition();
-                            net.minecraft.world.level.block.state.BlockState state = craftBlock.getBlockState();
-                            net.minecraft.world.level.block.Block block = state.getBlock();
+                        org.bukkit.craftbukkit.block.CraftBlock craftBlock = ((org.bukkit.craftbukkit.block.CraftBlock) b);
+                        BlockPos pos = craftBlock.getPosition();
+                        net.minecraft.world.level.block.state.BlockState state = craftBlock.getBlockState();
+                        net.minecraft.world.level.block.Block block = state.getBlock();
 
-                            if (block.dropFromExplosion(this.explosionSource)) {
-                                net.minecraft.world.level.block.entity.BlockEntity blockEntity = state.hasBlockEntity() ? this.level().getBlockEntity(pos) : null;
-                                net.minecraft.world.level.storage.loot.LootParams.Builder builder = new net.minecraft.world.level.storage.loot.LootParams.Builder((ServerLevel) this.level())
-                                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
-                                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, net.minecraft.world.item.ItemStack.EMPTY)
-                                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS, 1.0F / event.getYield())
-                                    .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, blockEntity);
+                        if (block.dropFromExplosion(this.explosionSource)) {
+                            net.minecraft.world.level.block.entity.BlockEntity blockEntity = state.hasBlockEntity() ? this.level().getBlockEntity(pos) : null;
+                            net.minecraft.world.level.storage.loot.LootParams.Builder builder = new net.minecraft.world.level.storage.loot.LootParams.Builder((ServerLevel) this.level())
+                                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+                                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, net.minecraft.world.item.ItemStack.EMPTY)
+                                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS, 1.0F / event.getYield())
+                                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, blockEntity);
 
-                                state.getDrops(builder).forEach((item) -> {
-                                    net.minecraft.world.level.block.Block.popResource(this.level(), pos, item);
-                                });
-                                state.spawnAfterBreak((ServerLevel) this.level(), pos, net.minecraft.world.item.ItemStack.EMPTY, false, null);
-                            }
-                            // Paper start - TNTPrimeEvent
-                            org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this.level(), pos);
-                            if (!new com.destroystokyo.paper.event.block.TNTPrimeEvent(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.EXPLOSION, explosionSource.getIndirectSourceEntity().getBukkitEntity()).callEvent())
-                                continue;
-                            // Paper end - TNTPrimeEvent
-                            block.wasExploded((ServerLevel) this.level(), pos, this.explosionSource);
-
-                            this.level().removeBlock(pos, false);
+                            state.getDrops(builder).forEach((item) -> {
+                                net.minecraft.world.level.block.Block.popResource(this.level(), pos, item);
+                            });
+                            state.spawnAfterBreak((ServerLevel) this.level(), pos, net.minecraft.world.item.ItemStack.EMPTY, false);
                         }
+                        // Paper start - TNTPrimeEvent
+                        org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this.level(), pos);
+                        if (!new com.destroystokyo.paper.event.block.TNTPrimeEvent(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.EXPLOSION, explosionSource.getIndirectSourceEntity().getBukkitEntity()).callEvent())
+                            continue;
+                        // Paper end - TNTPrimeEvent
+                        block.wasExploded((ServerLevel) this.level(), pos, this.explosionSource);
+
+                        this.level().removeBlock(pos, false);
                     }
-                    // CraftBukkit end
+                }
+                // CraftBukkit end
 
-            """);
-        }
+        """);
+        *///?}
         source.replace("EnderDragon/knockback(double, double, double, DamageSource, float, boolean)/xd", """
             public void knockback(final double power, final double xd, final double zd, final DamageSource source, final float damage, final boolean comesFromEffect, @Nullable Entity attacker, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause eventCause) { // Paper - knockback events
         """);
@@ -187,51 +187,51 @@ public final class EnderDragon implements SourceMixin {
                     if (this.dragonDeathTime > 150 && this.dragonDeathTime % 5 == 0) { // CraftBukkit - SPIGOT-2420: Already checked for the game rule when calculating the xp
                         ExperienceOrb.awardWithDirection(level, this.position(), Vec3.ZERO, Mth.floor(xpCount * 0.08F), org.bukkit.entity.ExperienceOrb.SpawnReason.ENTITY_DEATH, net.minecraft.world.entity.EntityReference.get(this.lastHurtByPlayer, this.level(), Player.class), this); // Paper
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("EnderDragon/tickDeath()/call blockPosition", """
-                            // CraftBukkit start - Use relative location for far away sounds
-                            // level.globalLevelEvent(LevelEvent.SOUND_DRAGON_DEATH, this.blockPosition(), 0);
-                            int viewDistance = level.getCraftServer().getViewDistance() * 16;
-                            for (net.minecraft.server.level.ServerPlayer player : level.getPlayersForGlobalSoundGamerule()) { // Paper - respect global sound events gamerule
-                                double deltaX = this.getX() - player.getX();
-                                double deltaZ = this.getZ() - player.getZ();
-                                double distanceSquared = Mth.square(deltaX) + Mth.square(deltaZ);
-                                final double soundRadiusSquared = level.getGlobalSoundRangeSquared(config -> config.dragonDeathSoundRadius); // Paper - respect global sound events gamerule
-                                if (!level.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) && distanceSquared > soundRadiusSquared) continue; // Paper - respect global sound events gamerule
-                                if (distanceSquared > Mth.square(viewDistance)) {
-                                    double deltaLength = Math.sqrt(distanceSquared);
-                                    double relativeX = player.getX() + (deltaX / deltaLength) * viewDistance;
-                                    double relativeZ = player.getZ() + (deltaZ / deltaLength) * viewDistance;
-                                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_DRAGON_DEATH, new BlockPos((int) relativeX, (int) this.getY(), (int) relativeZ), 0, true));
-                                } else {
-                                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_DRAGON_DEATH, new BlockPos((int) this.getX(), (int) this.getY(), (int) this.getZ()), 0, true));
-                                }
+        //? if >= 26.4.1 {
+        source.replace("EnderDragon/tickDeath()/call blockPosition", """
+                        // CraftBukkit start - Use relative location for far away sounds
+                        // level.globalLevelEvent(LevelEvent.SOUND_DRAGON_DEATH, this.blockPosition(), 0);
+                        int viewDistance = level.getCraftServer().getViewDistance() * 16;
+                        for (net.minecraft.server.level.ServerPlayer player : level.getPlayersForGlobalSoundGamerule()) { // Paper - respect global sound events gamerule
+                            double deltaX = this.getX() - player.getX();
+                            double deltaZ = this.getZ() - player.getZ();
+                            double distanceSquared = Mth.square(deltaX) + Mth.square(deltaZ);
+                            final double soundRadiusSquared = level.getGlobalSoundRangeSquared(config -> config.misc.soundRadius.dragonDeath); // Paper - respect global sound events gamerule
+                            if (!level.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) && distanceSquared > soundRadiusSquared) continue; // Paper - respect global sound events gamerule
+                            if (distanceSquared > Mth.square(viewDistance)) {
+                                double deltaLength = Math.sqrt(distanceSquared);
+                                double relativeX = player.getX() + (deltaX / deltaLength) * viewDistance;
+                                double relativeZ = player.getZ() + (deltaZ / deltaLength) * viewDistance;
+                                player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_DRAGON_DEATH, new BlockPos((int) relativeX, (int) this.getY(), (int) relativeZ), 0, true));
+                            } else {
+                                player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_DRAGON_DEATH, new BlockPos((int) this.getX(), (int) this.getY(), (int) this.getZ()), 0, true));
                             }
-                            // CraftBukkit end
-            """);
-        } else {
-            source.replace("EnderDragon/tickDeath()/call blockPosition", """
-                            // CraftBukkit start - Use relative location for far away sounds
-                            // level.globalLevelEvent(LevelEvent.SOUND_DRAGON_DEATH, this.blockPosition(), 0);
-                            int viewDistance = level.getCraftServer().getViewDistance() * 16;
-                            for (net.minecraft.server.level.ServerPlayer player : level.getPlayersForGlobalSoundGamerule()) { // Paper - respect global sound events gamerule
-                                double deltaX = this.getX() - player.getX();
-                                double deltaZ = this.getZ() - player.getZ();
-                                double distanceSquared = Mth.square(deltaX) + Mth.square(deltaZ);
-                                final double soundRadiusSquared = level.getGlobalSoundRangeSquared(config -> config.misc.soundRadius.dragonDeath); // Paper - respect global sound events gamerule
-                                if (!level.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) && distanceSquared > soundRadiusSquared) continue; // Paper - respect global sound events gamerule
-                                if (distanceSquared > Mth.square(viewDistance)) {
-                                    double deltaLength = Math.sqrt(distanceSquared);
-                                    double relativeX = player.getX() + (deltaX / deltaLength) * viewDistance;
-                                    double relativeZ = player.getZ() + (deltaZ / deltaLength) * viewDistance;
-                                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_DRAGON_DEATH, new BlockPos((int) relativeX, (int) this.getY(), (int) relativeZ), 0, true));
-                                } else {
-                                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_DRAGON_DEATH, new BlockPos((int) this.getX(), (int) this.getY(), (int) this.getZ()), 0, true));
-                                }
+                        }
+                        // CraftBukkit end
+        """);
+        //?} else {
+        /*source.replace("EnderDragon/tickDeath()/call blockPosition", """
+                        // CraftBukkit start - Use relative location for far away sounds
+                        // level.globalLevelEvent(LevelEvent.SOUND_DRAGON_DEATH, this.blockPosition(), 0);
+                        int viewDistance = level.getCraftServer().getViewDistance() * 16;
+                        for (net.minecraft.server.level.ServerPlayer player : level.getPlayersForGlobalSoundGamerule()) { // Paper - respect global sound events gamerule
+                            double deltaX = this.getX() - player.getX();
+                            double deltaZ = this.getZ() - player.getZ();
+                            double distanceSquared = Mth.square(deltaX) + Mth.square(deltaZ);
+                            final double soundRadiusSquared = level.getGlobalSoundRangeSquared(config -> config.dragonDeathSoundRadius); // Paper - respect global sound events gamerule
+                            if (!level.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) && distanceSquared > soundRadiusSquared) continue; // Paper - respect global sound events gamerule
+                            if (distanceSquared > Mth.square(viewDistance)) {
+                                double deltaLength = Math.sqrt(distanceSquared);
+                                double relativeX = player.getX() + (deltaX / deltaLength) * viewDistance;
+                                double relativeZ = player.getZ() + (deltaZ / deltaLength) * viewDistance;
+                                player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_DRAGON_DEATH, new BlockPos((int) relativeX, (int) this.getY(), (int) relativeZ), 0, true));
+                            } else {
+                                player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_DRAGON_DEATH, new BlockPos((int) this.getX(), (int) this.getY(), (int) this.getZ()), 0, true));
                             }
-                            // CraftBukkit end
-            """);
-        }
+                        }
+                        // CraftBukkit end
+        """);
+        *///?}
         source.replace("before EnderDragon/tickDeath()/call get [2/2]", "after EnderDragon/tickDeath()/call award [2/2]", """
                     if (true) { // Paper - SPIGOT-2420: Already checked for the game rule when calculating the xp
                         ExperienceOrb.awardWithDirection(level, this.position(), Vec3.ZERO, Mth.floor(xpCount * 0.2F), org.bukkit.entity.ExperienceOrb.SpawnReason.ENTITY_DEATH, net.minecraft.world.entity.EntityReference.get(this.lastHurtByPlayer, this.level(), Player.class), this); // Paper

@@ -19,15 +19,15 @@ public final class Creeper implements SourceMixin {
         source.replace("Creeper/killedEntity(ServerLevel, LivingEntity, DamageSource)/level", """
             public boolean killedEntityPreEvent(final ServerLevel level, final LivingEntity entity, final DamageSource source) { // Paper
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Creeper/killedEntity(ServerLevel, LivingEntity, DamageSource)/assignment", """
-                            entity.postDeathEventTasks.add(() -> this.droppedSkulls = true); // Paper
-            """);
-        } else {
-            source.replace("Creeper/killedEntity(ServerLevel, LivingEntity, DamageSource)/call spawnAtLocation", """
-                            if (entity.spawnAtLocation(level, itemStack, net.minecraft.world.phys.Vec3.ZERO, drop -> this.droppedSkulls = true) != null) { // Paper - captured death drops only spawn after the death event
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Creeper/killedEntity(ServerLevel, LivingEntity, DamageSource)/call spawnAtLocation", """
+                        if (entity.spawnAtLocation(level, itemStack, net.minecraft.world.phys.Vec3.ZERO, drop -> this.droppedSkulls = true) != null) { // Paper - captured death drops only spawn after the death event
+        """);
+        //?} else {
+        /*source.replace("Creeper/killedEntity(ServerLevel, LivingEntity, DamageSource)/assignment", """
+                        entity.postDeathEventTasks.add(() -> this.droppedSkulls = true); // Paper
+        """);
+        *///?}
         source.replace("Creeper/killedEntity(ServerLevel, LivingEntity, DamageSource)/call killedEntity", """
                 return super.killedEntityPreEvent(level, entity, source); // Paper
         """);

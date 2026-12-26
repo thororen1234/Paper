@@ -22,61 +22,61 @@ public final class StructureCheck implements SourceMixin {
             // Paper start - also store level stem
             private final ResourceKey<net.minecraft.world.level.dimension.LevelStem> levelStem;
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before StructureCheck/<init>(ChunkScanAccess, RegistryAccess, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/storageAccess", """
-                    final ResourceKey<net.minecraft.world.level.dimension.LevelStem> levelStem,
-                // Paper end - also store level stem
-            """);
-            source.replace("StructureCheck/<init>(ChunkScanAccess, RegistryAccess, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/call build", """
-                    this.moonrise$climateSampler = ThreadLocal.withInitial(() -> randomState.createClimateSampler(SamplerContext.builder().enableCaches().build())); // Paper - rewrite chunk system - reuse sampling caches per thread
-            """);
-            source.insert("after StructureCheck/<init>(ChunkScanAccess, RegistryAccess, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/use fixerUpper", """
-                    this.levelStem = levelStem; // Paper - also store level stem
-            """);
-            source.insert("before StructureCheck/checkStart(ChunkPos, Structure, StructurePlacement, boolean)", """
-                // Paper start - add missing structure salt configs
-                @Nullable
-                private Integer getSaltOverride(Structure type) {
-                    if (this.heightAccessor instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                        if (type instanceof net.minecraft.world.level.levelgen.structure.structures.MineshaftStructure) {
-                            return serverLevel.spigotConfig.mineshaftSeed;
-                        } else if (type instanceof net.minecraft.world.level.levelgen.structure.structures.BuriedTreasureStructure) {
-                            return serverLevel.spigotConfig.buriedTreasureSeed;
-                        }
+        //? if >= 26.4.1 {
+        source.insert("before StructureCheck/<init>(ChunkScanAccess, HolderGetter.Provider, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/storageAccess", """
+                final ResourceKey<net.minecraft.world.level.dimension.LevelStem> levelStem,
+            // Paper end - also store level stem
+        """);
+        source.replace("StructureCheck/<init>(ChunkScanAccess, HolderGetter.Provider, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/call build", """
+                this.moonrise$climateSampler = ThreadLocal.withInitial(() -> randomState.createClimateSampler(SamplerContext.builder().enableCaches().build())); // Paper - rewrite chunk system - reuse sampling caches per thread
+        """);
+        source.insert("after StructureCheck/<init>(ChunkScanAccess, HolderGetter.Provider, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/access seed", """
+                this.levelStem = levelStem; // Paper - also store level stem
+        """);
+        source.insert("before StructureCheck/checkStart(ChunkPos, Structure, StructurePlacement, boolean)", """
+            // Paper start - add missing structure salt configs
+            @Nullable
+            private Integer getSaltOverride(Structure type) {
+                if (this.heightAccessor instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                    if (type instanceof net.minecraft.world.level.levelgen.structure.structures.MineshaftStructure) {
+                        return serverLevel.paperConfig().structureSeeds.intSeed(net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.MINESHAFTS); // Paper - Configurable structure set seeds
+                    } else if (type instanceof net.minecraft.world.level.levelgen.structure.structures.BuriedTreasureStructure) {
+                        return serverLevel.paperConfig().structureSeeds.intSeed(net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.BURIED_TREASURES); // Paper - Configurable structure set seeds
                     }
-                    return null;
                 }
-                // Paper end - add missing structure seed configs
+                return null;
+            }
+            // Paper end - add missing structure seed configs
 
-            """);
-        } else {
-            source.insert("before StructureCheck/<init>(ChunkScanAccess, HolderGetter.Provider, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/storageAccess", """
-                    final ResourceKey<net.minecraft.world.level.dimension.LevelStem> levelStem,
-                // Paper end - also store level stem
-            """);
-            source.replace("StructureCheck/<init>(ChunkScanAccess, HolderGetter.Provider, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/call build", """
-                    this.moonrise$climateSampler = ThreadLocal.withInitial(() -> randomState.createClimateSampler(SamplerContext.builder().enableCaches().build())); // Paper - rewrite chunk system - reuse sampling caches per thread
-            """);
-            source.insert("after StructureCheck/<init>(ChunkScanAccess, HolderGetter.Provider, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/access seed", """
-                    this.levelStem = levelStem; // Paper - also store level stem
-            """);
-            source.insert("before StructureCheck/checkStart(ChunkPos, Structure, StructurePlacement, boolean)", """
-                // Paper start - add missing structure salt configs
-                @Nullable
-                private Integer getSaltOverride(Structure type) {
-                    if (this.heightAccessor instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                        if (type instanceof net.minecraft.world.level.levelgen.structure.structures.MineshaftStructure) {
-                            return serverLevel.paperConfig().structureSeeds.intSeed(net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.MINESHAFTS); // Paper - Configurable structure set seeds
-                        } else if (type instanceof net.minecraft.world.level.levelgen.structure.structures.BuriedTreasureStructure) {
-                            return serverLevel.paperConfig().structureSeeds.intSeed(net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.BURIED_TREASURES); // Paper - Configurable structure set seeds
-                        }
+        """);
+        //?} else {
+        /*source.insert("before StructureCheck/<init>(ChunkScanAccess, RegistryAccess, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/storageAccess", """
+                final ResourceKey<net.minecraft.world.level.dimension.LevelStem> levelStem,
+            // Paper end - also store level stem
+        """);
+        source.replace("StructureCheck/<init>(ChunkScanAccess, RegistryAccess, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/call build", """
+                this.moonrise$climateSampler = ThreadLocal.withInitial(() -> randomState.createClimateSampler(SamplerContext.builder().enableCaches().build())); // Paper - rewrite chunk system - reuse sampling caches per thread
+        """);
+        source.insert("after StructureCheck/<init>(ChunkScanAccess, RegistryAccess, StructureTemplateManager, ResourceKey<Level>, ChunkGenerator, RandomState, LevelHeightAccessor, BiomeSource, long, DataFixer)/use fixerUpper", """
+                this.levelStem = levelStem; // Paper - also store level stem
+        """);
+        source.insert("before StructureCheck/checkStart(ChunkPos, Structure, StructurePlacement, boolean)", """
+            // Paper start - add missing structure salt configs
+            @Nullable
+            private Integer getSaltOverride(Structure type) {
+                if (this.heightAccessor instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                    if (type instanceof net.minecraft.world.level.levelgen.structure.structures.MineshaftStructure) {
+                        return serverLevel.spigotConfig.mineshaftSeed;
+                    } else if (type instanceof net.minecraft.world.level.levelgen.structure.structures.BuriedTreasureStructure) {
+                        return serverLevel.spigotConfig.buriedTreasureSeed;
                     }
-                    return null;
                 }
-                // Paper end - add missing structure seed configs
+                return null;
+            }
+            // Paper end - add missing structure seed configs
 
-            """);
-        }
+        """);
+        *///?}
         source.replace("StructureCheck/checkStart(ChunkPos, Structure, StructurePlacement, boolean)/call get", """
                 Object2IntMap<Structure> cachedResult = this.loadedChunksSafe.get(posKey); // Paper - rewrite chunk system
         """);
@@ -93,18 +93,18 @@ public final class StructureCheck implements SourceMixin {
         source.replace("StructureCheck/canCreateStructure(ChunkPos, Structure)/access climateSampler", """
                             this.moonrise$climateSampler.get(), // Paper - rewrite chunk system - reuse sampling caches per thread
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("StructureCheck/tryLoadFromStorage(ChunkPos, Structure, boolean)/call getTypeNameForDataFixer", """
-                            chunkTag, ChunkMap.getChunkDataFixContextTag(this.dimension, this.chunkGenerator.getTypeNameForDataFixer(), this.levelStem) // Paper - pass level stem
-            """);
-            source.replace("StructureCheck/tryLoadFromStorage(ChunkPos, Structure, boolean)/call updateToCurrentVersion", """
-                            fixedChunkTag = ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry.CHUNK, DataFixTypes.CHUNK, chunkTag, version, ca.spottedleaf.dataconverter.minecraft.util.Version.getCurrentVersion()); // Paper - replace chunk converter
-            """);
-        } else {
-            source.replace("StructureCheck/tryLoadFromStorage(ChunkPos, Structure, boolean)/call join", """
-                        structureData = this.storageScanner.scanStructures(pos).join(); // TODO - snapshot - this was rewritten so need handle the logic for steam levelStem here or when storageScanner its crated
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("StructureCheck/tryLoadFromStorage(ChunkPos, Structure, boolean)/call join", """
+                    structureData = this.storageScanner.scanStructures(pos).join(); // TODO - snapshot - this was rewritten so need handle the logic for steam levelStem here or when storageScanner its crated
+        """);
+        //?} else {
+        /*source.replace("StructureCheck/tryLoadFromStorage(ChunkPos, Structure, boolean)/call getTypeNameForDataFixer", """
+                        chunkTag, ChunkMap.getChunkDataFixContextTag(this.dimension, this.chunkGenerator.getTypeNameForDataFixer(), this.levelStem) // Paper - pass level stem
+        """);
+        source.replace("StructureCheck/tryLoadFromStorage(ChunkPos, Structure, boolean)/call updateToCurrentVersion", """
+                        fixedChunkTag = ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry.CHUNK, DataFixTypes.CHUNK, chunkTag, version, ca.spottedleaf.dataconverter.minecraft.util.Version.getCurrentVersion()); // Paper - replace chunk converter
+        """);
+        *///?}
         source.replace("before StructureCheck/storeFullResults(long, Object2IntMap<Structure>)/call put", "after StructureCheck/storeFullResults(long, Object2IntMap<Structure>)/call values", """
                 // Paper start - rewrite chunk system
                 this.loadedChunksSafe.put(posKey, deduplicateEmptyMap(starts));

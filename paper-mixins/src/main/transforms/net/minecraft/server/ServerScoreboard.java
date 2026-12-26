@@ -66,22 +66,22 @@ public final class ServerScoreboard implements SourceMixin {
         source.replace("ServerScoreboard/onTeamAdded(PlayerTeam)/call broadcastAll", """
                 this.broadcastAll(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team, true)); // CraftBukkit
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("after ServerScoreboard/onTeamAdded(PlayerTeam)/call setDirty", """
-                    if (this == this.server.getScoreboard()) this.server.invalidateConsoleCommandData(); // Paper - Console command view
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after ServerScoreboard/onTeamAdded(PlayerTeam)/call setDirty", """
+                if (this == this.server.getScoreboard()) this.server.invalidateConsoleCommandData(); // Paper - Console command view
+        """);
+        //?}
         source.replace("ServerScoreboard/onTeamChanged(PlayerTeam)/call broadcastAll", """
                 this.broadcastAll(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team, false)); // CraftBukkit
         """);
         source.replace("ServerScoreboard/onTeamRemoved(PlayerTeam)/call broadcastAll", """
                 this.broadcastAll(ClientboundSetPlayerTeamPacket.createRemovePacket(team)); // CraftBukkit
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("after ServerScoreboard/onTeamRemoved(PlayerTeam)/call setDirty", """
-                    if (this == this.server.getScoreboard()) this.server.invalidateConsoleCommandData(); // Paper - Console command view
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after ServerScoreboard/onTeamRemoved(PlayerTeam)/call setDirty", """
+                if (this == this.server.getScoreboard()) this.server.invalidateConsoleCommandData(); // Paper - Console command view
+        """);
+        //?}
         source.insert("before ServerScoreboard/startTrackingObjective(Objective)/packet", """
                     if (player.getBukkitEntity().getScoreboard().getHandle() != this) continue; // CraftBukkit - Only players on this board
         """);

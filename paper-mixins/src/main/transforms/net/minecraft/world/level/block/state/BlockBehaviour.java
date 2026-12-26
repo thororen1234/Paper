@@ -144,14 +144,14 @@ public final class BlockBehaviour implements SourceMixin {
         source.insert("after BlockBehaviour/BlockStateBase/initCache()/if [1/2]", """
                     this.shapeExceedsCube = this.cache == null || this.cache.largeCollisionShape; // Paper - moved from actual method to here
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("BlockBehaviour/BlockStateBase/initCache()/call empty", """
-                        this.occlusionShape = this.canOcclude ? ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(this.owner.getOcclusionShape(this.asState())) : Shapes.empty(); // Paper - optimise collisions
-            """);
-            source.replace("BlockBehaviour/BlockStateBase/initCache()/call ordinal", """
-                                this.occlusionShapesByFace[direction.ordinal()] = ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(this.occlusionShape.getFaceShape(direction)); // Paper - optimise collisions
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("BlockBehaviour/BlockStateBase/initCache()/call empty", """
+                    this.occlusionShape = this.canOcclude ? ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(this.owner.getOcclusionShape(this.asState())) : Shapes.empty(); // Paper - optimise collisions
+        """);
+        source.replace("BlockBehaviour/BlockStateBase/initCache()/call ordinal", """
+                            this.occlusionShapesByFace[direction.ordinal()] = ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(this.occlusionShape.getFaceShape(direction)); // Paper - optimise collisions
+        """);
+        //?}
         source.insert("after BlockBehaviour/BlockStateBase/initCache()/call getLightDampening", """
                     // Paper start - rewrite chunk system
                     this.isConditionallyFullOpaque = this.canOcclude & this.useShapeForLightOcclusion;
@@ -263,25 +263,25 @@ public final class BlockBehaviour implements SourceMixin {
                     this.getBlock().onPlace(this.asState(), level, pos, oldState, movedByPiston, context);
                     // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after BlockBehaviour/BlockStateBase/spawnAfterBreak(ServerLevel, BlockPos, ItemStack, boolean)/call asState", """
-                        if (dropExperience) this.getBlock().popExperience(level, pos, this.getBlock().getExpDrop(this.asState(), level, pos, tool, true)); // Paper - Properly handle xp dropping
-            """);
-        } else {
-            source.insert("after BlockBehaviour/BlockStateBase/spawnAfterBreak(ServerLevel, BlockPos, ItemStack, boolean, Entity)/call asState", """
-                        if (dropExperience) this.getBlock().popExperience(level, pos, this.getBlock().getExpDrop(this.asState(), level, pos, tool, true)); // Paper - Properly handle xp dropping
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after BlockBehaviour/BlockStateBase/spawnAfterBreak(ServerLevel, BlockPos, ItemStack, boolean, Entity)/call asState", """
+                    if (dropExperience) this.getBlock().popExperience(level, pos, this.getBlock().getExpDrop(this.asState(), level, pos, tool, true)); // Paper - Properly handle xp dropping
+        """);
+        //?} else {
+        /*source.insert("after BlockBehaviour/BlockStateBase/spawnAfterBreak(ServerLevel, BlockPos, ItemStack, boolean)/call asState", """
+                    if (dropExperience) this.getBlock().popExperience(level, pos, this.getBlock().getExpDrop(this.asState(), level, pos, tool, true)); // Paper - Properly handle xp dropping
+        """);
+        *///?}
         source.replace("BlockBehaviour/BlockStateBase/getFluidState()/use FluidState", """
                 public final FluidState getFluidState() { // Paper - Perf: Final for inlining
         """);
         source.replace("BlockBehaviour/BlockStateBase/isRandomlyTicking()/modifiers", """
                 public final boolean isRandomlyTicking() { // Paper - Perf: Final for inlining
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("BlockBehaviour/BlockStateBase/Cache/<init>(BlockState)/call empty", """
-                            this.collisionShape = ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(block.getCollisionShape(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty())); // Paper - optimise collisions
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("BlockBehaviour/BlockStateBase/Cache/<init>(BlockState)/call empty", """
+                        this.collisionShape = ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(block.getCollisionShape(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty())); // Paper - optimise collisions
+        """);
+        //?}
     }
 }

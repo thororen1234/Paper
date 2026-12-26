@@ -27,15 +27,15 @@ public final class CachedUserNameToIdResolver implements SourceMixin {
         source.replace("CachedUserNameToIdResolver/createUnknownProfile(String)/call of", """
                 return this.resolveOfflineUsers && !io.papermc.paper.configuration.GlobalConfiguration.get().proxies.isProxyOnlineMode() ? Optional.of(NameAndId.createOffline(name)) : Optional.empty(); // Paper - Add setting for proxy online mode status
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("CachedUserNameToIdResolver/addInternal(NameAndId)/call save", """
-                    if (!org.spigotmc.SpigotConfig.saveUserCacheOnStopOnly) this.save(true); // Spigot - skip saving if disabled // Paper - Perf: Async GameProfileCache saving
-            """);
-        } else {
-            source.replace("CachedUserNameToIdResolver/addInternal(NameAndId)/call save", """
-                    if (!io.papermc.paper.configuration.GlobalConfiguration.get().players.saveUserCacheOnStopOnly) this.save(true); // Spigot - skip saving if disabled // Paper - Perf: Async GameProfileCache saving
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("CachedUserNameToIdResolver/addInternal(NameAndId)/call save", """
+                if (!io.papermc.paper.configuration.GlobalConfiguration.get().players.saveUserCacheOnStopOnly) this.save(true); // Spigot - skip saving if disabled // Paper - Perf: Async GameProfileCache saving
+        """);
+        //?} else {
+        /*source.replace("CachedUserNameToIdResolver/addInternal(NameAndId)/call save", """
+                if (!org.spigotmc.SpigotConfig.saveUserCacheOnStopOnly) this.save(true); // Spigot - skip saving if disabled // Paper - Perf: Async GameProfileCache saving
+        """);
+        *///?}
         source.insert("before CachedUserNameToIdResolver/get(String)", """
             // Paper start
             @Override
@@ -65,17 +65,17 @@ public final class CachedUserNameToIdResolver implements SourceMixin {
                         profile = this.lookupGameProfile(this.profileRepository, name); // CraftBukkit - use correct case for offline players
                     } finally { this.lookupLock.unlock(); } // Paper - Fix GameProfileCache concurrency
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before CachedUserNameToIdResolver/get(String)/use needsSave [3/3]", "after CachedUserNameToIdResolver/get(String)/call save", """
-                    if (needsSave && !org.spigotmc.SpigotConfig.saveUserCacheOnStopOnly) { // Spigot - skip saving if disabled
-                        this.save(true); // Paper - Perf: Async GameProfileCache saving
-            """);
-        } else {
-            source.replace("before CachedUserNameToIdResolver/get(String)/use needsSave [3/3]", "after CachedUserNameToIdResolver/get(String)/call save", """
-                    if (needsSave && !io.papermc.paper.configuration.GlobalConfiguration.get().players.saveUserCacheOnStopOnly) { // Spigot - skip saving if disabled
-                        this.save(true); // Paper - Perf: Async GameProfileCache saving
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before CachedUserNameToIdResolver/get(String)/use needsSave [3/3]", "after CachedUserNameToIdResolver/get(String)/call save", """
+                if (needsSave && !io.papermc.paper.configuration.GlobalConfiguration.get().players.saveUserCacheOnStopOnly) { // Spigot - skip saving if disabled
+                    this.save(true); // Paper - Perf: Async GameProfileCache saving
+        """);
+        //?} else {
+        /*source.replace("before CachedUserNameToIdResolver/get(String)/use needsSave [3/3]", "after CachedUserNameToIdResolver/get(String)/call save", """
+                if (needsSave && !org.spigotmc.SpigotConfig.saveUserCacheOnStopOnly) { // Spigot - skip saving if disabled
+                    this.save(true); // Paper - Perf: Async GameProfileCache saving
+        """);
+        *///?}
         source.insert("after CachedUserNameToIdResolver/get(String)/return", """
                 } finally { if (stateLocked) { this.stateLock.unlock(); } } // Paper - Fix GameProfileCache concurrency
         """);
@@ -99,15 +99,15 @@ public final class CachedUserNameToIdResolver implements SourceMixin {
             public void save(final boolean asyncSave) {
                 // Paper end - Perf: Async GameProfileCache saving
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("CachedUserNameToIdResolver/save()/call add", """
-                    this.listTopMRUProfiles(org.spigotmc.SpigotConfig.userCacheCap).forEach(entry -> entryList.add(writeGameProfile(entry, dateFormat))); // Spigot // Paper - Fix GameProfileCache concurrency
-            """);
-        } else {
-            source.replace("CachedUserNameToIdResolver/save()/call add", """
-                    this.listTopMRUProfiles(io.papermc.paper.configuration.GlobalConfiguration.get().players.userCacheSize).forEach(entry -> entryList.add(writeGameProfile(entry, dateFormat))); // Spigot // Paper - Fix GameProfileCache concurrency
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("CachedUserNameToIdResolver/save()/call add", """
+                this.listTopMRUProfiles(io.papermc.paper.configuration.GlobalConfiguration.get().players.userCacheSize).forEach(entry -> entryList.add(writeGameProfile(entry, dateFormat))); // Spigot // Paper - Fix GameProfileCache concurrency
+        """);
+        //?} else {
+        /*source.replace("CachedUserNameToIdResolver/save()/call add", """
+                this.listTopMRUProfiles(org.spigotmc.SpigotConfig.userCacheCap).forEach(entry -> entryList.add(writeGameProfile(entry, dateFormat))); // Spigot // Paper - Fix GameProfileCache concurrency
+        """);
+        *///?}
         source.insert("before CachedUserNameToIdResolver/save()/call newWriter", "        Runnable save = () -> { // Paper - Perf: Async GameProfileCache saving\n");
         source.insert("after CachedUserNameToIdResolver/save()/try", """
                 // Paper start - Perf: Async GameProfileCache saving

@@ -7,509 +7,509 @@ public final class ServerExplosion implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.insert("after ServerExplosion/hitPlayers", """
-                // CraftBukkit - add field
-                public boolean wasCanceled = false;
-                public float yield;
-                // CraftBukkit end
-                public boolean excludeSourceFromDamage = true; // Paper - Allow explosions to damage source
-                // Paper start - collisions optimisations
-                private static final double[] CACHED_RAYS;
-                static {
-                    final it.unimi.dsi.fastutil.doubles.DoubleArrayList rayCoords = new it.unimi.dsi.fastutil.doubles.DoubleArrayList();
+        //? if >= 26.4.1 {
+        source.insert("after ServerExplosion/damageCalculator", """
+            // CraftBukkit - add field
+            public boolean wasCanceled = false;
+            public float yield;
+            // CraftBukkit end
+            public boolean excludeSourceFromDamage = true; // Paper - Allow explosions to damage source
+            // Paper start - collisions optimisations
+            private static final double[] CACHED_RAYS;
+            static {
+                final it.unimi.dsi.fastutil.doubles.DoubleArrayList rayCoords = new it.unimi.dsi.fastutil.doubles.DoubleArrayList();
 
-                    for (int x = 0; x <= 15; ++x) {
-                        for (int y = 0; y <= 15; ++y) {
-                            for (int z = 0; z <= 15; ++z) {
-                                if ((x == 0 || x == 15) || (y == 0 || y == 15) || (z == 0 || z == 15)) {
-                                    double xDir = (double)((float)x / 15.0F * 2.0F - 1.0F);
-                                    double yDir = (double)((float)y / 15.0F * 2.0F - 1.0F);
-                                    double zDir = (double)((float)z / 15.0F * 2.0F - 1.0F);
+                for (int x = 0; x <= 15; ++x) {
+                    for (int y = 0; y <= 15; ++y) {
+                        for (int z = 0; z <= 15; ++z) {
+                            if ((x == 0 || x == 15) || (y == 0 || y == 15) || (z == 0 || z == 15)) {
+                                double xDir = (double)((float)x / 15.0F * 2.0F - 1.0F);
+                                double yDir = (double)((float)y / 15.0F * 2.0F - 1.0F);
+                                double zDir = (double)((float)z / 15.0F * 2.0F - 1.0F);
 
-                                    double mag = Math.sqrt(
-                                            xDir * xDir + yDir * yDir + zDir * zDir
-                                    );
+                                double mag = Math.sqrt(
+                                        xDir * xDir + yDir * yDir + zDir * zDir
+                                );
 
-                                    rayCoords.add((xDir / mag) * (double)0.3F);
-                                    rayCoords.add((yDir / mag) * (double)0.3F);
-                                    rayCoords.add((zDir / mag) * (double)0.3F);
-                                }
+                                rayCoords.add((xDir / mag) * (double)0.3F);
+                                rayCoords.add((yDir / mag) * (double)0.3F);
+                                rayCoords.add((zDir / mag) * (double)0.3F);
                             }
                         }
                     }
-
-                    CACHED_RAYS = rayCoords.toDoubleArray();
                 }
 
-                private static final int CHUNK_CACHE_SHIFT = 2;
-                private static final int CHUNK_CACHE_MASK = (1 << CHUNK_CACHE_SHIFT) - 1;
-                private static final int CHUNK_CACHE_WIDTH = 1 << CHUNK_CACHE_SHIFT;
+                CACHED_RAYS = rayCoords.toDoubleArray();
+            }
 
-                private static final int BLOCK_EXPLOSION_CACHE_SHIFT = 3;
-                private static final int BLOCK_EXPLOSION_CACHE_MASK = (1 << BLOCK_EXPLOSION_CACHE_SHIFT) - 1;
-                private static final int BLOCK_EXPLOSION_CACHE_WIDTH = 1 << BLOCK_EXPLOSION_CACHE_SHIFT;
+            private static final int CHUNK_CACHE_SHIFT = 2;
+            private static final int CHUNK_CACHE_MASK = (1 << CHUNK_CACHE_SHIFT) - 1;
+            private static final int CHUNK_CACHE_WIDTH = 1 << CHUNK_CACHE_SHIFT;
 
-                // resistance = (res + 0.3F) * 0.3F;
-                // so for resistance = 0, we need res = -0.3F
-                private static final Float ZERO_RESISTANCE = Float.valueOf(-0.3f);
-                private it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache> blockCache = null;
-                private long[] chunkPosCache = null;
-                private net.minecraft.world.level.chunk.LevelChunk[] chunkCache = null;
-                private ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] directMappedBlockCache;
-                private BlockPos.MutableBlockPos mutablePos;
+            private static final int BLOCK_EXPLOSION_CACHE_SHIFT = 3;
+            private static final int BLOCK_EXPLOSION_CACHE_MASK = (1 << BLOCK_EXPLOSION_CACHE_SHIFT) - 1;
+            private static final int BLOCK_EXPLOSION_CACHE_WIDTH = 1 << BLOCK_EXPLOSION_CACHE_SHIFT;
 
-                private ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache getOrCacheExplosionBlock(final int x, final int y, final int z,
-                                                                                                                final long key, final boolean calculateResistance) {
-                    ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache ret = this.blockCache.get(key);
-                    if (ret != null) {
-                        return ret;
-                    }
+            // resistance = (res + 0.3F) * 0.3F;
+            // so for resistance = 0, we need res = -0.3F
+            private static final Float ZERO_RESISTANCE = Float.valueOf(-0.3f);
+            private it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache> blockCache = null;
+            private long[] chunkPosCache = null;
+            private net.minecraft.world.level.chunk.LevelChunk[] chunkCache = null;
+            private ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] directMappedBlockCache;
+            private BlockPos.MutableBlockPos mutablePos;
 
-                    BlockPos pos = new BlockPos(x, y, z);
-
-                    if (!this.level.isInWorldBounds(pos)) {
-                        ret = new ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache(key, pos, null, null, 0.0f, true);
-                    } else {
-                        net.minecraft.world.level.chunk.LevelChunk chunk;
-                        long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(x >> 4, z >> 4);
-                        int chunkCacheKey = ((x >> 4) & CHUNK_CACHE_MASK) | (((z >> 4) << CHUNK_CACHE_SHIFT) & (CHUNK_CACHE_MASK << CHUNK_CACHE_SHIFT));
-                        if (this.chunkPosCache[chunkCacheKey] == chunkKey) {
-                            chunk = this.chunkCache[chunkCacheKey];
-                        } else {
-                            this.chunkPosCache[chunkCacheKey] = chunkKey;
-                            this.chunkCache[chunkCacheKey] = chunk = this.level.getChunk(x >> 4, z >> 4);
-                        }
-
-                        BlockState blockState = ((ca.spottedleaf.moonrise.patches.getblock.GetBlockChunk)chunk).moonrise$getBlock(x, y, z);
-                        FluidState fluidState = blockState.getFluidState();
-
-                        Optional<Float> resistance = !calculateResistance ? Optional.empty() : this.damageCalculator.getBlockExplosionResistance((Explosion)(Object)this, this.level, pos, blockState, fluidState);
-
-                        ret = new ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache(
-                                key, pos, blockState, fluidState,
-                                (resistance.orElse(ZERO_RESISTANCE).floatValue() + 0.3f) * 0.3f,
-                                false
-                        );
-                    }
-
-                    this.blockCache.put(key, ret);
-
+            private ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache getOrCacheExplosionBlock(final int x, final int y, final int z,
+                                                                                                            final long key, final boolean calculateResistance) {
+                ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache ret = this.blockCache.get(key);
+                if (ret != null) {
                     return ret;
                 }
 
-                private boolean clipsAnything(final Vec3 from, final Vec3 to,
-                                              final ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext context,
-                                              final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache,
-                                              final BlockPos.MutableBlockPos currPos) {
-                    // assume that context.delegated = false
-                    final double adjX = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.x - to.x);
-                    final double adjY = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.y - to.y);
-                    final double adjZ = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.z - to.z);
+                BlockPos pos = new BlockPos(x, y, z);
 
-                    if (adjX == 0.0 && adjY == 0.0 && adjZ == 0.0) {
+                if (!this.level.isInWorldBounds(pos)) {
+                    ret = new ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache(key, pos, null, null, 0.0f, true);
+                } else {
+                    net.minecraft.world.level.chunk.LevelChunk chunk;
+                    long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(x >> 4, z >> 4);
+                    int chunkCacheKey = ((x >> 4) & CHUNK_CACHE_MASK) | (((z >> 4) << CHUNK_CACHE_SHIFT) & (CHUNK_CACHE_MASK << CHUNK_CACHE_SHIFT));
+                    if (this.chunkPosCache[chunkCacheKey] == chunkKey) {
+                        chunk = this.chunkCache[chunkCacheKey];
+                    } else {
+                        this.chunkPosCache[chunkCacheKey] = chunkKey;
+                        this.chunkCache[chunkCacheKey] = chunk = this.level.getChunk(x >> 4, z >> 4);
+                    }
+
+                    BlockState blockState = ((ca.spottedleaf.moonrise.patches.getblock.GetBlockChunk)chunk).moonrise$getBlock(x, y, z);
+                    FluidState fluidState = blockState.getFluidState();
+
+                    Optional<Float> resistance = !calculateResistance ? Optional.empty() : this.damageCalculator.getBlockExplosionResistance((Explosion)(Object)this, this.level, pos, blockState, fluidState);
+
+                    ret = new ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache(
+                            key, pos, blockState, fluidState,
+                            (resistance.orElse(ZERO_RESISTANCE).floatValue() + 0.3f) * 0.3f,
+                            false
+                    );
+                }
+
+                this.blockCache.put(key, ret);
+
+                return ret;
+            }
+
+            private boolean clipsAnything(final Vec3 from, final Vec3 to,
+                                          final ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext context,
+                                          final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache,
+                                          final BlockPos.MutableBlockPos currPos) {
+                // assume that context.delegated = false
+                final double adjX = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.x - to.x);
+                final double adjY = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.y - to.y);
+                final double adjZ = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.z - to.z);
+
+                if (adjX == 0.0 && adjY == 0.0 && adjZ == 0.0) {
+                    return false;
+                }
+
+                final double toXAdj = to.x - adjX;
+                final double toYAdj = to.y - adjY;
+                final double toZAdj = to.z - adjZ;
+                final double fromXAdj = from.x + adjX;
+                final double fromYAdj = from.y + adjY;
+                final double fromZAdj = from.z + adjZ;
+
+                int currX = Mth.floor(fromXAdj);
+                int currY = Mth.floor(fromYAdj);
+                int currZ = Mth.floor(fromZAdj);
+
+                final double diffX = toXAdj - fromXAdj;
+                final double diffY = toYAdj - fromYAdj;
+                final double diffZ = toZAdj - fromZAdj;
+
+                final double dxDouble = Math.signum(diffX);
+                final double dyDouble = Math.signum(diffY);
+                final double dzDouble = Math.signum(diffZ);
+
+                final int dx = (int)dxDouble;
+                final int dy = (int)dyDouble;
+                final int dz = (int)dzDouble;
+
+                final double normalizedDiffX = diffX == 0.0 ? Double.MAX_VALUE : Math.min(dxDouble / diffX, Double.MAX_VALUE); // prevent infinity
+                final double normalizedDiffY = diffY == 0.0 ? Double.MAX_VALUE : Math.min(dyDouble / diffY, Double.MAX_VALUE); // prevent infinity
+                final double normalizedDiffZ = diffZ == 0.0 ? Double.MAX_VALUE : Math.min(dzDouble / diffZ, Double.MAX_VALUE); // prevent infinity
+
+                double normalizedCurrX = normalizedDiffX * (diffX > 0.0 ? (1.0 - Mth.frac(fromXAdj)) : Mth.frac(fromXAdj));
+                double normalizedCurrY = normalizedDiffY * (diffY > 0.0 ? (1.0 - Mth.frac(fromYAdj)) : Mth.frac(fromYAdj));
+                double normalizedCurrZ = normalizedDiffZ * (diffZ > 0.0 ? (1.0 - Mth.frac(fromZAdj)) : Mth.frac(fromZAdj));
+
+                for (;;) {
+                    currPos.set(currX, currY, currZ);
+
+                    // ClipContext.Block.COLLIDER -> BlockBehaviour.BlockStateBase::getCollisionShape
+                    // ClipContext.Fluid.NONE -> ignore fluids
+
+                    // read block from cache
+                    final long key = BlockPos.asLong(currX, currY, currZ);
+
+                    final int cacheKey =
+                            (currX & BLOCK_EXPLOSION_CACHE_MASK) |
+                            (currY & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT) |
+                            (currZ & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT + BLOCK_EXPLOSION_CACHE_SHIFT);
+                    ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache cachedBlock = blockCache[cacheKey];
+                    if (cachedBlock == null || cachedBlock.key != key) {
+                        blockCache[cacheKey] = cachedBlock = this.getOrCacheExplosionBlock(currX, currY, currZ, key, false);
+                    }
+
+                    final BlockState blockState = cachedBlock.blockState;
+                    if (blockState != null && !((ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState)blockState).moonrise$emptyContextCollisionShape()) {
+                        net.minecraft.world.phys.shapes.VoxelShape collision = cachedBlock.cachedCollisionShape;
+                        if (collision == null) {
+                            collision = ((ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState)blockState).moonrise$getConstantContextCollisionShape();
+                            if (collision == null) {
+                                collision = blockState.getCollisionShape(this.level, currPos, context);
+                                if (!context.isDelegated()) {
+                                    // if it was not delegated during this call, assume that for any future ones it will not be delegated
+                                    // again, and cache the result
+                                    cachedBlock.cachedCollisionShape = collision;
+                                }
+                            } else {
+                                cachedBlock.cachedCollisionShape = collision;
+                            }
+                        }
+
+                        if (!collision.isEmpty() && collision.clip(from, to, currPos) != null) {
+                            return true;
+                        }
+                    }
+
+                    if (normalizedCurrX > 1.0 && normalizedCurrY > 1.0 && normalizedCurrZ > 1.0) {
                         return false;
                     }
 
-                    final double toXAdj = to.x - adjX;
-                    final double toYAdj = to.y - adjY;
-                    final double toZAdj = to.z - adjZ;
-                    final double fromXAdj = from.x + adjX;
-                    final double fromYAdj = from.y + adjY;
-                    final double fromZAdj = from.z + adjZ;
+                    // inc the smallest normalized coordinate
 
-                    int currX = Mth.floor(fromXAdj);
-                    int currY = Mth.floor(fromYAdj);
-                    int currZ = Mth.floor(fromZAdj);
-
-                    final double diffX = toXAdj - fromXAdj;
-                    final double diffY = toYAdj - fromYAdj;
-                    final double diffZ = toZAdj - fromZAdj;
-
-                    final double dxDouble = Math.signum(diffX);
-                    final double dyDouble = Math.signum(diffY);
-                    final double dzDouble = Math.signum(diffZ);
-
-                    final int dx = (int)dxDouble;
-                    final int dy = (int)dyDouble;
-                    final int dz = (int)dzDouble;
-
-                    final double normalizedDiffX = diffX == 0.0 ? Double.MAX_VALUE : dxDouble / diffX;
-                    final double normalizedDiffY = diffY == 0.0 ? Double.MAX_VALUE : dyDouble / diffY;
-                    final double normalizedDiffZ = diffZ == 0.0 ? Double.MAX_VALUE : dzDouble / diffZ;
-
-                    double normalizedCurrX = normalizedDiffX * (diffX > 0.0 ? (1.0 - Mth.frac(fromXAdj)) : Mth.frac(fromXAdj));
-                    double normalizedCurrY = normalizedDiffY * (diffY > 0.0 ? (1.0 - Mth.frac(fromYAdj)) : Mth.frac(fromYAdj));
-                    double normalizedCurrZ = normalizedDiffZ * (diffZ > 0.0 ? (1.0 - Mth.frac(fromZAdj)) : Mth.frac(fromZAdj));
-
-                    for (;;) {
-                        currPos.set(currX, currY, currZ);
-
-                        // ClipContext.Block.COLLIDER -> BlockBehaviour.BlockStateBase::getCollisionShape
-                        // ClipContext.Fluid.NONE -> ignore fluids
-
-                        // read block from cache
-                        final long key = BlockPos.asLong(currX, currY, currZ);
-
-                        final int cacheKey =
-                                (currX & BLOCK_EXPLOSION_CACHE_MASK) |
-                                (currY & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT) |
-                                (currZ & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT + BLOCK_EXPLOSION_CACHE_SHIFT);
-                        ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache cachedBlock = blockCache[cacheKey];
-                        if (cachedBlock == null || cachedBlock.key != key) {
-                            blockCache[cacheKey] = cachedBlock = this.getOrCacheExplosionBlock(currX, currY, currZ, key, false);
-                        }
-
-                        final BlockState blockState = cachedBlock.blockState;
-                        if (blockState != null && !((ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState)blockState).moonrise$emptyContextCollisionShape()) {
-                            net.minecraft.world.phys.shapes.VoxelShape collision = cachedBlock.cachedCollisionShape;
-                            if (collision == null) {
-                                collision = ((ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState)blockState).moonrise$getConstantContextCollisionShape();
-                                if (collision == null) {
-                                    collision = blockState.getCollisionShape(this.level, currPos, context);
-                                    if (!context.isDelegated()) {
-                                        // if it was not delegated during this call, assume that for any future ones it will not be delegated
-                                        // again, and cache the result
-                                        cachedBlock.cachedCollisionShape = collision;
-                                    }
-                                } else {
-                                    cachedBlock.cachedCollisionShape = collision;
-                                }
-                            }
-
-                            if (!collision.isEmpty() && collision.clip(from, to, currPos) != null) {
-                                return true;
-                            }
-                        }
-
-                        if (normalizedCurrX > 1.0 && normalizedCurrY > 1.0 && normalizedCurrZ > 1.0) {
-                            return false;
-                        }
-
-                        // inc the smallest normalized coordinate
-
-                        if (normalizedCurrX < normalizedCurrY) {
-                            if (normalizedCurrX < normalizedCurrZ) {
-                                currX += dx;
-                                normalizedCurrX += normalizedDiffX;
-                            } else {
-                                // x < y && x >= z <--> z < y && z <= x
-                                currZ += dz;
-                                normalizedCurrZ += normalizedDiffZ;
-                            }
-                        } else if (normalizedCurrY < normalizedCurrZ) {
-                            // y <= x && y < z
-                            currY += dy;
-                            normalizedCurrY += normalizedDiffY;
+                    if (normalizedCurrX < normalizedCurrY) {
+                        if (normalizedCurrX < normalizedCurrZ) {
+                            currX += dx;
+                            normalizedCurrX += normalizedDiffX;
                         } else {
-                            // y <= x && z <= y <--> z <= y && z <= x
+                            // x < y && x >= z <--> z < y && z <= x
                             currZ += dz;
                             normalizedCurrZ += normalizedDiffZ;
                         }
+                    } else if (normalizedCurrY < normalizedCurrZ) {
+                        // y <= x && y < z
+                        currY += dy;
+                        normalizedCurrY += normalizedDiffY;
+                    } else {
+                        // y <= x && z <= y <--> z <= y && z <= x
+                        currZ += dz;
+                        normalizedCurrZ += normalizedDiffZ;
+                    }
+                }
+            }
+
+            private float getSeenFraction(final Vec3 source, final Entity target,
+                                           final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache,
+                                           final BlockPos.MutableBlockPos blockPos) {
+                final AABB boundingBox = target.getBoundingBox();
+                final double diffX = boundingBox.maxX - boundingBox.minX;
+                final double diffY = boundingBox.maxY - boundingBox.minY;
+                final double diffZ = boundingBox.maxZ - boundingBox.minZ;
+
+                final double incX = 1.0 / (diffX * 2.0 + 1.0);
+                final double incY = 1.0 / (diffY * 2.0 + 1.0);
+                final double incZ = 1.0 / (diffZ * 2.0 + 1.0);
+
+                if (incX < 0.0 || incY < 0.0 || incZ < 0.0) {
+                    return 0.0f;
+                }
+
+                final double offX = (1.0 - Math.floor(1.0 / incX) * incX) * 0.5 + boundingBox.minX;
+                final double offY = boundingBox.minY;
+                final double offZ = (1.0 - Math.floor(1.0 / incZ) * incZ) * 0.5 + boundingBox.minZ;
+
+                final ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext context = new ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext(target);
+
+                int totalRays = 0;
+                int missedRays = 0;
+
+                for (double dx = 0.0; dx <= 1.0; dx += incX) {
+                    final double fromX = Math.fma(dx, diffX, offX);
+                    for (double dy = 0.0; dy <= 1.0; dy += incY) {
+                        final double fromY = Math.fma(dy, diffY, offY);
+                        for (double dz = 0.0; dz <= 1.0; dz += incZ) {
+                            ++totalRays;
+
+                            final Vec3 from = new Vec3(
+                                    fromX,
+                                    fromY,
+                                    Math.fma(dz, diffZ, offZ)
+                            );
+
+                            if (!this.clipsAnything(from, source, context, blockCache, blockPos)) {
+                                ++missedRays;
+                            }
+                        }
                     }
                 }
 
-                private float getSeenFraction(final Vec3 source, final Entity target,
-                                               final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache,
-                                               final BlockPos.MutableBlockPos blockPos) {
-                    final AABB boundingBox = target.getBoundingBox();
-                    final double diffX = boundingBox.maxX - boundingBox.minX;
-                    final double diffY = boundingBox.maxY - boundingBox.minY;
-                    final double diffZ = boundingBox.maxZ - boundingBox.minZ;
+                return (float)missedRays / (float)totalRays;
+            }
+            // Paper end - collisions optimisations
+        """);
+        //?} else {
+        /*source.insert("after ServerExplosion/hitPlayers", """
+            // CraftBukkit - add field
+            public boolean wasCanceled = false;
+            public float yield;
+            // CraftBukkit end
+            public boolean excludeSourceFromDamage = true; // Paper - Allow explosions to damage source
+            // Paper start - collisions optimisations
+            private static final double[] CACHED_RAYS;
+            static {
+                final it.unimi.dsi.fastutil.doubles.DoubleArrayList rayCoords = new it.unimi.dsi.fastutil.doubles.DoubleArrayList();
 
-                    final double incX = 1.0 / (diffX * 2.0 + 1.0);
-                    final double incY = 1.0 / (diffY * 2.0 + 1.0);
-                    final double incZ = 1.0 / (diffZ * 2.0 + 1.0);
+                for (int x = 0; x <= 15; ++x) {
+                    for (int y = 0; y <= 15; ++y) {
+                        for (int z = 0; z <= 15; ++z) {
+                            if ((x == 0 || x == 15) || (y == 0 || y == 15) || (z == 0 || z == 15)) {
+                                double xDir = (double)((float)x / 15.0F * 2.0F - 1.0F);
+                                double yDir = (double)((float)y / 15.0F * 2.0F - 1.0F);
+                                double zDir = (double)((float)z / 15.0F * 2.0F - 1.0F);
 
-                    if (incX < 0.0 || incY < 0.0 || incZ < 0.0) {
-                        return 0.0f;
-                    }
-
-                    final double offX = (1.0 - Math.floor(1.0 / incX) * incX) * 0.5 + boundingBox.minX;
-                    final double offY = boundingBox.minY;
-                    final double offZ = (1.0 - Math.floor(1.0 / incZ) * incZ) * 0.5 + boundingBox.minZ;
-
-                    final ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext context = new ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext(target);
-
-                    int totalRays = 0;
-                    int missedRays = 0;
-
-                    for (double dx = 0.0; dx <= 1.0; dx += incX) {
-                        final double fromX = Math.fma(dx, diffX, offX);
-                        for (double dy = 0.0; dy <= 1.0; dy += incY) {
-                            final double fromY = Math.fma(dy, diffY, offY);
-                            for (double dz = 0.0; dz <= 1.0; dz += incZ) {
-                                ++totalRays;
-
-                                final Vec3 from = new Vec3(
-                                        fromX,
-                                        fromY,
-                                        Math.fma(dz, diffZ, offZ)
+                                double mag = Math.sqrt(
+                                        xDir * xDir + yDir * yDir + zDir * zDir
                                 );
 
-                                if (!this.clipsAnything(from, source, context, blockCache, blockPos)) {
-                                    ++missedRays;
-                                }
+                                rayCoords.add((xDir / mag) * (double)0.3F);
+                                rayCoords.add((yDir / mag) * (double)0.3F);
+                                rayCoords.add((zDir / mag) * (double)0.3F);
                             }
                         }
                     }
-
-                    return (float)missedRays / (float)totalRays;
-                }
-                // Paper end - collisions optimisations
-            """);
-        } else {
-            source.insert("after ServerExplosion/damageCalculator", """
-                // CraftBukkit - add field
-                public boolean wasCanceled = false;
-                public float yield;
-                // CraftBukkit end
-                public boolean excludeSourceFromDamage = true; // Paper - Allow explosions to damage source
-                // Paper start - collisions optimisations
-                private static final double[] CACHED_RAYS;
-                static {
-                    final it.unimi.dsi.fastutil.doubles.DoubleArrayList rayCoords = new it.unimi.dsi.fastutil.doubles.DoubleArrayList();
-
-                    for (int x = 0; x <= 15; ++x) {
-                        for (int y = 0; y <= 15; ++y) {
-                            for (int z = 0; z <= 15; ++z) {
-                                if ((x == 0 || x == 15) || (y == 0 || y == 15) || (z == 0 || z == 15)) {
-                                    double xDir = (double)((float)x / 15.0F * 2.0F - 1.0F);
-                                    double yDir = (double)((float)y / 15.0F * 2.0F - 1.0F);
-                                    double zDir = (double)((float)z / 15.0F * 2.0F - 1.0F);
-
-                                    double mag = Math.sqrt(
-                                            xDir * xDir + yDir * yDir + zDir * zDir
-                                    );
-
-                                    rayCoords.add((xDir / mag) * (double)0.3F);
-                                    rayCoords.add((yDir / mag) * (double)0.3F);
-                                    rayCoords.add((zDir / mag) * (double)0.3F);
-                                }
-                            }
-                        }
-                    }
-
-                    CACHED_RAYS = rayCoords.toDoubleArray();
                 }
 
-                private static final int CHUNK_CACHE_SHIFT = 2;
-                private static final int CHUNK_CACHE_MASK = (1 << CHUNK_CACHE_SHIFT) - 1;
-                private static final int CHUNK_CACHE_WIDTH = 1 << CHUNK_CACHE_SHIFT;
+                CACHED_RAYS = rayCoords.toDoubleArray();
+            }
 
-                private static final int BLOCK_EXPLOSION_CACHE_SHIFT = 3;
-                private static final int BLOCK_EXPLOSION_CACHE_MASK = (1 << BLOCK_EXPLOSION_CACHE_SHIFT) - 1;
-                private static final int BLOCK_EXPLOSION_CACHE_WIDTH = 1 << BLOCK_EXPLOSION_CACHE_SHIFT;
+            private static final int CHUNK_CACHE_SHIFT = 2;
+            private static final int CHUNK_CACHE_MASK = (1 << CHUNK_CACHE_SHIFT) - 1;
+            private static final int CHUNK_CACHE_WIDTH = 1 << CHUNK_CACHE_SHIFT;
 
-                // resistance = (res + 0.3F) * 0.3F;
-                // so for resistance = 0, we need res = -0.3F
-                private static final Float ZERO_RESISTANCE = Float.valueOf(-0.3f);
-                private it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache> blockCache = null;
-                private long[] chunkPosCache = null;
-                private net.minecraft.world.level.chunk.LevelChunk[] chunkCache = null;
-                private ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] directMappedBlockCache;
-                private BlockPos.MutableBlockPos mutablePos;
+            private static final int BLOCK_EXPLOSION_CACHE_SHIFT = 3;
+            private static final int BLOCK_EXPLOSION_CACHE_MASK = (1 << BLOCK_EXPLOSION_CACHE_SHIFT) - 1;
+            private static final int BLOCK_EXPLOSION_CACHE_WIDTH = 1 << BLOCK_EXPLOSION_CACHE_SHIFT;
 
-                private ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache getOrCacheExplosionBlock(final int x, final int y, final int z,
-                                                                                                                final long key, final boolean calculateResistance) {
-                    ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache ret = this.blockCache.get(key);
-                    if (ret != null) {
-                        return ret;
-                    }
+            // resistance = (res + 0.3F) * 0.3F;
+            // so for resistance = 0, we need res = -0.3F
+            private static final Float ZERO_RESISTANCE = Float.valueOf(-0.3f);
+            private it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache> blockCache = null;
+            private long[] chunkPosCache = null;
+            private net.minecraft.world.level.chunk.LevelChunk[] chunkCache = null;
+            private ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] directMappedBlockCache;
+            private BlockPos.MutableBlockPos mutablePos;
 
-                    BlockPos pos = new BlockPos(x, y, z);
-
-                    if (!this.level.isInWorldBounds(pos)) {
-                        ret = new ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache(key, pos, null, null, 0.0f, true);
-                    } else {
-                        net.minecraft.world.level.chunk.LevelChunk chunk;
-                        long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(x >> 4, z >> 4);
-                        int chunkCacheKey = ((x >> 4) & CHUNK_CACHE_MASK) | (((z >> 4) << CHUNK_CACHE_SHIFT) & (CHUNK_CACHE_MASK << CHUNK_CACHE_SHIFT));
-                        if (this.chunkPosCache[chunkCacheKey] == chunkKey) {
-                            chunk = this.chunkCache[chunkCacheKey];
-                        } else {
-                            this.chunkPosCache[chunkCacheKey] = chunkKey;
-                            this.chunkCache[chunkCacheKey] = chunk = this.level.getChunk(x >> 4, z >> 4);
-                        }
-
-                        BlockState blockState = ((ca.spottedleaf.moonrise.patches.getblock.GetBlockChunk)chunk).moonrise$getBlock(x, y, z);
-                        FluidState fluidState = blockState.getFluidState();
-
-                        Optional<Float> resistance = !calculateResistance ? Optional.empty() : this.damageCalculator.getBlockExplosionResistance((Explosion)(Object)this, this.level, pos, blockState, fluidState);
-
-                        ret = new ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache(
-                                key, pos, blockState, fluidState,
-                                (resistance.orElse(ZERO_RESISTANCE).floatValue() + 0.3f) * 0.3f,
-                                false
-                        );
-                    }
-
-                    this.blockCache.put(key, ret);
-
+            private ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache getOrCacheExplosionBlock(final int x, final int y, final int z,
+                                                                                                            final long key, final boolean calculateResistance) {
+                ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache ret = this.blockCache.get(key);
+                if (ret != null) {
                     return ret;
                 }
 
-                private boolean clipsAnything(final Vec3 from, final Vec3 to,
-                                              final ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext context,
-                                              final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache,
-                                              final BlockPos.MutableBlockPos currPos) {
-                    // assume that context.delegated = false
-                    final double adjX = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.x - to.x);
-                    final double adjY = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.y - to.y);
-                    final double adjZ = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.z - to.z);
+                BlockPos pos = new BlockPos(x, y, z);
 
-                    if (adjX == 0.0 && adjY == 0.0 && adjZ == 0.0) {
+                if (!this.level.isInWorldBounds(pos)) {
+                    ret = new ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache(key, pos, null, null, 0.0f, true);
+                } else {
+                    net.minecraft.world.level.chunk.LevelChunk chunk;
+                    long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(x >> 4, z >> 4);
+                    int chunkCacheKey = ((x >> 4) & CHUNK_CACHE_MASK) | (((z >> 4) << CHUNK_CACHE_SHIFT) & (CHUNK_CACHE_MASK << CHUNK_CACHE_SHIFT));
+                    if (this.chunkPosCache[chunkCacheKey] == chunkKey) {
+                        chunk = this.chunkCache[chunkCacheKey];
+                    } else {
+                        this.chunkPosCache[chunkCacheKey] = chunkKey;
+                        this.chunkCache[chunkCacheKey] = chunk = this.level.getChunk(x >> 4, z >> 4);
+                    }
+
+                    BlockState blockState = ((ca.spottedleaf.moonrise.patches.getblock.GetBlockChunk)chunk).moonrise$getBlock(x, y, z);
+                    FluidState fluidState = blockState.getFluidState();
+
+                    Optional<Float> resistance = !calculateResistance ? Optional.empty() : this.damageCalculator.getBlockExplosionResistance((Explosion)(Object)this, this.level, pos, blockState, fluidState);
+
+                    ret = new ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache(
+                            key, pos, blockState, fluidState,
+                            (resistance.orElse(ZERO_RESISTANCE).floatValue() + 0.3f) * 0.3f,
+                            false
+                    );
+                }
+
+                this.blockCache.put(key, ret);
+
+                return ret;
+            }
+
+            private boolean clipsAnything(final Vec3 from, final Vec3 to,
+                                          final ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext context,
+                                          final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache,
+                                          final BlockPos.MutableBlockPos currPos) {
+                // assume that context.delegated = false
+                final double adjX = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.x - to.x);
+                final double adjY = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.y - to.y);
+                final double adjZ = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.z - to.z);
+
+                if (adjX == 0.0 && adjY == 0.0 && adjZ == 0.0) {
+                    return false;
+                }
+
+                final double toXAdj = to.x - adjX;
+                final double toYAdj = to.y - adjY;
+                final double toZAdj = to.z - adjZ;
+                final double fromXAdj = from.x + adjX;
+                final double fromYAdj = from.y + adjY;
+                final double fromZAdj = from.z + adjZ;
+
+                int currX = Mth.floor(fromXAdj);
+                int currY = Mth.floor(fromYAdj);
+                int currZ = Mth.floor(fromZAdj);
+
+                final double diffX = toXAdj - fromXAdj;
+                final double diffY = toYAdj - fromYAdj;
+                final double diffZ = toZAdj - fromZAdj;
+
+                final double dxDouble = Math.signum(diffX);
+                final double dyDouble = Math.signum(diffY);
+                final double dzDouble = Math.signum(diffZ);
+
+                final int dx = (int)dxDouble;
+                final int dy = (int)dyDouble;
+                final int dz = (int)dzDouble;
+
+                final double normalizedDiffX = diffX == 0.0 ? Double.MAX_VALUE : dxDouble / diffX;
+                final double normalizedDiffY = diffY == 0.0 ? Double.MAX_VALUE : dyDouble / diffY;
+                final double normalizedDiffZ = diffZ == 0.0 ? Double.MAX_VALUE : dzDouble / diffZ;
+
+                double normalizedCurrX = normalizedDiffX * (diffX > 0.0 ? (1.0 - Mth.frac(fromXAdj)) : Mth.frac(fromXAdj));
+                double normalizedCurrY = normalizedDiffY * (diffY > 0.0 ? (1.0 - Mth.frac(fromYAdj)) : Mth.frac(fromYAdj));
+                double normalizedCurrZ = normalizedDiffZ * (diffZ > 0.0 ? (1.0 - Mth.frac(fromZAdj)) : Mth.frac(fromZAdj));
+
+                for (;;) {
+                    currPos.set(currX, currY, currZ);
+
+                    // ClipContext.Block.COLLIDER -> BlockBehaviour.BlockStateBase::getCollisionShape
+                    // ClipContext.Fluid.NONE -> ignore fluids
+
+                    // read block from cache
+                    final long key = BlockPos.asLong(currX, currY, currZ);
+
+                    final int cacheKey =
+                            (currX & BLOCK_EXPLOSION_CACHE_MASK) |
+                            (currY & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT) |
+                            (currZ & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT + BLOCK_EXPLOSION_CACHE_SHIFT);
+                    ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache cachedBlock = blockCache[cacheKey];
+                    if (cachedBlock == null || cachedBlock.key != key) {
+                        blockCache[cacheKey] = cachedBlock = this.getOrCacheExplosionBlock(currX, currY, currZ, key, false);
+                    }
+
+                    final BlockState blockState = cachedBlock.blockState;
+                    if (blockState != null && !((ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState)blockState).moonrise$emptyContextCollisionShape()) {
+                        net.minecraft.world.phys.shapes.VoxelShape collision = cachedBlock.cachedCollisionShape;
+                        if (collision == null) {
+                            collision = ((ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState)blockState).moonrise$getConstantContextCollisionShape();
+                            if (collision == null) {
+                                collision = blockState.getCollisionShape(this.level, currPos, context);
+                                if (!context.isDelegated()) {
+                                    // if it was not delegated during this call, assume that for any future ones it will not be delegated
+                                    // again, and cache the result
+                                    cachedBlock.cachedCollisionShape = collision;
+                                }
+                            } else {
+                                cachedBlock.cachedCollisionShape = collision;
+                            }
+                        }
+
+                        if (!collision.isEmpty() && collision.clip(from, to, currPos) != null) {
+                            return true;
+                        }
+                    }
+
+                    if (normalizedCurrX > 1.0 && normalizedCurrY > 1.0 && normalizedCurrZ > 1.0) {
                         return false;
                     }
 
-                    final double toXAdj = to.x - adjX;
-                    final double toYAdj = to.y - adjY;
-                    final double toZAdj = to.z - adjZ;
-                    final double fromXAdj = from.x + adjX;
-                    final double fromYAdj = from.y + adjY;
-                    final double fromZAdj = from.z + adjZ;
+                    // inc the smallest normalized coordinate
 
-                    int currX = Mth.floor(fromXAdj);
-                    int currY = Mth.floor(fromYAdj);
-                    int currZ = Mth.floor(fromZAdj);
-
-                    final double diffX = toXAdj - fromXAdj;
-                    final double diffY = toYAdj - fromYAdj;
-                    final double diffZ = toZAdj - fromZAdj;
-
-                    final double dxDouble = Math.signum(diffX);
-                    final double dyDouble = Math.signum(diffY);
-                    final double dzDouble = Math.signum(diffZ);
-
-                    final int dx = (int)dxDouble;
-                    final int dy = (int)dyDouble;
-                    final int dz = (int)dzDouble;
-
-                    final double normalizedDiffX = diffX == 0.0 ? Double.MAX_VALUE : Math.min(dxDouble / diffX, Double.MAX_VALUE); // prevent infinity
-                    final double normalizedDiffY = diffY == 0.0 ? Double.MAX_VALUE : Math.min(dyDouble / diffY, Double.MAX_VALUE); // prevent infinity
-                    final double normalizedDiffZ = diffZ == 0.0 ? Double.MAX_VALUE : Math.min(dzDouble / diffZ, Double.MAX_VALUE); // prevent infinity
-
-                    double normalizedCurrX = normalizedDiffX * (diffX > 0.0 ? (1.0 - Mth.frac(fromXAdj)) : Mth.frac(fromXAdj));
-                    double normalizedCurrY = normalizedDiffY * (diffY > 0.0 ? (1.0 - Mth.frac(fromYAdj)) : Mth.frac(fromYAdj));
-                    double normalizedCurrZ = normalizedDiffZ * (diffZ > 0.0 ? (1.0 - Mth.frac(fromZAdj)) : Mth.frac(fromZAdj));
-
-                    for (;;) {
-                        currPos.set(currX, currY, currZ);
-
-                        // ClipContext.Block.COLLIDER -> BlockBehaviour.BlockStateBase::getCollisionShape
-                        // ClipContext.Fluid.NONE -> ignore fluids
-
-                        // read block from cache
-                        final long key = BlockPos.asLong(currX, currY, currZ);
-
-                        final int cacheKey =
-                                (currX & BLOCK_EXPLOSION_CACHE_MASK) |
-                                (currY & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT) |
-                                (currZ & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT + BLOCK_EXPLOSION_CACHE_SHIFT);
-                        ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache cachedBlock = blockCache[cacheKey];
-                        if (cachedBlock == null || cachedBlock.key != key) {
-                            blockCache[cacheKey] = cachedBlock = this.getOrCacheExplosionBlock(currX, currY, currZ, key, false);
-                        }
-
-                        final BlockState blockState = cachedBlock.blockState;
-                        if (blockState != null && !((ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState)blockState).moonrise$emptyContextCollisionShape()) {
-                            net.minecraft.world.phys.shapes.VoxelShape collision = cachedBlock.cachedCollisionShape;
-                            if (collision == null) {
-                                collision = ((ca.spottedleaf.moonrise.patches.collisions.block.CollisionBlockState)blockState).moonrise$getConstantContextCollisionShape();
-                                if (collision == null) {
-                                    collision = blockState.getCollisionShape(this.level, currPos, context);
-                                    if (!context.isDelegated()) {
-                                        // if it was not delegated during this call, assume that for any future ones it will not be delegated
-                                        // again, and cache the result
-                                        cachedBlock.cachedCollisionShape = collision;
-                                    }
-                                } else {
-                                    cachedBlock.cachedCollisionShape = collision;
-                                }
-                            }
-
-                            if (!collision.isEmpty() && collision.clip(from, to, currPos) != null) {
-                                return true;
-                            }
-                        }
-
-                        if (normalizedCurrX > 1.0 && normalizedCurrY > 1.0 && normalizedCurrZ > 1.0) {
-                            return false;
-                        }
-
-                        // inc the smallest normalized coordinate
-
-                        if (normalizedCurrX < normalizedCurrY) {
-                            if (normalizedCurrX < normalizedCurrZ) {
-                                currX += dx;
-                                normalizedCurrX += normalizedDiffX;
-                            } else {
-                                // x < y && x >= z <--> z < y && z <= x
-                                currZ += dz;
-                                normalizedCurrZ += normalizedDiffZ;
-                            }
-                        } else if (normalizedCurrY < normalizedCurrZ) {
-                            // y <= x && y < z
-                            currY += dy;
-                            normalizedCurrY += normalizedDiffY;
+                    if (normalizedCurrX < normalizedCurrY) {
+                        if (normalizedCurrX < normalizedCurrZ) {
+                            currX += dx;
+                            normalizedCurrX += normalizedDiffX;
                         } else {
-                            // y <= x && z <= y <--> z <= y && z <= x
+                            // x < y && x >= z <--> z < y && z <= x
                             currZ += dz;
                             normalizedCurrZ += normalizedDiffZ;
                         }
+                    } else if (normalizedCurrY < normalizedCurrZ) {
+                        // y <= x && y < z
+                        currY += dy;
+                        normalizedCurrY += normalizedDiffY;
+                    } else {
+                        // y <= x && z <= y <--> z <= y && z <= x
+                        currZ += dz;
+                        normalizedCurrZ += normalizedDiffZ;
                     }
                 }
+            }
 
-                private float getSeenFraction(final Vec3 source, final Entity target,
-                                               final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache,
-                                               final BlockPos.MutableBlockPos blockPos) {
-                    final AABB boundingBox = target.getBoundingBox();
-                    final double diffX = boundingBox.maxX - boundingBox.minX;
-                    final double diffY = boundingBox.maxY - boundingBox.minY;
-                    final double diffZ = boundingBox.maxZ - boundingBox.minZ;
+            private float getSeenFraction(final Vec3 source, final Entity target,
+                                           final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache,
+                                           final BlockPos.MutableBlockPos blockPos) {
+                final AABB boundingBox = target.getBoundingBox();
+                final double diffX = boundingBox.maxX - boundingBox.minX;
+                final double diffY = boundingBox.maxY - boundingBox.minY;
+                final double diffZ = boundingBox.maxZ - boundingBox.minZ;
 
-                    final double incX = 1.0 / (diffX * 2.0 + 1.0);
-                    final double incY = 1.0 / (diffY * 2.0 + 1.0);
-                    final double incZ = 1.0 / (diffZ * 2.0 + 1.0);
+                final double incX = 1.0 / (diffX * 2.0 + 1.0);
+                final double incY = 1.0 / (diffY * 2.0 + 1.0);
+                final double incZ = 1.0 / (diffZ * 2.0 + 1.0);
 
-                    if (incX < 0.0 || incY < 0.0 || incZ < 0.0) {
-                        return 0.0f;
-                    }
+                if (incX < 0.0 || incY < 0.0 || incZ < 0.0) {
+                    return 0.0f;
+                }
 
-                    final double offX = (1.0 - Math.floor(1.0 / incX) * incX) * 0.5 + boundingBox.minX;
-                    final double offY = boundingBox.minY;
-                    final double offZ = (1.0 - Math.floor(1.0 / incZ) * incZ) * 0.5 + boundingBox.minZ;
+                final double offX = (1.0 - Math.floor(1.0 / incX) * incX) * 0.5 + boundingBox.minX;
+                final double offY = boundingBox.minY;
+                final double offZ = (1.0 - Math.floor(1.0 / incZ) * incZ) * 0.5 + boundingBox.minZ;
 
-                    final ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext context = new ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext(target);
+                final ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext context = new ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.LazyEntityCollisionContext(target);
 
-                    int totalRays = 0;
-                    int missedRays = 0;
+                int totalRays = 0;
+                int missedRays = 0;
 
-                    for (double dx = 0.0; dx <= 1.0; dx += incX) {
-                        final double fromX = Math.fma(dx, diffX, offX);
-                        for (double dy = 0.0; dy <= 1.0; dy += incY) {
-                            final double fromY = Math.fma(dy, diffY, offY);
-                            for (double dz = 0.0; dz <= 1.0; dz += incZ) {
-                                ++totalRays;
+                for (double dx = 0.0; dx <= 1.0; dx += incX) {
+                    final double fromX = Math.fma(dx, diffX, offX);
+                    for (double dy = 0.0; dy <= 1.0; dy += incY) {
+                        final double fromY = Math.fma(dy, diffY, offY);
+                        for (double dz = 0.0; dz <= 1.0; dz += incZ) {
+                            ++totalRays;
 
-                                final Vec3 from = new Vec3(
-                                        fromX,
-                                        fromY,
-                                        Math.fma(dz, diffZ, offZ)
-                                );
+                            final Vec3 from = new Vec3(
+                                    fromX,
+                                    fromY,
+                                    Math.fma(dz, diffZ, offZ)
+                            );
 
-                                if (!this.clipsAnything(from, source, context, blockCache, blockPos)) {
-                                    ++missedRays;
-                                }
+                            if (!this.clipsAnything(from, source, context, blockCache, blockPos)) {
+                                ++missedRays;
                             }
                         }
                     }
-
-                    return (float)missedRays / (float)totalRays;
                 }
-                // Paper end - collisions optimisations
-            """);
-        }
+
+                return (float)missedRays / (float)totalRays;
+            }
+            // Paper end - collisions optimisations
+        """);
+        *///?}
         source.insert("after ServerExplosion/<init>(ServerLevel, Entity, DamageSource, ExplosionDamageCalculator, Vec3, float, boolean, Explosion.BlockInteraction)/call makeDamageCalculator", """
                 // Paper start - add yield
                 this.yield = this.blockInteraction == Explosion.BlockInteraction.DESTROY_WITH_DECAY ? 1.0F / this.radius : 1.0F;
@@ -520,169 +520,169 @@ public final class ServerExplosion implements SourceMixin {
                 // Paper start - collision optimisations
                 final ObjectArrayList<BlockPos> ret = new ObjectArrayList<>();
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before ServerExplosion/calculateExplodedPositions()/call getBlockExplosionResistance", "after ServerExplosion/calculateExplodedPositions()/if [3/4]", """
-                    final Vec3 center = this.center;
+        //? if >= 26.4.1 {
+        source.replace("before ServerExplosion/calculateExplodedPositions()/call getBlockExplosionResistance", "after ServerExplosion/calculateExplodedPositions()/if [3/4]", """
+                final Vec3 center = this.center;
 
-                    final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache = this.directMappedBlockCache;
-            """);
-            source.replace("before ServerExplosion/calculateExplodedPositions()/call shouldBlockExplode", "after ServerExplosion/calculateExplodedPositions()/call add", """
-                    // use initial cache value that is most likely to be used: the source position
-                    final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache initialCache;
-                    {
-                        final int blockX = Mth.floor(center.x);
-                        final int blockY = Mth.floor(center.y);
-                        final int blockZ = Mth.floor(center.z);
+                final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache = this.directMappedBlockCache;
+
+                // use initial cache value that is most likely to be used: the source position
+                final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache initialCache;
+                {
+                    final int blockX = Mth.floor(center.x);
+                    final int blockY = Mth.floor(center.y);
+                    final int blockZ = Mth.floor(center.z);
+
+                    final long key = BlockPos.asLong(blockX, blockY, blockZ);
+        """);
+        source.replace("before ServerExplosion/calculateExplodedPositions()/call shouldBlockExplode", "after ServerExplosion/calculateExplodedPositions()/call add", """
+                    initialCache = this.getOrCacheExplosionBlock(blockX, blockY, blockZ, key, true);
+                }
+
+                // only ~1/3rd of the loop iterations in vanilla will result in a ray, as it is iterating the perimeter of
+                // a 16x16x16 cube
+                // we can cache the rays and their normals as well, so that we eliminate the excess iterations / checks and
+                // calculations in one go
+                // additional aggressive caching of block retrieval is very significant, as at low power (i.e tnt) most
+                // block retrievals are not unique
+                for (int ray = 0, len = CACHED_RAYS.length; ray < len;) {
+                    ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache cachedBlock = initialCache;
+
+                    double currX = center.x;
+                    double currY = center.y;
+                    double currZ = center.z;
+
+                    final double incX = CACHED_RAYS[ray];
+                    final double incY = CACHED_RAYS[ray + 1];
+                    final double incZ = CACHED_RAYS[ray + 2];
+
+                    ray += 3;
+
+                    float power = this.radius * (0.7F + this.level.getRandom().nextFloat() * 0.6F);
+
+                    do {
+                        final int blockX = Mth.floor(currX);
+                        final int blockY = Mth.floor(currY);
+                        final int blockZ = Mth.floor(currZ);
+
+                        final long key = BlockPos.asLong(blockX, blockY, blockZ);
+
+                        if (cachedBlock.key != key) {
+                            final int cacheKey =
+                                (blockX & BLOCK_EXPLOSION_CACHE_MASK) |
+                                    (blockY & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT) |
+                                    (blockZ & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT + BLOCK_EXPLOSION_CACHE_SHIFT);
+                            cachedBlock = blockCache[cacheKey];
+                            if (cachedBlock == null || cachedBlock.key != key) {
+                                blockCache[cacheKey] = cachedBlock = this.getOrCacheExplosionBlock(blockX, blockY, blockZ, key, true);
+                            }
+                        }
+
+                        if (cachedBlock.outOfWorld) {
+                            break;
+                        }
+                        final BlockState iblockdata = cachedBlock.blockState;
+
+                        power -= cachedBlock.resistance;
+
+                        if (power > 0.0f && cachedBlock.shouldExplode == null) {
+                            // note: we expect shouldBlockExplode to be pure with respect to power, as Vanilla currently is.
+                            // basically, it is unused, which allows us to cache the result
+                            final boolean shouldExplode = iblockdata.isDestroyable() && this.damageCalculator.shouldBlockExplode((Explosion)(Object)this, this.level, cachedBlock.immutablePos, cachedBlock.blockState, power); // Paper - Protect Bedrock and End Portal/Frames from being destroyed
+                            cachedBlock.shouldExplode = shouldExplode ? Boolean.TRUE : Boolean.FALSE;
+                            if (shouldExplode) {
+                                if (this.fire || !cachedBlock.blockState.isAir()) {
+                                    ret.add(cachedBlock.immutablePos);
+                                    // Paper start - prevent headless pistons from forming
+                                    if (!io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowHeadlessPistons && iblockdata.getBlock() == net.minecraft.world.level.block.Blocks.MOVING_PISTON) {
+                                        net.minecraft.world.level.block.entity.BlockEntity extension = this.level.getBlockEntity(cachedBlock.immutablePos); // Paper - optimise collisions
+                                        if (extension instanceof net.minecraft.world.level.block.piston.PistonMovingBlockEntity blockEntity && blockEntity.isSourcePiston()) {
+                                            net.minecraft.core.Direction direction = iblockdata.getValue(net.minecraft.world.level.block.piston.PistonHeadBlock.FACING);
+                                            ret.add(cachedBlock.immutablePos.relative(direction.getOpposite())); // Paper - optimise collisions
+                                        }
+        """);
+        //?} else {
+        /*source.replace("before ServerExplosion/calculateExplodedPositions()/call getBlockExplosionResistance", "after ServerExplosion/calculateExplodedPositions()/if [3/4]", """
+                final Vec3 center = this.center;
+
+                final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache = this.directMappedBlockCache;
+        """);
+        source.replace("before ServerExplosion/calculateExplodedPositions()/call shouldBlockExplode", "after ServerExplosion/calculateExplodedPositions()/call add", """
+                // use initial cache value that is most likely to be used: the source position
+                final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache initialCache;
+                {
+                    final int blockX = Mth.floor(center.x);
+                    final int blockY = Mth.floor(center.y);
+                    final int blockZ = Mth.floor(center.z);
+
+                    final long key = BlockPos.asLong(blockX, blockY, blockZ);
+
+                    initialCache = this.getOrCacheExplosionBlock(blockX, blockY, blockZ, key, true);
+                }
+
+                // only ~1/3rd of the loop iterations in vanilla will result in a ray, as it is iterating the perimeter of
+                // a 16x16x16 cube
+                // we can cache the rays and their normals as well, so that we eliminate the excess iterations / checks and
+                // calculations in one go
+                // additional aggressive caching of block retrieval is very significant, as at low power (i.e tnt) most
+                // block retrievals are not unique
+                for (int ray = 0, len = CACHED_RAYS.length; ray < len;) {
+                    ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache cachedBlock = initialCache;
+
+                    double currX = center.x;
+                    double currY = center.y;
+                    double currZ = center.z;
+
+                    final double incX = CACHED_RAYS[ray];
+                    final double incY = CACHED_RAYS[ray + 1];
+                    final double incZ = CACHED_RAYS[ray + 2];
+
+                    ray += 3;
+
+                    float power = this.radius * (0.7F + this.level.getRandom().nextFloat() * 0.6F);
+
+                    do {
+                        final int blockX = Mth.floor(currX);
+                        final int blockY = Mth.floor(currY);
+                        final int blockZ = Mth.floor(currZ);
 
                         final long key = BlockPos.asLong(blockX, blockY, blockZ);
 
-                        initialCache = this.getOrCacheExplosionBlock(blockX, blockY, blockZ, key, true);
-                    }
-
-                    // only ~1/3rd of the loop iterations in vanilla will result in a ray, as it is iterating the perimeter of
-                    // a 16x16x16 cube
-                    // we can cache the rays and their normals as well, so that we eliminate the excess iterations / checks and
-                    // calculations in one go
-                    // additional aggressive caching of block retrieval is very significant, as at low power (i.e tnt) most
-                    // block retrievals are not unique
-                    for (int ray = 0, len = CACHED_RAYS.length; ray < len;) {
-                        ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache cachedBlock = initialCache;
-
-                        double currX = center.x;
-                        double currY = center.y;
-                        double currZ = center.z;
-
-                        final double incX = CACHED_RAYS[ray];
-                        final double incY = CACHED_RAYS[ray + 1];
-                        final double incZ = CACHED_RAYS[ray + 2];
-
-                        ray += 3;
-
-                        float power = this.radius * (0.7F + this.level.getRandom().nextFloat() * 0.6F);
-
-                        do {
-                            final int blockX = Mth.floor(currX);
-                            final int blockY = Mth.floor(currY);
-                            final int blockZ = Mth.floor(currZ);
-
-                            final long key = BlockPos.asLong(blockX, blockY, blockZ);
-
-                            if (cachedBlock.key != key) {
-                                final int cacheKey =
-                                    (blockX & BLOCK_EXPLOSION_CACHE_MASK) |
-                                        (blockY & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT) |
-                                        (blockZ & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT + BLOCK_EXPLOSION_CACHE_SHIFT);
-                                cachedBlock = blockCache[cacheKey];
-                                if (cachedBlock == null || cachedBlock.key != key) {
-                                    blockCache[cacheKey] = cachedBlock = this.getOrCacheExplosionBlock(blockX, blockY, blockZ, key, true);
-                                }
+                        if (cachedBlock.key != key) {
+                            final int cacheKey =
+                                (blockX & BLOCK_EXPLOSION_CACHE_MASK) |
+                                    (blockY & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT) |
+                                    (blockZ & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT + BLOCK_EXPLOSION_CACHE_SHIFT);
+                            cachedBlock = blockCache[cacheKey];
+                            if (cachedBlock == null || cachedBlock.key != key) {
+                                blockCache[cacheKey] = cachedBlock = this.getOrCacheExplosionBlock(blockX, blockY, blockZ, key, true);
                             }
+                        }
 
-                            if (cachedBlock.outOfWorld) {
-                                break;
-                            }
-                            final BlockState iblockdata = cachedBlock.blockState;
+                        if (cachedBlock.outOfWorld) {
+                            break;
+                        }
+                        final BlockState iblockdata = cachedBlock.blockState;
 
-                            power -= cachedBlock.resistance;
+                        power -= cachedBlock.resistance;
 
-                            if (power > 0.0f && cachedBlock.shouldExplode == null) {
-                                // note: we expect shouldBlockExplode to be pure with respect to power, as Vanilla currently is.
-                                // basically, it is unused, which allows us to cache the result
-                                final boolean shouldExplode = iblockdata.isDestroyable() && this.damageCalculator.shouldBlockExplode((Explosion)(Object)this, this.level, cachedBlock.immutablePos, cachedBlock.blockState, power); // Paper - Protect Bedrock and End Portal/Frames from being destroyed
-                                cachedBlock.shouldExplode = shouldExplode ? Boolean.TRUE : Boolean.FALSE;
-                                if (shouldExplode) {
-                                    if (this.fire || !cachedBlock.blockState.isAir()) {
-                                        ret.add(cachedBlock.immutablePos);
-                                        // Paper start - prevent headless pistons from forming
-                                        if (!io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowHeadlessPistons && iblockdata.getBlock() == net.minecraft.world.level.block.Blocks.MOVING_PISTON) {
-                                            net.minecraft.world.level.block.entity.BlockEntity extension = this.level.getBlockEntity(cachedBlock.immutablePos); // Paper - optimise collisions
-                                            if (extension instanceof net.minecraft.world.level.block.piston.PistonMovingBlockEntity blockEntity && blockEntity.isSourcePiston()) {
-                                                net.minecraft.core.Direction direction = iblockdata.getValue(net.minecraft.world.level.block.piston.PistonHeadBlock.FACING);
-                                                ret.add(cachedBlock.immutablePos.relative(direction.getOpposite())); // Paper - optimise collisions
-                                            }
-            """);
-        } else {
-            source.replace("before ServerExplosion/calculateExplodedPositions()/call getBlockExplosionResistance", "after ServerExplosion/calculateExplodedPositions()/if [3/4]", """
-                    final Vec3 center = this.center;
-
-                    final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache[] blockCache = this.directMappedBlockCache;
-
-                    // use initial cache value that is most likely to be used: the source position
-                    final ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache initialCache;
-                    {
-                        final int blockX = Mth.floor(center.x);
-                        final int blockY = Mth.floor(center.y);
-                        final int blockZ = Mth.floor(center.z);
-
-                        final long key = BlockPos.asLong(blockX, blockY, blockZ);
-            """);
-            source.replace("before ServerExplosion/calculateExplodedPositions()/call shouldBlockExplode", "after ServerExplosion/calculateExplodedPositions()/call add", """
-                        initialCache = this.getOrCacheExplosionBlock(blockX, blockY, blockZ, key, true);
-                    }
-
-                    // only ~1/3rd of the loop iterations in vanilla will result in a ray, as it is iterating the perimeter of
-                    // a 16x16x16 cube
-                    // we can cache the rays and their normals as well, so that we eliminate the excess iterations / checks and
-                    // calculations in one go
-                    // additional aggressive caching of block retrieval is very significant, as at low power (i.e tnt) most
-                    // block retrievals are not unique
-                    for (int ray = 0, len = CACHED_RAYS.length; ray < len;) {
-                        ca.spottedleaf.moonrise.patches.collisions.ExplosionBlockCache cachedBlock = initialCache;
-
-                        double currX = center.x;
-                        double currY = center.y;
-                        double currZ = center.z;
-
-                        final double incX = CACHED_RAYS[ray];
-                        final double incY = CACHED_RAYS[ray + 1];
-                        final double incZ = CACHED_RAYS[ray + 2];
-
-                        ray += 3;
-
-                        float power = this.radius * (0.7F + this.level.getRandom().nextFloat() * 0.6F);
-
-                        do {
-                            final int blockX = Mth.floor(currX);
-                            final int blockY = Mth.floor(currY);
-                            final int blockZ = Mth.floor(currZ);
-
-                            final long key = BlockPos.asLong(blockX, blockY, blockZ);
-
-                            if (cachedBlock.key != key) {
-                                final int cacheKey =
-                                    (blockX & BLOCK_EXPLOSION_CACHE_MASK) |
-                                        (blockY & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT) |
-                                        (blockZ & BLOCK_EXPLOSION_CACHE_MASK) << (BLOCK_EXPLOSION_CACHE_SHIFT + BLOCK_EXPLOSION_CACHE_SHIFT);
-                                cachedBlock = blockCache[cacheKey];
-                                if (cachedBlock == null || cachedBlock.key != key) {
-                                    blockCache[cacheKey] = cachedBlock = this.getOrCacheExplosionBlock(blockX, blockY, blockZ, key, true);
-                                }
-                            }
-
-                            if (cachedBlock.outOfWorld) {
-                                break;
-                            }
-                            final BlockState iblockdata = cachedBlock.blockState;
-
-                            power -= cachedBlock.resistance;
-
-                            if (power > 0.0f && cachedBlock.shouldExplode == null) {
-                                // note: we expect shouldBlockExplode to be pure with respect to power, as Vanilla currently is.
-                                // basically, it is unused, which allows us to cache the result
-                                final boolean shouldExplode = iblockdata.isDestroyable() && this.damageCalculator.shouldBlockExplode((Explosion)(Object)this, this.level, cachedBlock.immutablePos, cachedBlock.blockState, power); // Paper - Protect Bedrock and End Portal/Frames from being destroyed
-                                cachedBlock.shouldExplode = shouldExplode ? Boolean.TRUE : Boolean.FALSE;
-                                if (shouldExplode) {
-                                    if (this.fire || !cachedBlock.blockState.isAir()) {
-                                        ret.add(cachedBlock.immutablePos);
-                                        // Paper start - prevent headless pistons from forming
-                                        if (!io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowHeadlessPistons && iblockdata.getBlock() == net.minecraft.world.level.block.Blocks.MOVING_PISTON) {
-                                            net.minecraft.world.level.block.entity.BlockEntity extension = this.level.getBlockEntity(cachedBlock.immutablePos); // Paper - optimise collisions
-                                            if (extension instanceof net.minecraft.world.level.block.piston.PistonMovingBlockEntity blockEntity && blockEntity.isSourcePiston()) {
-                                                net.minecraft.core.Direction direction = iblockdata.getValue(net.minecraft.world.level.block.piston.PistonHeadBlock.FACING);
-                                                ret.add(cachedBlock.immutablePos.relative(direction.getOpposite())); // Paper - optimise collisions
-                                            }
-            """);
-        }
+                        if (power > 0.0f && cachedBlock.shouldExplode == null) {
+                            // note: we expect shouldBlockExplode to be pure with respect to power, as Vanilla currently is.
+                            // basically, it is unused, which allows us to cache the result
+                            final boolean shouldExplode = iblockdata.isDestroyable() && this.damageCalculator.shouldBlockExplode((Explosion)(Object)this, this.level, cachedBlock.immutablePos, cachedBlock.blockState, power); // Paper - Protect Bedrock and End Portal/Frames from being destroyed
+                            cachedBlock.shouldExplode = shouldExplode ? Boolean.TRUE : Boolean.FALSE;
+                            if (shouldExplode) {
+                                if (this.fire || !cachedBlock.blockState.isAir()) {
+                                    ret.add(cachedBlock.immutablePos);
+                                    // Paper start - prevent headless pistons from forming
+                                    if (!io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowHeadlessPistons && iblockdata.getBlock() == net.minecraft.world.level.block.Blocks.MOVING_PISTON) {
+                                        net.minecraft.world.level.block.entity.BlockEntity extension = this.level.getBlockEntity(cachedBlock.immutablePos); // Paper - optimise collisions
+                                        if (extension instanceof net.minecraft.world.level.block.piston.PistonMovingBlockEntity blockEntity && blockEntity.isSourcePiston()) {
+                                            net.minecraft.core.Direction direction = iblockdata.getValue(net.minecraft.world.level.block.piston.PistonHeadBlock.FACING);
+                                            ret.add(cachedBlock.immutablePos.relative(direction.getOpposite())); // Paper - optimise collisions
+                                        }
+        """);
+        *///?}
         source.replace("before ServerExplosion/calculateExplodedPositions()/multiply [7/9]", "after ServerExplosion/calculateExplodedPositions()/float_literal [12/12]", """
                                     // Paper end - prevent headless pistons from forming
         """);
@@ -736,11 +736,11 @@ public final class ServerExplosion implements SourceMixin {
                                     }
                                     // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerExplosion/hurtEntities()/knockbackPower", """
-                                    double knockbackPower = entity instanceof Player && this.level.paperConfig().environment.disableExplosionKnockback ? 0 : (1.0 - dist) * exposure * knockbackMultiplier * (1.0 - knockbackResistance); // Paper
-            """);
-            source.insert("before ServerExplosion/hurtEntities()/call pushFromExplosion", """
+        //? if >= 26.4.1 {
+        source.replace("ServerExplosion/hurtEntities()/call isPushedByExplosions", """
+                                if (entity.isPushedByExplosions() && !this.level().paperConfig().environment.disableExplosionKnockback) { // Paper - Allow disabling explosion knockback
+        """);
+        source.insert("before ServerExplosion/hurtEntities()/call getControllingPassengerOrSelf", """
                                     // CraftBukkit start - Call EntityKnockbackEvent
                                     if (entity instanceof LivingEntity livingEntity) {
                                         // Paper start - knockback events
@@ -749,25 +749,25 @@ public final class ServerExplosion implements SourceMixin {
                                         // Paper end - knockback events
                                     }
                                     // CraftBukkit end
-            """);
-            source.replace("ServerExplosion/hurtEntities()/call isCreative", """
-                                    } else if (entity instanceof Player player && !player.isSpectator() && (!player.isCreative() || !player.getAbilities().flying) && !level.paperConfig().environment.disableExplosionKnockback) { // Paper - Option to disable explosion knockback
-            """);
-        } else {
-            source.replace("ServerExplosion/hurtEntities()/call isPushedByExplosions", """
-                                    if (entity.isPushedByExplosions() && !this.level().paperConfig().environment.disableExplosionKnockback) { // Paper - Allow disabling explosion knockback
-            """);
-            source.insert("before ServerExplosion/hurtEntities()/call getControllingPassengerOrSelf", """
-                                        // CraftBukkit start - Call EntityKnockbackEvent
-                                        if (entity instanceof LivingEntity livingEntity) {
-                                            // Paper start - knockback events
-                                            io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(livingEntity.getBukkitEntity(), this.source, this.damageSource.getEntity() != null ? this.damageSource.getEntity() : this.source, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, knockbackPower, knockback);
-                                            knockback = event.isCancelled() ? Vec3.ZERO : org.bukkit.craftbukkit.util.CraftVector.toVec3(event.getKnockback());
-                                            // Paper end - knockback events
-                                        }
-                                        // CraftBukkit end
-            """);
-        }
+        """);
+        //?} else {
+        /*source.replace("ServerExplosion/hurtEntities()/knockbackPower", """
+                                double knockbackPower = entity instanceof Player && this.level.paperConfig().environment.disableExplosionKnockback ? 0 : (1.0 - dist) * exposure * knockbackMultiplier * (1.0 - knockbackResistance); // Paper
+        """);
+        source.insert("before ServerExplosion/hurtEntities()/call pushFromExplosion", """
+                                // CraftBukkit start - Call EntityKnockbackEvent
+                                if (entity instanceof LivingEntity livingEntity) {
+                                    // Paper start - knockback events
+                                    io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(livingEntity.getBukkitEntity(), this.source, this.damageSource.getEntity() != null ? this.damageSource.getEntity() : this.source, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, knockbackPower, knockback);
+                                    knockback = event.isCancelled() ? Vec3.ZERO : org.bukkit.craftbukkit.util.CraftVector.toVec3(event.getKnockback());
+                                    // Paper end - knockback events
+                                }
+                                // CraftBukkit end
+        """);
+        source.replace("ServerExplosion/hurtEntities()/call isCreative", """
+                                } else if (entity instanceof Player player && !player.isSpectator() && (!player.isCreative() || !player.getAbilities().flying) && !level.paperConfig().environment.disableExplosionKnockback) { // Paper - Option to disable explosion knockback
+        """);
+        *///?}
         source.insert("before ServerExplosion/interactWithBlocks(List<BlockPos>)/pos", """
                 // CraftBukkit start
                 org.bukkit.Location location = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.center, this.level);

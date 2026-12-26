@@ -7,51 +7,51 @@ public final class Villager implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.insert("before Villager/customServerAiStep(ServerLevel)", """
-                // Paper start - EAR 2
-                @Override
-                public void inactiveTick() {
-                    // SPIGOT-3874, SPIGOT-3894, SPIGOT-3846, SPIGOT-5286 :(
-                    if (this.getUnhappyCounter() > 0) {
-                        this.setUnhappyCounter(this.getUnhappyCounter() - 1);
-                    }
-                    if (this.aware && this.isEffectiveAi()) { // Paper - Do not tick AI for inactive unaware mobs
-                        if (this.level().spigotConfig.tickInactiveVillagers) {
-                            this.customServerAiStep(this.level().getMinecraftWorld());
-                        } else {
-                            this.customServerAiStep(this.level().getMinecraftWorld(), true);
-                        }
-                    }
-                    this.maybeDecayGossip();
-                    super.inactiveTick();
+        //? if >= 26.4.1 {
+        source.insert("before Villager/customServerAiStep(ServerLevel)", """
+            // Paper start - EAR 2
+            @Override
+            public void inactiveTick() {
+                // SPIGOT-3874, SPIGOT-3894, SPIGOT-3846, SPIGOT-5286 :(
+                if (this.getUnhappyCounter() > 0) {
+                    this.setUnhappyCounter(this.getUnhappyCounter() - 1);
                 }
-                // Paper end - EAR 2
-
-            """);
-        } else {
-            source.insert("before Villager/customServerAiStep(ServerLevel)", """
-                // Paper start - EAR 2
-                @Override
-                public void inactiveTick() {
-                    // SPIGOT-3874, SPIGOT-3894, SPIGOT-3846, SPIGOT-5286 :(
-                    if (this.getUnhappyCounter() > 0) {
-                        this.setUnhappyCounter(this.getUnhappyCounter() - 1);
+                if (this.aware && this.isEffectiveAi()) { // Paper - Do not tick AI for inactive unaware mobs
+                    if (this.level().paperConfig().entities.activationRange.tickInactiveVillagers) {
+                        this.customServerAiStep(this.level().getMinecraftWorld());
+                    } else {
+                        this.customServerAiStep(this.level().getMinecraftWorld(), true);
                     }
-                    if (this.aware && this.isEffectiveAi()) { // Paper - Do not tick AI for inactive unaware mobs
-                        if (this.level().paperConfig().entities.activationRange.tickInactiveVillagers) {
-                            this.customServerAiStep(this.level().getMinecraftWorld());
-                        } else {
-                            this.customServerAiStep(this.level().getMinecraftWorld(), true);
-                        }
-                    }
-                    this.maybeDecayGossip();
-                    super.inactiveTick();
                 }
-                // Paper end - EAR 2
+                this.maybeDecayGossip();
+                super.inactiveTick();
+            }
+            // Paper end - EAR 2
 
-            """);
-        }
+        """);
+        //?} else {
+        /*source.insert("before Villager/customServerAiStep(ServerLevel)", """
+            // Paper start - EAR 2
+            @Override
+            public void inactiveTick() {
+                // SPIGOT-3874, SPIGOT-3894, SPIGOT-3846, SPIGOT-5286 :(
+                if (this.getUnhappyCounter() > 0) {
+                    this.setUnhappyCounter(this.getUnhappyCounter() - 1);
+                }
+                if (this.aware && this.isEffectiveAi()) { // Paper - Do not tick AI for inactive unaware mobs
+                    if (this.level().spigotConfig.tickInactiveVillagers) {
+                        this.customServerAiStep(this.level().getMinecraftWorld());
+                    } else {
+                        this.customServerAiStep(this.level().getMinecraftWorld(), true);
+                    }
+                }
+                this.maybeDecayGossip();
+                super.inactiveTick();
+            }
+            // Paper end - EAR 2
+
+        """);
+        *///?}
         source.insert("before Villager/customServerAiStep(ServerLevel)/call get", """
                 // Paper start - EAR 2
                 this.customServerAiStep(level, false);
@@ -87,36 +87,36 @@ public final class Villager implements SourceMixin {
         source.replace("Villager/rewardTradeXp(MerchantOffer)/call getX", """
                     this.level().addFreshEntity(new ExperienceOrb(this.level(), this.getX(), this.getY() + 0.5, this.getZ(), popXp, org.bukkit.entity.ExperienceOrb.SpawnReason.VILLAGER_TRADE, this.getTradingPlayer(), this)); // Paper
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Villager/die(DamageSource)/call info", """
-                    if (org.spigotmc.SpigotConfig.logVillagerDeaths) LOGGER.info("Villager {} died, message: '{}'", this, source.getLocalizedDeathMessage(this).getString()); // Spigot
-            """);
-        } else {
-            source.replace("Villager/die(DamageSource)/call info", """
-                    if (io.papermc.paper.configuration.GlobalConfiguration.get().logging.villagerDeaths) LOGGER.info("Villager {} died, message: '{}'", this, source.getLocalizedDeathMessage(this).getString()); // Spigot
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Villager/die(DamageSource)/call info", """
+                if (io.papermc.paper.configuration.GlobalConfiguration.get().logging.villagerDeaths) LOGGER.info("Villager {} died, message: '{}'", this, source.getLocalizedDeathMessage(this).getString()); // Spigot
+        """);
+        //?} else {
+        /*source.replace("Villager/die(DamageSource)/call info", """
+                if (org.spigotmc.SpigotConfig.logVillagerDeaths) LOGGER.info("Villager {} died, message: '{}'", this, source.getLocalizedDeathMessage(this).getString()); // Spigot
+        """);
+        *///?}
         source.replace("Villager/increaseMerchantCareer(ServerLevel)/level", "    public void increaseMerchantCareer(final ServerLevel level) { // Paper - public\n");
         source.replace("Villager/thunderHit(ServerLevel, LightningBolt)/call info", "            // Paper - Add EntityZapEvent; move log down, event can cancel\n");
-        if (source.version().equals("26.3")) {
-            source.insert("before Villager/thunderHit(ServerLevel, LightningBolt)/call finalizeSpawn", """
-                            // Paper start - Add EntityZapEvent
-                            if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityZapEvent(this, lightningBolt, w).isCancelled()) {
-                                return false;
-                            }
-                            if (org.spigotmc.SpigotConfig.logVillagerDeaths) LOGGER.info("Villager {} was struck by lightning {}.", this, lightningBolt); // Move down
-                            // Paper end - Add EntityZapEvent
-            """);
-        } else {
-            source.insert("before Villager/thunderHit(ServerLevel, LightningBolt)/call finalizeSpawn", """
-                            // Paper start - Add EntityZapEvent
-                            if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityZapEvent(this, lightningBolt, w).isCancelled()) {
-                                return false;
-                            }
-                            if (io.papermc.paper.configuration.GlobalConfiguration.get().logging.villagerDeaths) LOGGER.info("Villager {} was struck by lightning {}.", this, lightningBolt); // Move down
-                            // Paper end - Add EntityZapEvent
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before Villager/thunderHit(ServerLevel, LightningBolt)/call finalizeSpawn", """
+                        // Paper start - Add EntityZapEvent
+                        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityZapEvent(this, lightningBolt, w).isCancelled()) {
+                            return false;
+                        }
+                        if (io.papermc.paper.configuration.GlobalConfiguration.get().logging.villagerDeaths) LOGGER.info("Villager {} was struck by lightning {}.", this, lightningBolt); // Move down
+                        // Paper end - Add EntityZapEvent
+        """);
+        //?} else {
+        /*source.insert("before Villager/thunderHit(ServerLevel, LightningBolt)/call finalizeSpawn", """
+                        // Paper start - Add EntityZapEvent
+                        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityZapEvent(this, lightningBolt, w).isCancelled()) {
+                            return false;
+                        }
+                        if (org.spigotmc.SpigotConfig.logVillagerDeaths) LOGGER.info("Villager {} was struck by lightning {}.", this, lightningBolt); // Move down
+                        // Paper end - Add EntityZapEvent
+        """);
+        *///?}
         source.replace("after Villager/thunderHit(ServerLevel, LightningBolt)/call releaseAllPois", "after Villager/thunderHit(ServerLevel, LightningBolt)/call convertTo", """
                         return true; // Paper - Add EntityZapEvent
                     }, org.bukkit.event.entity.EntityTransformEvent.TransformReason.LIGHTNING, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.LIGHTNING); // CraftBukkit

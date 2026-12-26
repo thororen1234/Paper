@@ -49,26 +49,26 @@ public final class LevelStorageSource implements SourceMixin {
                             return worldGenSettingsFactory.get();
                             // Paper end - Regenerate missing overworld world gen settings
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("LevelStorageSource/readExistingSavedData(LevelStorageSource.LevelStorageAccess, HolderLookup.Provider, SavedDataType<T>)/access", """
-                    final LevelStorageSource.LevelStorageAccess access, final ResourceKey<Level> dimension, final HolderLookup.Provider registryAccess, final SavedDataType<T> savedDataType // Paper - pass dimension
-            """);
-            source.replace("LevelStorageSource/readExistingSavedData(LevelStorageSource.LevelStorageAccess, HolderLookup.Provider, SavedDataType<T>)/call id", """
-                    Path dataLocation = savedDataType.id().withSuffix(".dat").resolveAgainst(access.getDimensionPath(dimension).resolve(LevelResource.DATA.id())); // Paper - use dimension scoped data (we 'demote' some data from global and add our own dimension scoped data)
-            """);
-            source.replace("LevelStorageSource/validateAndCreateAccess(String)/call validateDirectory", """
-                    List<ForbiddenSymlinkInfo> validationResults = Boolean.getBoolean("paper.disableWorldSymlinkValidation") ? List.of() : this.worldDirValidator.validateDirectory(levelPath, true); // Paper - add skipping of symlinks scan
-            """);
-        } else {
-            source.replace("LevelStorageSource/readExistingSavedData(LevelStorageSource.LevelStorageAccess, HolderGetter.Provider, SavedDataType<T>)/access", """
-                    final LevelStorageSource.LevelStorageAccess access, final ResourceKey<Level> dimension, final HolderGetter.Provider registryAccess, final SavedDataType<T> savedDataType // Paper - pass dimension
-            """);
-            source.replace("LevelStorageSource/readExistingSavedData(LevelStorageSource.LevelStorageAccess, HolderGetter.Provider, SavedDataType<T>)/call id", """
-                    Path dataLocation = savedDataType.id().withSuffix(".dat").resolveAgainst(access.getDimensionPath(dimension).resolve(LevelResource.DATA.id())); // Paper - use dimension scoped data (we 'demote' some data from global and add our own dimension scoped data)
-            """);
-            source.replace("LevelStorageSource/validateAndCreateAccess(String)/call validateDirectory", """
-                    if (!Boolean.getBoolean("paper.disableWorldSymlinkValidation")) this.worldDirValidator.validateDirectory(levelPath, true); // Paper - add skipping of symlinks scan
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("LevelStorageSource/readExistingSavedData(LevelStorageSource.LevelStorageAccess, HolderGetter.Provider, SavedDataType<T>)/access", """
+                final LevelStorageSource.LevelStorageAccess access, final ResourceKey<Level> dimension, final HolderGetter.Provider registryAccess, final SavedDataType<T> savedDataType // Paper - pass dimension
+        """);
+        source.replace("LevelStorageSource/readExistingSavedData(LevelStorageSource.LevelStorageAccess, HolderGetter.Provider, SavedDataType<T>)/call id", """
+                Path dataLocation = savedDataType.id().withSuffix(".dat").resolveAgainst(access.getDimensionPath(dimension).resolve(LevelResource.DATA.id())); // Paper - use dimension scoped data (we 'demote' some data from global and add our own dimension scoped data)
+        """);
+        source.replace("LevelStorageSource/validateAndCreateAccess(String)/call validateDirectory", """
+                if (!Boolean.getBoolean("paper.disableWorldSymlinkValidation")) this.worldDirValidator.validateDirectory(levelPath, true); // Paper - add skipping of symlinks scan
+        """);
+        //?} else {
+        /*source.replace("LevelStorageSource/readExistingSavedData(LevelStorageSource.LevelStorageAccess, HolderLookup.Provider, SavedDataType<T>)/access", """
+                final LevelStorageSource.LevelStorageAccess access, final ResourceKey<Level> dimension, final HolderLookup.Provider registryAccess, final SavedDataType<T> savedDataType // Paper - pass dimension
+        """);
+        source.replace("LevelStorageSource/readExistingSavedData(LevelStorageSource.LevelStorageAccess, HolderLookup.Provider, SavedDataType<T>)/call id", """
+                Path dataLocation = savedDataType.id().withSuffix(".dat").resolveAgainst(access.getDimensionPath(dimension).resolve(LevelResource.DATA.id())); // Paper - use dimension scoped data (we 'demote' some data from global and add our own dimension scoped data)
+        """);
+        source.replace("LevelStorageSource/validateAndCreateAccess(String)/call validateDirectory", """
+                List<ForbiddenSymlinkInfo> validationResults = Boolean.getBoolean("paper.disableWorldSymlinkValidation") ? List.of() : this.worldDirValidator.validateDirectory(levelPath, true); // Paper - add skipping of symlinks scan
+        """);
+        *///?}
     }
 }

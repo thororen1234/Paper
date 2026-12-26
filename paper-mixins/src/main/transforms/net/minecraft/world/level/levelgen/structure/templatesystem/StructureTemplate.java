@@ -78,25 +78,25 @@ public final class StructureTemplate implements SourceMixin {
                 }
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after StructureTemplate/load(HolderGetter<Block>, CompoundTag)/call forEach", """
-                    // CraftBukkit start - PDC
-                    if (tag.get("BukkitValues") instanceof CompoundTag compoundTag) {
-                        this.persistentDataContainer.putAll(compoundTag);
-                    }
-                    // CraftBukkit end
-            """);
-            source.replace("StructureTemplate/Palette/call newHashMap", """
-                    private final Map<Block, List<StructureTemplate.StructureBlockInfo>> cache = Maps.newConcurrentMap(); // Paper - Fix CME due to this collection being shared across threads
-            """);
-        } else {
-            source.insert("after StructureTemplate/loadFrom(HolderGetter<Block>, CompoundTag)/call forEach", """
-                    // CraftBukkit start - PDC
-                    if (tag.get("BukkitValues") instanceof CompoundTag compoundTag) {
-                        this.persistentDataContainer.putAll(compoundTag);
-                    }
-                    // CraftBukkit end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after StructureTemplate/loadFrom(HolderGetter<Block>, CompoundTag)/call forEach", """
+                // CraftBukkit start - PDC
+                if (tag.get("BukkitValues") instanceof CompoundTag compoundTag) {
+                    this.persistentDataContainer.putAll(compoundTag);
+                }
+                // CraftBukkit end
+        """);
+        //?} else {
+        /*source.insert("after StructureTemplate/load(HolderGetter<Block>, CompoundTag)/call forEach", """
+                // CraftBukkit start - PDC
+                if (tag.get("BukkitValues") instanceof CompoundTag compoundTag) {
+                    this.persistentDataContainer.putAll(compoundTag);
+                }
+                // CraftBukkit end
+        """);
+        source.replace("StructureTemplate/Palette/call newHashMap", """
+                private final Map<Block, List<StructureTemplate.StructureBlockInfo>> cache = Maps.newConcurrentMap(); // Paper - Fix CME due to this collection being shared across threads
+        """);
+        *///?}
     }
 }

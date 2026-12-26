@@ -35,20 +35,20 @@ public final class DedicatedServerProperties implements SourceMixin {
                 return new DedicatedServerProperties(loadFromFile(file), options);
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before DedicatedServerProperties/reload(RegistryAccess, Properties)/properties", "after DedicatedServerProperties/reload(RegistryAccess, Properties)/new DedicatedServerProperties", """
-                // CraftBukkit start
-                public DedicatedServerProperties reload(final RegistryAccess registryAccess, final Properties properties, final joptsimple.OptionSet options) {
-                    return new DedicatedServerProperties(properties, options);
-                    // CraftBukkit end
-            """);
-        } else {
-            source.replace("before DedicatedServerProperties/reload(HolderGetter.Provider, Properties)/properties", "after DedicatedServerProperties/reload(HolderGetter.Provider, Properties)/new DedicatedServerProperties", """
-                // CraftBukkit start
-                public DedicatedServerProperties reload(final HolderGetter.Provider registryAccess, final Properties properties, final joptsimple.OptionSet options) {
-                    return new DedicatedServerProperties(properties, options);
-                    // CraftBukkit end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before DedicatedServerProperties/reload(HolderGetter.Provider, Properties)/properties", "after DedicatedServerProperties/reload(HolderGetter.Provider, Properties)/new DedicatedServerProperties", """
+            // CraftBukkit start
+            public DedicatedServerProperties reload(final HolderGetter.Provider registryAccess, final Properties properties, final joptsimple.OptionSet options) {
+                return new DedicatedServerProperties(properties, options);
+                // CraftBukkit end
+        """);
+        //?} else {
+        /*source.replace("before DedicatedServerProperties/reload(RegistryAccess, Properties)/properties", "after DedicatedServerProperties/reload(RegistryAccess, Properties)/new DedicatedServerProperties", """
+            // CraftBukkit start
+            public DedicatedServerProperties reload(final RegistryAccess registryAccess, final Properties properties, final joptsimple.OptionSet options) {
+                return new DedicatedServerProperties(properties, options);
+                // CraftBukkit end
+        """);
+        *///?}
     }
 }

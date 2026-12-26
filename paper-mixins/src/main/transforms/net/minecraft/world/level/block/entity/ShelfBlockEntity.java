@@ -50,16 +50,16 @@ public final class ShelfBlockEntity implements SourceMixin {
             // CraftBukkit end
 
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before ShelfBlockEntity/getUpdateTag(HolderLookup.Provider)/call saveAllItems", """
-                        try (io.papermc.paper.util.sanitizer.ItemObfuscationSession _ = io.papermc.paper.util.sanitizer.ItemObfuscationSession.start(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.obfuscation.items.binding.level)) { // Paper - data sanitization
-            """);
-            source.insert("before ShelfBlockEntity/getUpdateTag(HolderLookup.Provider)/call putBoolean", "            } // Paper - data sanitization\n");
-        } else {
-            source.insert("before ShelfBlockEntity/getUpdateTag(HolderGetter.Provider)/call saveAllItems", """
-                        try (io.papermc.paper.util.sanitizer.ItemObfuscationSession _ = io.papermc.paper.util.sanitizer.ItemObfuscationSession.start(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.obfuscation.items.binding.level)) { // Paper - data sanitization
-            """);
-            source.insert("before ShelfBlockEntity/getUpdateTag(HolderGetter.Provider)/call putBoolean", "            } // Paper - data sanitization\n");
-        }
+        //? if >= 26.4.1 {
+        source.insert("before ShelfBlockEntity/getUpdateTag(HolderGetter.Provider)/call saveAllItems", """
+                    try (io.papermc.paper.util.sanitizer.ItemObfuscationSession _ = io.papermc.paper.util.sanitizer.ItemObfuscationSession.start(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.obfuscation.items.binding.level)) { // Paper - data sanitization
+        """);
+        source.insert("before ShelfBlockEntity/getUpdateTag(HolderGetter.Provider)/call putBoolean", "            } // Paper - data sanitization\n");
+        //?} else {
+        /*source.insert("before ShelfBlockEntity/getUpdateTag(HolderLookup.Provider)/call saveAllItems", """
+                    try (io.papermc.paper.util.sanitizer.ItemObfuscationSession _ = io.papermc.paper.util.sanitizer.ItemObfuscationSession.start(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.obfuscation.items.binding.level)) { // Paper - data sanitization
+        """);
+        source.insert("before ShelfBlockEntity/getUpdateTag(HolderLookup.Provider)/call putBoolean", "            } // Paper - data sanitization\n");
+        *///?}
     }
 }

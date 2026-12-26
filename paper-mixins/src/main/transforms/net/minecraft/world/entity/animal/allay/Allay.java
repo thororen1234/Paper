@@ -16,15 +16,15 @@ public final class Allay implements SourceMixin {
             // CraftBukkit end
 
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Allay/aiStep()/call heal", """
-                        this.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
-            """);
-        } else {
-            source.replace("Allay/aiStep()/call healNaturally", """
-                        this.healNaturally(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Allay/aiStep()/call healNaturally", """
+                    this.healNaturally(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
+        """);
+        //?} else {
+        /*source.replace("Allay/aiStep()/call heal", """
+                    this.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
+        """);
+        *///?}
         source.replace("Allay/mobInteract(Player, InteractionHand)/call duplicateAllay", """
                     // CraftBukkit start - handle cancel duplication
                     Allay allay = this.duplicateAllay();

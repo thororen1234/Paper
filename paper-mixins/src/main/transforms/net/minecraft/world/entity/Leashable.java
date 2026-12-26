@@ -25,16 +25,16 @@ public final class Leashable implements SourceMixin {
                         if (event.isDropLeash()) { // CraftBukkit - SPIGOT-7487: Don't drop leash, when the holder was removed by a plugin
                             // Paper end - Expand EntityUnleashEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before Leashable/tickLeash(ServerLevel, E)/call leashSnapDistance", "after Leashable/tickLeash(ServerLevel, E)/call getX", """
-                            if (distanceTo > entity.leashSnapDistanceOrConfig()) { // Paper - Configurable max leash distance
-            """);
-        } else {
-            source.replace("before Leashable/tickLeash(ServerLevel, E)/call leashSnapDistance", "after Leashable/tickLeash(ServerLevel, E)/call getX", """
-                            if (distanceTo > entity.leashSnapDistanceOrConfig()) { // Paper - Configurable max leash distance
-                                // Paper - moved into net.minecraft.world.entity.Leashable.leashTooFarBehaviour
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before Leashable/tickLeash(ServerLevel, E)/call leashSnapDistance", "after Leashable/tickLeash(ServerLevel, E)/call getX", """
+                        if (distanceTo > entity.leashSnapDistanceOrConfig()) { // Paper - Configurable max leash distance
+                            // Paper - moved into net.minecraft.world.entity.Leashable.leashTooFarBehaviour
+        """);
+        //?} else {
+        /*source.replace("before Leashable/tickLeash(ServerLevel, E)/call leashSnapDistance", "after Leashable/tickLeash(ServerLevel, E)/call getX", """
+                        if (distanceTo > entity.leashSnapDistanceOrConfig()) { // Paper - Configurable max leash distance
+        """);
+        *///?}
         source.insert("before Leashable/leashSnapDistance()", """
             // Paper start - Configurable max leash distance
             default double leashSnapDistanceOrConfig() {
@@ -43,52 +43,52 @@ public final class Leashable implements SourceMixin {
             }
             // Paper end - Configurable max leash distance
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Leashable/leashTooFarBehaviour()/call dropLeash", """
-                    // CraftBukkit start
-                    boolean dropLeash = true; // Paper
-                    if (this instanceof Entity entity) {
-                        // Paper start - Expand EntityUnleashEvent
-                        Entity leashHolder = this.getLeashHolder();
-                        Level level = leashHolder.level();
+        //? if >= 26.4.1 {
+        source.replace("Leashable/leashTooFarBehaviour()/call dropLeash", """
+                // CraftBukkit start
+                boolean dropLeash = true; // Paper
+                if (this instanceof Entity entity) {
+                    // Paper start - Expand EntityUnleashEvent
+                    Entity leashHolder = this.getLeashHolder();
+                    Level level = leashHolder.level();
 
-                        final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(entity.getBukkitEntity(), org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.DISTANCE, true);
-                        if (!event.callEvent()) return;
+                    final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(entity.getBukkitEntity(), org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.DISTANCE, true);
+                    if (!event.callEvent()) return;
 
-                        dropLeash = event.isDropLeash();
-                        level.playSound(null, leashHolder.getX(), leashHolder.getY(), leashHolder.getZ(), SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F); // Moved from Leashable#tickLeash
-                    }
-                    // CraftBukkit end
-                    if (dropLeash) {
-                        this.dropLeash();
-                    } else {
-                        this.removeLeash();
-                    }
-                    // Paper end - Expand EntityUnleashEvent
-            """);
-        } else {
-            source.replace("Leashable/leashTooFarBehaviour()/call dropLeash", """
-                    // CraftBukkit start
-                    boolean dropLeash = true; // Paper
-                    if (this instanceof Entity entity) {
-                        // Paper start - Expand EntityUnleashEvent
-                        Entity leashHolder = this.getLeashHolder();
-                        Level level = leashHolder.level();
+                    dropLeash = event.isDropLeash();
+                    level.playSound(null, leashHolder.getX(), leashHolder.getY(), leashHolder.getZ(), SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL); // Moved from Leashable#tickLeash
+                }
+                // CraftBukkit end
+                if (dropLeash) {
+                    this.dropLeash();
+                } else {
+                    this.removeLeash();
+                }
+                // Paper end - Expand EntityUnleashEvent
+        """);
+        //?} else {
+        /*source.replace("Leashable/leashTooFarBehaviour()/call dropLeash", """
+                // CraftBukkit start
+                boolean dropLeash = true; // Paper
+                if (this instanceof Entity entity) {
+                    // Paper start - Expand EntityUnleashEvent
+                    Entity leashHolder = this.getLeashHolder();
+                    Level level = leashHolder.level();
 
-                        final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(entity.getBukkitEntity(), org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.DISTANCE, true);
-                        if (!event.callEvent()) return;
+                    final org.bukkit.event.entity.EntityUnleashEvent event = new org.bukkit.event.entity.EntityUnleashEvent(entity.getBukkitEntity(), org.bukkit.event.entity.EntityUnleashEvent.UnleashReason.DISTANCE, true);
+                    if (!event.callEvent()) return;
 
-                        dropLeash = event.isDropLeash();
-                        level.playSound(null, leashHolder.getX(), leashHolder.getY(), leashHolder.getZ(), SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL); // Moved from Leashable#tickLeash
-                    }
-                    // CraftBukkit end
-                    if (dropLeash) {
-                        this.dropLeash();
-                    } else {
-                        this.removeLeash();
-                    }
-                    // Paper end - Expand EntityUnleashEvent
-            """);
-        }
+                    dropLeash = event.isDropLeash();
+                    level.playSound(null, leashHolder.getX(), leashHolder.getY(), leashHolder.getZ(), SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F); // Moved from Leashable#tickLeash
+                }
+                // CraftBukkit end
+                if (dropLeash) {
+                    this.dropLeash();
+                } else {
+                    this.removeLeash();
+                }
+                // Paper end - Expand EntityUnleashEvent
+        """);
+        *///?}
     }
 }

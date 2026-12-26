@@ -17,15 +17,15 @@ public final class MapItem implements SourceMixin {
         source.replace("MapItem/update(Level, Entity, MapItemSavedData)/call isEmpty [1/3]", """
                                     if (chunk != null && !chunk.isEmpty()) { // Paper - Maps shouldn't load chunks
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("MapItem/renderBiomePreviewMap(ServerLevel, ItemStack)/call set", """
-                                    Holder<Biome> biome = level.getUncachedNoiseBiome(net.minecraft.core.QuartPos.fromBlock((unscaledStartX + column) * scale), net.minecraft.core.QuartPos.fromBlock(biomeSampleY), net.minecraft.core.QuartPos.fromBlock((unscaledStartZ + row) * scale)); // Paper - Perf: Use seed based lookup for treasure maps
-            """);
-        } else {
-            source.replace("MapItem/renderBiomePreviewMap(ServerLevel, ItemStack)/call set", """
-                                    Holder<Biome> biome = level.getUncachedBiome((unscaledStartX + column) * scale, biomeSampleY, (unscaledStartZ + row) * scale); // Paper - Perf: Use seed based lookup for treasure maps
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("MapItem/renderBiomePreviewMap(ServerLevel, ItemStack)/call set", """
+                                Holder<Biome> biome = level.getUncachedBiome((unscaledStartX + column) * scale, biomeSampleY, (unscaledStartZ + row) * scale); // Paper - Perf: Use seed based lookup for treasure maps
+        """);
+        //?} else {
+        /*source.replace("MapItem/renderBiomePreviewMap(ServerLevel, ItemStack)/call set", """
+                                Holder<Biome> biome = level.getUncachedNoiseBiome(net.minecraft.core.QuartPos.fromBlock((unscaledStartX + column) * scale), net.minecraft.core.QuartPos.fromBlock(biomeSampleY), net.minecraft.core.QuartPos.fromBlock((unscaledStartZ + row) * scale)); // Paper - Perf: Use seed based lookup for treasure maps
+        """);
+        *///?}
         source.replace("MapItem/inventoryTick(ItemStack, ServerLevel, Entity, EquipmentSlot)/call tickCarriedBy", """
                         data.tickCarriedBy(player, itemStack); // Paper - Rework map holder tracking
         """);

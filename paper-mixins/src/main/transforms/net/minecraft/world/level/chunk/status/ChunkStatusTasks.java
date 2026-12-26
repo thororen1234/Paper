@@ -7,15 +7,15 @@ public final class ChunkStatusTasks implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("ChunkStatusTasks/generateStructureStarts(WorldGenContext, ChunkStep, StaticCache2D<GenerationChunkHolder>, ChunkAccess)/call options", """
-                    if (level.worldGenSettings.options().generateStructures()) { // CraftBukkit
-            """);
-        } else {
-            source.replace("ChunkStatusTasks/generateStructureStarts(WorldGenContext, ChunkStep, StaticCache2D<GenerationChunkHolder>, ChunkAccess)/call options", """
-                    if (!SharedConstants.DEBUG_DISABLE_STRUCTURES && level.worldGenSettings.options().generateStructures()) { // CraftBukkit
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ChunkStatusTasks/generateStructureStarts(WorldGenContext, ChunkStep, StaticCache2D<GenerationChunkHolder>, ChunkAccess)/call options", """
+                if (!SharedConstants.DEBUG_DISABLE_STRUCTURES && level.worldGenSettings.options().generateStructures()) { // CraftBukkit
+        """);
+        //?} else {
+        /*source.replace("ChunkStatusTasks/generateStructureStarts(WorldGenContext, ChunkStep, StaticCache2D<GenerationChunkHolder>, ChunkAccess)/call options", """
+                if (level.worldGenSettings.options().generateStructures()) { // CraftBukkit
+        """);
+        *///?}
         source.replace("ChunkStatusTasks/full(WorldGenContext, ChunkStep, StaticCache2D<GenerationChunkHolder>, ChunkAccess)/call create", """
                                 postLoadProtoChunk(level, TagValueInput.create(reporter, level.registryAccess(), protoChunk.getEntities()), protoChunk.getPos()); // Paper - rewrite chunk system
         """);

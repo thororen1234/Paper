@@ -18,33 +18,33 @@ public final class ServerConnectionListener implements SourceMixin {
             public void startTcpServerListener(SocketAddress address) throws IOException {
                 // Paper end - Unix domain socket support
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerConnectionListener/startTcpServerListener(InetAddress, int)/call remote", """
-                        EventLoopGroupHolder eventLoopGroupHolder = EventLoopGroupHolder.remote(address, this.server.useNativeTransport()); // Paper - Unix domain socket support
-                        // Paper start - Warn people with console access that HAProxy is in use.
-                        if (io.papermc.paper.configuration.GlobalConfiguration.get().proxies.proxyProtocol) {
-                            LOGGER.warn("Using HAProxy, please ensure the server port is adequately firewalled.");
-                        }
-                        // Paper end - Warn people with console access that HAProxy is in use.
-                        // Paper start - Use Velocity cipher
-                        ServerConnectionListener.LOGGER.info("Paper: Using " + com.velocitypowered.natives.util.Natives.compress.getLoadedVariant() + " compression from Velocity.");
-                        ServerConnectionListener.LOGGER.info("Paper: Using " + com.velocitypowered.natives.util.Natives.cipher.getLoadedVariant() + " cipher from Velocity.");
-                        // Paper end - Use Velocity cipher
-            """);
-        } else {
-            source.replace("ServerConnectionListener/startTcpServerListener(InetAddress, int)/call remote", """
-                        EventLoopGroupHolder eventLoopGroupHolder = EventLoopGroupHolder.remote(address, this.server.useNativeTransport()); // Paper - Unix domain socket support
-                        // Paper start - Warn people with console access that HAProxy is in use.
-                        if (io.papermc.paper.configuration.GlobalConfiguration.get().proxies.proxyProtocol) {
-                            LOGGER.warn("Using HAProxy, please ensure the server port is adequately firewalled.");
-                        }
-                        // Paper end - Warn people with console access that HAProxy is in use.
-                        // Paper start - Use crumple cipher
-                        ServerConnectionListener.LOGGER.info("Paper: Using " + io.papermc.crumple.Crumple.compress().name() + " compression from crumple.");
-                        ServerConnectionListener.LOGGER.info("Paper: Using " + io.papermc.crumple.Crumple.cipher().name() + " cipher from crumple.");
-                        // Paper end - Use crumple cipher
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ServerConnectionListener/startTcpServerListener(InetAddress, int)/call remote", """
+                    EventLoopGroupHolder eventLoopGroupHolder = EventLoopGroupHolder.remote(address, this.server.useNativeTransport()); // Paper - Unix domain socket support
+                    // Paper start - Warn people with console access that HAProxy is in use.
+                    if (io.papermc.paper.configuration.GlobalConfiguration.get().proxies.proxyProtocol) {
+                        LOGGER.warn("Using HAProxy, please ensure the server port is adequately firewalled.");
+                    }
+                    // Paper end - Warn people with console access that HAProxy is in use.
+                    // Paper start - Use crumple cipher
+                    ServerConnectionListener.LOGGER.info("Paper: Using " + io.papermc.crumple.Crumple.compress().name() + " compression from crumple.");
+                    ServerConnectionListener.LOGGER.info("Paper: Using " + io.papermc.crumple.Crumple.cipher().name() + " cipher from crumple.");
+                    // Paper end - Use crumple cipher
+        """);
+        //?} else {
+        /*source.replace("ServerConnectionListener/startTcpServerListener(InetAddress, int)/call remote", """
+                    EventLoopGroupHolder eventLoopGroupHolder = EventLoopGroupHolder.remote(address, this.server.useNativeTransport()); // Paper - Unix domain socket support
+                    // Paper start - Warn people with console access that HAProxy is in use.
+                    if (io.papermc.paper.configuration.GlobalConfiguration.get().proxies.proxyProtocol) {
+                        LOGGER.warn("Using HAProxy, please ensure the server port is adequately firewalled.");
+                    }
+                    // Paper end - Warn people with console access that HAProxy is in use.
+                    // Paper start - Use Velocity cipher
+                    ServerConnectionListener.LOGGER.info("Paper: Using " + com.velocitypowered.natives.util.Natives.compress.getLoadedVariant() + " compression from Velocity.");
+                    ServerConnectionListener.LOGGER.info("Paper: Using " + com.velocitypowered.natives.util.Natives.cipher.getLoadedVariant() + " cipher from Velocity.");
+                    // Paper end - Use Velocity cipher
+        """);
+        *///?}
         source.insert("after ServerConnectionListener/startTcpServerListener(InetAddress, int)/call channel", """
                                 .childAttr(io.papermc.paper.adventure.PaperAdventure.LOCALE_ATTRIBUTE, java.util.Locale.US) // Paper - adventure
         """);
@@ -123,25 +123,25 @@ public final class ServerConnectionListener implements SourceMixin {
                         }
                         // Paper end - Add maximum time to wait for channels to close
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before ServerConnectionListener/tick()/call iterator", """
-                        // Spigot start
-                        // This prevents players from 'gaming' the server, and strategically relogging to increase their position in the tick order
-                        if (org.spigotmc.SpigotConfig.playerShuffle > 0 && MinecraftServer.currentTick % org.spigotmc.SpigotConfig.playerShuffle == 0) {
-                            Collections.shuffle(this.connections);
-                        }
-                        // Spigot end
-            """);
-        } else {
-            source.insert("before ServerConnectionListener/tick()/call iterator", """
-                        // Spigot start
-                        // This prevents players from 'gaming' the server, and strategically relogging to increase their position in the tick order
-                        if (io.papermc.paper.configuration.GlobalConfiguration.get().players.connectionShuffleInterval > 0 && MinecraftServer.currentTick % io.papermc.paper.configuration.GlobalConfiguration.get().players.connectionShuffleInterval == 0) {
-                            Collections.shuffle(this.connections);
-                        }
-                        // Spigot end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before ServerConnectionListener/tick()/call iterator", """
+                    // Spigot start
+                    // This prevents players from 'gaming' the server, and strategically relogging to increase their position in the tick order
+                    if (io.papermc.paper.configuration.GlobalConfiguration.get().players.connectionShuffleInterval > 0 && MinecraftServer.currentTick % io.papermc.paper.configuration.GlobalConfiguration.get().players.connectionShuffleInterval == 0) {
+                        Collections.shuffle(this.connections);
+                    }
+                    // Spigot end
+        """);
+        //?} else {
+        /*source.insert("before ServerConnectionListener/tick()/call iterator", """
+                    // Spigot start
+                    // This prevents players from 'gaming' the server, and strategically relogging to increase their position in the tick order
+                    if (org.spigotmc.SpigotConfig.playerShuffle > 0 && MinecraftServer.currentTick % org.spigotmc.SpigotConfig.playerShuffle == 0) {
+                        Collections.shuffle(this.connections);
+                    }
+                    // Spigot end
+        """);
+        *///?}
         source.insert("before ServerConnectionListener/tick()/try", """
                                 // Paper start - Force kill connection ticking
                                 // also call this multiple times, doesnt matter

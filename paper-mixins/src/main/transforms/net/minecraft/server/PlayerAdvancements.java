@@ -10,13 +10,13 @@ public final class PlayerAdvancements implements SourceMixin {
         source.replace("PlayerAdvancements/call create", """
             private static final Gson GSON = new GsonBuilder().create(); // Paper - Remove pretty printing from advancements
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before PlayerAdvancements/save()/call asData", "        if (org.spigotmc.SpigotConfig.disableAdvancementSaving) return; // Spigot\n");
-        } else {
-            source.insert("before PlayerAdvancements/save()/call asData", """
-                    if (io.papermc.paper.configuration.GlobalConfiguration.get().advancements.disableSaving) return; // Spigot
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before PlayerAdvancements/save()/call asData", """
+                if (io.papermc.paper.configuration.GlobalConfiguration.get().advancements.disableSaving) return; // Spigot
+        """);
+        //?} else {
+        /*source.insert("before PlayerAdvancements/save()/call asData", "        if (org.spigotmc.SpigotConfig.disableAdvancementSaving) return; // Spigot\n");
+        *///?}
         source.insert("before PlayerAdvancements/applyFrom(ServerAdvancementManager, PlayerAdvancements.Data)/call warn", """
                         if (!id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE)) return; // CraftBukkit
         """);

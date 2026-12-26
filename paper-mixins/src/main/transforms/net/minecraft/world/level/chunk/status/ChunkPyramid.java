@@ -7,14 +7,14 @@ public final class ChunkPyramid implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("ChunkPyramid/call setTask [12/13]", """
-                    .step(ChunkStatus.LIGHT, s -> s.setTask(ChunkStatusTasks::light)) // Paper - rewrite chunk system - starlight does not need neighbours
-            """);
-        } else {
-            source.replace("ChunkPyramid/call setTask [14/15]", """
-                    .step(ChunkStatus.LIGHT, s -> s.setTask(ChunkStatusTasks::light)) // Paper - rewrite chunk system - starlight does not need neighbours
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ChunkPyramid/call setTask [14/15]", """
+                .step(ChunkStatus.LIGHT, s -> s.setTask(ChunkStatusTasks::light)) // Paper - rewrite chunk system - starlight does not need neighbours
+        """);
+        //?} else {
+        /*source.replace("ChunkPyramid/call setTask [12/13]", """
+                .step(ChunkStatus.LIGHT, s -> s.setTask(ChunkStatusTasks::light)) // Paper - rewrite chunk system - starlight does not need neighbours
+        """);
+        *///?}
     }
 }

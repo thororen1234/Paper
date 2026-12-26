@@ -13,17 +13,11 @@ public final class Source {
     private record Injection(int start, int end, String code) {
     }
 
-    private final String version;
     private final List<Injection> injections = new ArrayList<>();
     private final Map<String, List<Integer>> positions;
 
-    Source(final String version, final Anchors anchors) {
-        this.version = version;
+    Source(final Anchors anchors) {
         this.positions = anchors.positions;
-    }
-
-    public String version() {
-        return this.version;
     }
 
     public void insert(final String location, final String code) {

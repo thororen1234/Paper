@@ -45,23 +45,23 @@ public final class BaseSpawner implements SourceMixin {
                                     // Paper end - PreCreatureSpawnEvent
 
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after BaseSpawner/serverTick(ServerLevel, BlockPos)/call ifPresent", """
-                                            // Spigot start
-                                            if (mob.level().spigotConfig.nerfSpawnerMobs) {
-                                                mob.aware = false;
-                                            }
-                                            // Spigot end
-            """);
-        } else {
-            source.insert("after BaseSpawner/serverTick(ServerLevel, BlockPos)/call ifPresent", """
-                                            // Spigot start
-                                            if (mob.level().paperConfig().entities.spawning.spawnerMobs.nerf) {
-                                                mob.aware = false;
-                                            }
-                                            // Spigot end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after BaseSpawner/serverTick(ServerLevel, BlockPos)/call ifPresent", """
+                                        // Spigot start
+                                        if (mob.level().paperConfig().entities.spawning.spawnerMobs.nerf) {
+                                            mob.aware = false;
+                                        }
+                                        // Spigot end
+        """);
+        //?} else {
+        /*source.insert("after BaseSpawner/serverTick(ServerLevel, BlockPos)/call ifPresent", """
+                                        // Spigot start
+                                        if (mob.level().spigotConfig.nerfSpawnerMobs) {
+                                            mob.aware = false;
+                                        }
+                                        // Spigot end
+        """);
+        *///?}
         source.replace("BaseSpawner/serverTick(ServerLevel, BlockPos)/call tryAddFreshEntityWithPassengers", """
                                     // Paper start
                                     entity.spawnedViaMobSpawner = true;

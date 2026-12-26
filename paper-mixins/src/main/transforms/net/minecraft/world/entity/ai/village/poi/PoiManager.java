@@ -10,269 +10,269 @@ public final class PoiManager implements SourceMixin {
         source.replace("PoiManager/parameterized_type", """
         public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> implements ca.spottedleaf.moonrise.patches.chunk_system.level.poi.ChunkSystemPoiManager { // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before PoiManager/<init>(RegionStorageInfo, Path, DataFixer, boolean, RegistryAccess, ChunkIOErrorReporter, LevelHeightAccessor)", """
-                // Paper start - rewrite chunk system
-                private final net.minecraft.server.level.ServerLevel world;
+        //? if >= 26.4.1 {
+        source.insert("before PoiManager/<init>(RegionStorageInfo, Path, DataFixer, boolean, HolderGetter.Provider, ServerLevel)", """
+            // Paper start - rewrite chunk system
+            private final net.minecraft.server.level.ServerLevel world;
 
-                // the vanilla tracker needs to be replaced because it does not support level removes, and we need level removes
-                // to support poi unloading
-                private final ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D villageDistanceTracker = new ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D();
+            // the vanilla tracker needs to be replaced because it does not support level removes, and we need level removes
+            // to support poi unloading
+            private final ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D villageDistanceTracker = new ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D();
 
-                private static final int POI_DATA_SOURCE = 7;
+            private static final int POI_DATA_SOURCE = 7;
 
-                private static int convertBetweenLevels(final int level) {
-                    return POI_DATA_SOURCE - level;
+            private static int convertBetweenLevels(final int level) {
+                return POI_DATA_SOURCE - level;
+            }
+
+            private void updateDistanceTracking(long section) {
+                if (this.isVillageCenter(section)) {
+                    this.villageDistanceTracker.setSource(section, POI_DATA_SOURCE);
+                } else {
+                    this.villageDistanceTracker.removeSource(section);
                 }
+            }
 
-                private void updateDistanceTracking(long section) {
-                    if (this.isVillageCenter(section)) {
-                        this.villageDistanceTracker.setSource(section, POI_DATA_SOURCE);
-                    } else {
-                        this.villageDistanceTracker.removeSource(section);
-                    }
-                }
+            @Override
+            public Optional<PoiSection> get(final long pos) {
+                final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
+                final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
+                final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
 
-                @Override
-                public Optional<PoiSection> get(final long pos) {
-                    final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
-                    final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
-                    final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
 
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
+                final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk ret = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager.getPoiChunkIfLoaded(chunkX, chunkZ, true);
 
-                    final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk ret = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager.getPoiChunkIfLoaded(chunkX, chunkZ, true);
+                return ret == null ? Optional.empty() : ret.getSectionForVanilla(chunkY);
+            }
 
-                    return ret == null ? Optional.empty() : ret.getSectionForVanilla(chunkY);
-                }
+            @Override
+            public Optional<PoiSection> getOrLoad(final long pos) {
+                final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
+                final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
+                final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
 
-                @Override
-                public Optional<PoiSection> getOrLoad(final long pos) {
-                    final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
-                    final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
-                    final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
 
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager manager = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager;
 
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager manager = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager;
-
-                    if (chunkY >= ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world) && chunkY <= ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world)) {
-                        final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk ret = manager.getPoiChunkIfLoaded(chunkX, chunkZ, true);
-                        if (ret != null) {
-                            return ret.getSectionForVanilla(chunkY);
-                        } else {
-                            return manager.loadPoiChunk(chunkX, chunkZ).getSectionForVanilla(chunkY);
-                        }
-                    }
-                    // retain vanilla behavior: do not load section if out of bounds!
-                    return Optional.empty();
-                }
-
-                @Override
-                protected PoiSection getOrCreate(final long pos) {
-                    final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
-                    final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
-                    final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
-
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
-
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager manager = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager;
-
+                if (chunkY >= ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world) && chunkY <= ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world)) {
                     final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk ret = manager.getPoiChunkIfLoaded(chunkX, chunkZ, true);
                     if (ret != null) {
-                        return ret.getOrCreateSection(chunkY);
+                        return ret.getSectionForVanilla(chunkY);
                     } else {
-                        return manager.loadPoiChunk(chunkX, chunkZ).getOrCreateSection(chunkY);
+                        return manager.loadPoiChunk(chunkX, chunkZ).getSectionForVanilla(chunkY);
                     }
                 }
+                // retain vanilla behavior: do not load section if out of bounds!
+                return Optional.empty();
+            }
 
-                @Override
-                public final net.minecraft.server.level.ServerLevel moonrise$getWorld() {
-                    return this.world;
+            @Override
+            protected PoiSection getOrCreate(final long pos) {
+                final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
+                final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
+                final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
+
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
+
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager manager = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager;
+
+                final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk ret = manager.getPoiChunkIfLoaded(chunkX, chunkZ, true);
+                if (ret != null) {
+                    return ret.getOrCreateSection(chunkY);
+                } else {
+                    return manager.loadPoiChunk(chunkX, chunkZ).getOrCreateSection(chunkY);
                 }
+            }
 
-                @Override
-                public final void moonrise$onUnload(final long coordinate) { // Paper - rewrite chunk system
-                    final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkX(coordinate);
-                    final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkZ(coordinate);
+            @Override
+            public final net.minecraft.server.level.ServerLevel moonrise$getWorld() {
+                return this.world;
+            }
 
-                    final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world);
-                    final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world);
+            @Override
+            public final void moonrise$onUnload(final long coordinate) { // Paper - rewrite chunk system
+                final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkX(coordinate);
+                final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkZ(coordinate);
 
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Unloading poi chunk off-main");
-                    for (int sectionY = minY; sectionY <= maxY; ++sectionY) {
-                        final long sectionPos = SectionPos.asLong(chunkX, sectionY, chunkZ);
-                        this.updateDistanceTracking(sectionPos);
+                final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world);
+                final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world);
+
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Unloading poi chunk off-main");
+                for (int sectionY = minY; sectionY <= maxY; ++sectionY) {
+                    final long sectionPos = SectionPos.asLong(chunkX, sectionY, chunkZ);
+                    this.updateDistanceTracking(sectionPos);
+                }
+            }
+
+            @Override
+            public final void moonrise$loadInPoiChunk(final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk poiChunk) {
+                final int chunkX = poiChunk.chunkX;
+                final int chunkZ = poiChunk.chunkZ;
+
+                final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world);
+                final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world);
+
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Loading poi chunk off-main");
+                for (int sectionY = minY; sectionY <= maxY; ++sectionY) {
+                    final PoiSection section = poiChunk.getSection(sectionY);
+                    if (section != null && !((ca.spottedleaf.moonrise.patches.chunk_system.level.poi.ChunkSystemPoiSection)section).moonrise$isEmpty()) {
+                        this.onSectionLoad(section, SectionPos.asLong(chunkX, sectionY, chunkZ));
                     }
                 }
+            }
 
-                @Override
-                public final void moonrise$loadInPoiChunk(final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk poiChunk) {
-                    final int chunkX = poiChunk.chunkX;
-                    final int chunkZ = poiChunk.chunkZ;
+            @Override
+            public final void moonrise$checkConsistency(final net.minecraft.world.level.chunk.ChunkAccess chunk) {
+                final int chunkX = chunk.getPos().x();
+                final int chunkZ = chunk.getPos().z();
 
-                    final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world);
-                    final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world);
-
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Loading poi chunk off-main");
-                    for (int sectionY = minY; sectionY <= maxY; ++sectionY) {
-                        final PoiSection section = poiChunk.getSection(sectionY);
-                        if (section != null && !((ca.spottedleaf.moonrise.patches.chunk_system.level.poi.ChunkSystemPoiSection)section).moonrise$isEmpty()) {
-                            this.onSectionLoad(SectionPos.asLong(chunkX, sectionY, chunkZ));
-                        }
-                    }
+                final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(chunk);
+                final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(chunk);
+                final LevelChunkSection[] sections = chunk.getSections();
+                for (int section = minY; section <= maxY; ++section) {
+                    this.checkConsistencyWithBlocks(SectionPos.of(chunkX, section, chunkZ), sections[section - minY]);
                 }
+            }
+            // Paper end - rewrite chunk system
 
-                @Override
-                public final void moonrise$checkConsistency(final net.minecraft.world.level.chunk.ChunkAccess chunk) {
-                    final int chunkX = chunk.getPos().x();
-                    final int chunkZ = chunk.getPos().z();
+        """);
+        source.insert("after PoiManager/<init>(RegionStorageInfo, Path, DataFixer, boolean, HolderGetter.Provider, ServerLevel)/new PoiManager.DistanceTracker", """
+                this.world = level; // Paper - rewrite chunk system
+        """);
+        //?} else {
+        /*source.insert("before PoiManager/<init>(RegionStorageInfo, Path, DataFixer, boolean, RegistryAccess, ChunkIOErrorReporter, LevelHeightAccessor)", """
+            // Paper start - rewrite chunk system
+            private final net.minecraft.server.level.ServerLevel world;
 
-                    final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(chunk);
-                    final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(chunk);
-                    final LevelChunkSection[] sections = chunk.getSections();
-                    for (int section = minY; section <= maxY; ++section) {
-                        this.checkConsistencyWithBlocks(SectionPos.of(chunkX, section, chunkZ), sections[section - minY]);
-                    }
+            // the vanilla tracker needs to be replaced because it does not support level removes, and we need level removes
+            // to support poi unloading
+            private final ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D villageDistanceTracker = new ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D();
+
+            private static final int POI_DATA_SOURCE = 7;
+
+            private static int convertBetweenLevels(final int level) {
+                return POI_DATA_SOURCE - level;
+            }
+
+            private void updateDistanceTracking(long section) {
+                if (this.isVillageCenter(section)) {
+                    this.villageDistanceTracker.setSource(section, POI_DATA_SOURCE);
+                } else {
+                    this.villageDistanceTracker.removeSource(section);
                 }
-                // Paper end - rewrite chunk system
+            }
 
-            """);
-            source.insert("after PoiManager/<init>(RegionStorageInfo, Path, DataFixer, boolean, RegistryAccess, ChunkIOErrorReporter, LevelHeightAccessor)/new PoiManager.DistanceTracker", """
-                    this.world = (net.minecraft.server.level.ServerLevel)levelHeightAccessor; // Paper - rewrite chunk system
-            """);
-        } else {
-            source.insert("before PoiManager/<init>(RegionStorageInfo, Path, DataFixer, boolean, HolderGetter.Provider, ServerLevel)", """
-                // Paper start - rewrite chunk system
-                private final net.minecraft.server.level.ServerLevel world;
+            @Override
+            public Optional<PoiSection> get(final long pos) {
+                final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
+                final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
+                final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
 
-                // the vanilla tracker needs to be replaced because it does not support level removes, and we need level removes
-                // to support poi unloading
-                private final ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D villageDistanceTracker = new ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D();
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
 
-                private static final int POI_DATA_SOURCE = 7;
+                final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk ret = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager.getPoiChunkIfLoaded(chunkX, chunkZ, true);
 
-                private static int convertBetweenLevels(final int level) {
-                    return POI_DATA_SOURCE - level;
-                }
+                return ret == null ? Optional.empty() : ret.getSectionForVanilla(chunkY);
+            }
 
-                private void updateDistanceTracking(long section) {
-                    if (this.isVillageCenter(section)) {
-                        this.villageDistanceTracker.setSource(section, POI_DATA_SOURCE);
-                    } else {
-                        this.villageDistanceTracker.removeSource(section);
-                    }
-                }
+            @Override
+            public Optional<PoiSection> getOrLoad(final long pos) {
+                final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
+                final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
+                final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
 
-                @Override
-                public Optional<PoiSection> get(final long pos) {
-                    final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
-                    final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
-                    final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
 
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager manager = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager;
 
-                    final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk ret = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager.getPoiChunkIfLoaded(chunkX, chunkZ, true);
-
-                    return ret == null ? Optional.empty() : ret.getSectionForVanilla(chunkY);
-                }
-
-                @Override
-                public Optional<PoiSection> getOrLoad(final long pos) {
-                    final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
-                    final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
-                    final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
-
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
-
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager manager = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager;
-
-                    if (chunkY >= ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world) && chunkY <= ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world)) {
-                        final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk ret = manager.getPoiChunkIfLoaded(chunkX, chunkZ, true);
-                        if (ret != null) {
-                            return ret.getSectionForVanilla(chunkY);
-                        } else {
-                            return manager.loadPoiChunk(chunkX, chunkZ).getSectionForVanilla(chunkY);
-                        }
-                    }
-                    // retain vanilla behavior: do not load section if out of bounds!
-                    return Optional.empty();
-                }
-
-                @Override
-                protected PoiSection getOrCreate(final long pos) {
-                    final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
-                    final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
-                    final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
-
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
-
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager manager = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager;
-
+                if (chunkY >= ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world) && chunkY <= ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world)) {
                     final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk ret = manager.getPoiChunkIfLoaded(chunkX, chunkZ, true);
                     if (ret != null) {
-                        return ret.getOrCreateSection(chunkY);
+                        return ret.getSectionForVanilla(chunkY);
                     } else {
-                        return manager.loadPoiChunk(chunkX, chunkZ).getOrCreateSection(chunkY);
+                        return manager.loadPoiChunk(chunkX, chunkZ).getSectionForVanilla(chunkY);
                     }
                 }
+                // retain vanilla behavior: do not load section if out of bounds!
+                return Optional.empty();
+            }
 
-                @Override
-                public final net.minecraft.server.level.ServerLevel moonrise$getWorld() {
-                    return this.world;
+            @Override
+            protected PoiSection getOrCreate(final long pos) {
+                final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionX(pos);
+                final int chunkY = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionY(pos);
+                final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionZ(pos);
+
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Accessing poi chunk off-main");
+
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager manager = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.world).moonrise$getChunkTaskScheduler().chunkHolderManager;
+
+                final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk ret = manager.getPoiChunkIfLoaded(chunkX, chunkZ, true);
+                if (ret != null) {
+                    return ret.getOrCreateSection(chunkY);
+                } else {
+                    return manager.loadPoiChunk(chunkX, chunkZ).getOrCreateSection(chunkY);
                 }
+            }
 
-                @Override
-                public final void moonrise$onUnload(final long coordinate) { // Paper - rewrite chunk system
-                    final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkX(coordinate);
-                    final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkZ(coordinate);
+            @Override
+            public final net.minecraft.server.level.ServerLevel moonrise$getWorld() {
+                return this.world;
+            }
 
-                    final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world);
-                    final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world);
+            @Override
+            public final void moonrise$onUnload(final long coordinate) { // Paper - rewrite chunk system
+                final int chunkX = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkX(coordinate);
+                final int chunkZ = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkZ(coordinate);
 
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Unloading poi chunk off-main");
-                    for (int sectionY = minY; sectionY <= maxY; ++sectionY) {
-                        final long sectionPos = SectionPos.asLong(chunkX, sectionY, chunkZ);
-                        this.updateDistanceTracking(sectionPos);
+                final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world);
+                final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world);
+
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Unloading poi chunk off-main");
+                for (int sectionY = minY; sectionY <= maxY; ++sectionY) {
+                    final long sectionPos = SectionPos.asLong(chunkX, sectionY, chunkZ);
+                    this.updateDistanceTracking(sectionPos);
+                }
+            }
+
+            @Override
+            public final void moonrise$loadInPoiChunk(final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk poiChunk) {
+                final int chunkX = poiChunk.chunkX;
+                final int chunkZ = poiChunk.chunkZ;
+
+                final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world);
+                final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world);
+
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Loading poi chunk off-main");
+                for (int sectionY = minY; sectionY <= maxY; ++sectionY) {
+                    final PoiSection section = poiChunk.getSection(sectionY);
+                    if (section != null && !((ca.spottedleaf.moonrise.patches.chunk_system.level.poi.ChunkSystemPoiSection)section).moonrise$isEmpty()) {
+                        this.onSectionLoad(SectionPos.asLong(chunkX, sectionY, chunkZ));
                     }
                 }
+            }
 
-                @Override
-                public final void moonrise$loadInPoiChunk(final ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk poiChunk) {
-                    final int chunkX = poiChunk.chunkX;
-                    final int chunkZ = poiChunk.chunkZ;
+            @Override
+            public final void moonrise$checkConsistency(final net.minecraft.world.level.chunk.ChunkAccess chunk) {
+                final int chunkX = chunk.getPos().x();
+                final int chunkZ = chunk.getPos().z();
 
-                    final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(this.world);
-                    final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this.world);
-
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Loading poi chunk off-main");
-                    for (int sectionY = minY; sectionY <= maxY; ++sectionY) {
-                        final PoiSection section = poiChunk.getSection(sectionY);
-                        if (section != null && !((ca.spottedleaf.moonrise.patches.chunk_system.level.poi.ChunkSystemPoiSection)section).moonrise$isEmpty()) {
-                            this.onSectionLoad(section, SectionPos.asLong(chunkX, sectionY, chunkZ));
-                        }
-                    }
+                final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(chunk);
+                final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(chunk);
+                final LevelChunkSection[] sections = chunk.getSections();
+                for (int section = minY; section <= maxY; ++section) {
+                    this.checkConsistencyWithBlocks(SectionPos.of(chunkX, section, chunkZ), sections[section - minY]);
                 }
+            }
+            // Paper end - rewrite chunk system
 
-                @Override
-                public final void moonrise$checkConsistency(final net.minecraft.world.level.chunk.ChunkAccess chunk) {
-                    final int chunkX = chunk.getPos().x();
-                    final int chunkZ = chunk.getPos().z();
-
-                    final int minY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(chunk);
-                    final int maxY = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(chunk);
-                    final LevelChunkSection[] sections = chunk.getSections();
-                    for (int section = minY; section <= maxY; ++section) {
-                        this.checkConsistencyWithBlocks(SectionPos.of(chunkX, section, chunkZ), sections[section - minY]);
-                    }
-                }
-                // Paper end - rewrite chunk system
-
-            """);
-            source.insert("after PoiManager/<init>(RegionStorageInfo, Path, DataFixer, boolean, HolderGetter.Provider, ServerLevel)/new PoiManager.DistanceTracker", """
-                    this.world = level; // Paper - rewrite chunk system
-            """);
-        }
+        """);
+        source.insert("after PoiManager/<init>(RegionStorageInfo, Path, DataFixer, boolean, RegistryAccess, ChunkIOErrorReporter, LevelHeightAccessor)/new PoiManager.DistanceTracker", """
+                this.world = (net.minecraft.server.level.ServerLevel)levelHeightAccessor; // Paper - rewrite chunk system
+        """);
+        *///?}
         source.replace("before PoiManager/getInSquare(Predicate<Holder<PoiType>>, BlockPos, int, PoiManager.Occupancy)/call floorDiv", "after PoiManager/getInSquare(Predicate<Holder<PoiType>>, BlockPos, int, PoiManager.Occupancy)/call filter", """
                 // Paper start - optimise POI lookup
                 final List<PoiRecord> ret = new java.util.ArrayList<>();
@@ -418,13 +418,13 @@ public final class PoiManager implements SourceMixin {
                 this.updateDistanceTracking(sectionPos);
                 // Paper end - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("PoiManager/onSectionLoad(long)/call update", "        this.updateDistanceTracking(sectionPos); // Paper - rewrite chunk system\n");
-        } else {
-            source.replace("PoiManager/onSectionLoad(PoiSection, long)/call update", """
-                    this.updateDistanceTracking(sectionPos); // Paper - rewrite chunk system
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("PoiManager/onSectionLoad(PoiSection, long)/call update", """
+                this.updateDistanceTracking(sectionPos); // Paper - rewrite chunk system
+        """);
+        //?} else {
+        /*source.replace("PoiManager/onSectionLoad(long)/call update", "        this.updateDistanceTracking(sectionPos); // Paper - rewrite chunk system\n");
+        *///?}
         source.replace("PoiManager/ensureLoadedAndValid(LevelReader, BlockPos, int)/call add", "            // Paper - rewrite chunk system\n");
     }
 }

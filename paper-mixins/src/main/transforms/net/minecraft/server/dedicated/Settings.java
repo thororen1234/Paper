@@ -90,20 +90,20 @@ public final class Settings implements SourceMixin {
             private <V> V get0(final String key, final Function<String, @Nullable V> deserializer, final Function<V, String> serializer, final V defaultValue) {
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Settings/reload(RegistryAccess, Properties)", """
-                protected abstract T reload(final RegistryAccess registryAccess, final Properties properties, final joptsimple.OptionSet options); // CraftBukkit
-            """);
-            source.replace("Settings/MutableValue/update(RegistryAccess, V)/call reload", """
-                        return Settings.this.reload(registryAccess, properties, Settings.this.options); // CraftBukkit
-            """);
-        } else {
-            source.replace("Settings/reload(HolderGetter.Provider, Properties)", """
-                protected abstract T reload(HolderGetter.Provider registryAccess, final Properties properties, final joptsimple.OptionSet options); // CraftBukkit
-            """);
-            source.replace("Settings/MutableValue/update(HolderGetter.Provider, V)/call reload", """
-                        return Settings.this.reload(registryAccess, properties, Settings.this.options); // CraftBukkit
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Settings/reload(HolderGetter.Provider, Properties)", """
+            protected abstract T reload(HolderGetter.Provider registryAccess, final Properties properties, final joptsimple.OptionSet options); // CraftBukkit
+        """);
+        source.replace("Settings/MutableValue/update(HolderGetter.Provider, V)/call reload", """
+                    return Settings.this.reload(registryAccess, properties, Settings.this.options); // CraftBukkit
+        """);
+        //?} else {
+        /*source.replace("Settings/reload(RegistryAccess, Properties)", """
+            protected abstract T reload(final RegistryAccess registryAccess, final Properties properties, final joptsimple.OptionSet options); // CraftBukkit
+        """);
+        source.replace("Settings/MutableValue/update(RegistryAccess, V)/call reload", """
+                    return Settings.this.reload(registryAccess, properties, Settings.this.options); // CraftBukkit
+        """);
+        *///?}
     }
 }

@@ -21,121 +21,121 @@ public final class DistanceManager implements SourceMixin {
         source.replace("before DistanceManager/<init>(TicketStorage, Executor, Executor)/new ThrottlingChunkTaskDispatcher", "after DistanceManager/<init>(TicketStorage, Executor, Executor)/access mainThreadExecutor", """
                 this.ticketStorage.moonrise$setChunkMap(this.moonrise$getChunkMap()); // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before DistanceManager/isChunkToRemove(long)", "after DistanceManager/getChunk(long)", """
-                // Paper start - rewrite chunk system
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager moonrise$getChunkHolderManager() {
-                    return ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.moonrise$getChunkMap().level).moonrise$getChunkTaskScheduler().chunkHolderManager;
-                }
-                // Paper end - rewrite chunk system
-                // Paper start - chunk tick iteration optimisation
-                private final ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<ServerPlayer> spawnChunkTracker = new ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<>();
-                // Note: Cannot do narrow tracking on Paper due to custom spawn range
+        //? if >= 26.4.1 {
+        source.replace("before DistanceManager/isChunkToRemove(long)", "tail DistanceManager/runAllUpdates(ChunkMap)", """
+            // Paper start - rewrite chunk system
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager moonrise$getChunkHolderManager() {
+                return ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.moonrise$getChunkMap().level).moonrise$getChunkTaskScheduler().chunkHolderManager;
+            }
+            // Paper end - rewrite chunk system
+            // Paper start - chunk tick iteration optimisation
+            private final ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<ServerPlayer> spawnChunkTracker = new ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<>();
+            // Note: Cannot do narrow tracking on Paper due to custom spawn range
 
-                @Override
-                public final void moonrise$addPlayer(final ServerPlayer player, final SectionPos pos) {
-                    this.spawnChunkTracker.add(player, pos.x(), pos.z(), ca.spottedleaf.moonrise.patches.chunk_tick_iteration.ChunkTickConstants.PLAYER_SPAWN_TRACK_RANGE);
-                    // Note: Cannot do narrow tracking on Paper due to custom spawn range
-                }
-            """);
-            source.replace("DistanceManager/updateChunkScheduling(long, int, ChunkHolder, int)", """
-                @Override
-                public final void moonrise$removePlayer(final ServerPlayer player, final SectionPos pos) {
+            @Override
+            public final void moonrise$addPlayer(final ServerPlayer player, final SectionPos pos) {
+                this.spawnChunkTracker.add(player, pos.x(), pos.z(), ca.spottedleaf.moonrise.patches.chunk_tick_iteration.ChunkTickConstants.PLAYER_SPAWN_TRACK_RANGE);
+                // Note: Cannot do narrow tracking on Paper due to custom spawn range
+        """);
+        source.replace("before DistanceManager/updateChunkFutures(ChunkMap)", "after DistanceManager/updateChunkFutures(ChunkMap)/enhanced_for_loop [1/2]", """
+            @Override
+            public final void moonrise$removePlayer(final ServerPlayer player, final SectionPos pos) {
+                this.spawnChunkTracker.remove(player);
+                // Note: Cannot do narrow tracking on Paper due to custom spawn range
+            }
+        """);
+        source.replace("before DistanceManager/updateChunkFutures(ChunkMap)/chunkHolder", "after DistanceManager/updateChunkFutures(ChunkMap)/call updateFutures", """
+            @Override
+            public final void moonrise$updatePlayer(final ServerPlayer player,
+                                                    final SectionPos oldPos, final SectionPos newPos,
+                                                    final boolean oldIgnore, final boolean newIgnore) {
+                if (newIgnore) {
                     this.spawnChunkTracker.remove(player);
                     // Note: Cannot do narrow tracking on Paper due to custom spawn range
-                }
-            """);
-            source.replace("before DistanceManager/runAllUpdates(ChunkMap)", "after DistanceManager/runAllUpdates(ChunkMap)/call debug", """
-                @Override
-                public final void moonrise$updatePlayer(final ServerPlayer player,
-                                                        final SectionPos oldPos, final SectionPos newPos,
-                                                        final boolean oldIgnore, final boolean newIgnore) {
-                    if (newIgnore) {
-                        this.spawnChunkTracker.remove(player);
-                        // Note: Cannot do narrow tracking on Paper due to custom spawn range
-                    } else {
-                        this.spawnChunkTracker.addOrUpdate(player, newPos.x(), newPos.z(), ca.spottedleaf.moonrise.patches.chunk_tick_iteration.ChunkTickConstants.PLAYER_SPAWN_TRACK_RANGE);
-                        // Note: Cannot do narrow tracking on Paper due to custom spawn range
-            """);
-            source.insert("after DistanceManager/runAllUpdates(ChunkMap)/if [1/5]", "    }\n");
-            source.replace("before DistanceManager/runAllUpdates(ChunkMap)/call isEmpty [1/2]", "after DistanceManager/runAllUpdates(ChunkMap)/call iterator", """
-                @Override
-                public final boolean moonrise$hasAnyNearbyNarrow(final int chunkX, final int chunkZ) {
-                    throw new UnsupportedOperationException(); // Note: Cannot do narrow tracking on Paper due to custom spawn range
-                }
-                // Paper end - chunk tick iteration optimisation
-            """);
-            source.replace("before DistanceManager/runAllUpdates(ChunkMap)/call hasNext", "after DistanceManager/runAllUpdates(ChunkMap)/if [5/5]", """
-                protected abstract boolean isChunkToRemove(final long node);
-            """);
-            source.replace("before DistanceManager/runAllUpdates(ChunkMap)/call getEntityTickingChunkFuture", "after DistanceManager/runAllUpdates(ChunkMap)/while_loop", """
-                protected abstract @Nullable ChunkHolder getChunk(final long node);
-            """);
-            source.replace("before DistanceManager/runAllUpdates(ChunkMap)/call clear [2/2]", "after DistanceManager/runAllUpdates(ChunkMap)/if [3/5]", """
-                protected abstract @Nullable ChunkHolder updateChunkScheduling(final long node, final int level, final @Nullable ChunkHolder chunk, final int oldLevel);
-            """);
-            source.replace("before DistanceManager/runAllUpdates(ChunkMap)/use updated [2/2]", "tail DistanceManager/runAllUpdates(ChunkMap)", """
-                public boolean runAllUpdates(final ChunkMap scheduler) {
-                    return this.moonrise$getChunkHolderManager().processTicketUpdates(); // Paper - rewrite chunk system
-            """);
-        } else {
-            source.replace("before DistanceManager/isChunkToRemove(long)", "tail DistanceManager/runAllUpdates(ChunkMap)", """
-                // Paper start - rewrite chunk system
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager moonrise$getChunkHolderManager() {
-                    return ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.moonrise$getChunkMap().level).moonrise$getChunkTaskScheduler().chunkHolderManager;
-                }
-                // Paper end - rewrite chunk system
-                // Paper start - chunk tick iteration optimisation
-                private final ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<ServerPlayer> spawnChunkTracker = new ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<>();
-                // Note: Cannot do narrow tracking on Paper due to custom spawn range
-
-                @Override
-                public final void moonrise$addPlayer(final ServerPlayer player, final SectionPos pos) {
-                    this.spawnChunkTracker.add(player, pos.x(), pos.z(), ca.spottedleaf.moonrise.patches.chunk_tick_iteration.ChunkTickConstants.PLAYER_SPAWN_TRACK_RANGE);
+                } else {
+                    this.spawnChunkTracker.addOrUpdate(player, newPos.x(), newPos.z(), ca.spottedleaf.moonrise.patches.chunk_tick_iteration.ChunkTickConstants.PLAYER_SPAWN_TRACK_RANGE);
                     // Note: Cannot do narrow tracking on Paper due to custom spawn range
-            """);
-            source.replace("before DistanceManager/updateChunkFutures(ChunkMap)", "after DistanceManager/updateChunkFutures(ChunkMap)/enhanced_for_loop [1/2]", """
-                @Override
-                public final void moonrise$removePlayer(final ServerPlayer player, final SectionPos pos) {
+        """);
+        source.insert("after DistanceManager/updateChunkFutures(ChunkMap)/enhanced_for_loop [2/2]", "    }\n");
+        source.replace("before DistanceManager/updateChunkFutures(ChunkMap)/call clear", "tail DistanceManager/updateChunkFutures(ChunkMap)", """
+            @Override
+            public final boolean moonrise$hasAnyNearbyNarrow(final int chunkX, final int chunkZ) {
+                throw new UnsupportedOperationException(); // Note: Cannot do narrow tracking on Paper due to custom spawn range
+        """);
+        source.insert("after DistanceManager/updateChunkFutures(ChunkMap)", "    // Paper end - chunk tick iteration optimisation\n");
+        source.replace("before DistanceManager/releaseTickets(ChunkMap)", "after DistanceManager/releaseTickets(ChunkMap)/call iterator", """
+            protected abstract boolean isChunkToRemove(final long node);
+        """);
+        source.replace("before DistanceManager/releaseTickets(ChunkMap)/call hasNext", "after DistanceManager/releaseTickets(ChunkMap)/if [3/3]", """
+            protected abstract @Nullable ChunkHolder getChunk(final long node);
+        """);
+        source.replace("before DistanceManager/releaseTickets(ChunkMap)/call getEntityTickingChunkFuture", "after DistanceManager/releaseTickets(ChunkMap)/while_loop", """
+            protected abstract @Nullable ChunkHolder updateChunkScheduling(final long node, final int level, final @Nullable ChunkHolder chunk, final int oldLevel);
+        """);
+        source.replace("before DistanceManager/releaseTickets(ChunkMap)/call clear", "tail DistanceManager/releaseTickets(ChunkMap)", """
+            public boolean runAllUpdates(final ChunkMap scheduler) {
+                return this.moonrise$getChunkHolderManager().processTicketUpdates(); // Paper - rewrite chunk system
+        """);
+        //?} else {
+        /*source.replace("before DistanceManager/isChunkToRemove(long)", "after DistanceManager/getChunk(long)", """
+            // Paper start - rewrite chunk system
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager moonrise$getChunkHolderManager() {
+                return ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.moonrise$getChunkMap().level).moonrise$getChunkTaskScheduler().chunkHolderManager;
+            }
+            // Paper end - rewrite chunk system
+            // Paper start - chunk tick iteration optimisation
+            private final ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<ServerPlayer> spawnChunkTracker = new ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<>();
+            // Note: Cannot do narrow tracking on Paper due to custom spawn range
+
+            @Override
+            public final void moonrise$addPlayer(final ServerPlayer player, final SectionPos pos) {
+                this.spawnChunkTracker.add(player, pos.x(), pos.z(), ca.spottedleaf.moonrise.patches.chunk_tick_iteration.ChunkTickConstants.PLAYER_SPAWN_TRACK_RANGE);
+                // Note: Cannot do narrow tracking on Paper due to custom spawn range
+            }
+        """);
+        source.replace("DistanceManager/updateChunkScheduling(long, int, ChunkHolder, int)", """
+            @Override
+            public final void moonrise$removePlayer(final ServerPlayer player, final SectionPos pos) {
+                this.spawnChunkTracker.remove(player);
+                // Note: Cannot do narrow tracking on Paper due to custom spawn range
+            }
+        """);
+        source.replace("before DistanceManager/runAllUpdates(ChunkMap)", "after DistanceManager/runAllUpdates(ChunkMap)/call debug", """
+            @Override
+            public final void moonrise$updatePlayer(final ServerPlayer player,
+                                                    final SectionPos oldPos, final SectionPos newPos,
+                                                    final boolean oldIgnore, final boolean newIgnore) {
+                if (newIgnore) {
                     this.spawnChunkTracker.remove(player);
                     // Note: Cannot do narrow tracking on Paper due to custom spawn range
-                }
-            """);
-            source.replace("before DistanceManager/updateChunkFutures(ChunkMap)/chunkHolder", "after DistanceManager/updateChunkFutures(ChunkMap)/call updateFutures", """
-                @Override
-                public final void moonrise$updatePlayer(final ServerPlayer player,
-                                                        final SectionPos oldPos, final SectionPos newPos,
-                                                        final boolean oldIgnore, final boolean newIgnore) {
-                    if (newIgnore) {
-                        this.spawnChunkTracker.remove(player);
-                        // Note: Cannot do narrow tracking on Paper due to custom spawn range
-                    } else {
-                        this.spawnChunkTracker.addOrUpdate(player, newPos.x(), newPos.z(), ca.spottedleaf.moonrise.patches.chunk_tick_iteration.ChunkTickConstants.PLAYER_SPAWN_TRACK_RANGE);
-                        // Note: Cannot do narrow tracking on Paper due to custom spawn range
-            """);
-            source.insert("after DistanceManager/updateChunkFutures(ChunkMap)/enhanced_for_loop [2/2]", "    }\n");
-            source.replace("before DistanceManager/updateChunkFutures(ChunkMap)/call clear", "tail DistanceManager/updateChunkFutures(ChunkMap)", """
-                @Override
-                public final boolean moonrise$hasAnyNearbyNarrow(final int chunkX, final int chunkZ) {
-                    throw new UnsupportedOperationException(); // Note: Cannot do narrow tracking on Paper due to custom spawn range
-            """);
-            source.insert("after DistanceManager/updateChunkFutures(ChunkMap)", "    // Paper end - chunk tick iteration optimisation\n");
-            source.replace("before DistanceManager/releaseTickets(ChunkMap)", "after DistanceManager/releaseTickets(ChunkMap)/call iterator", """
-                protected abstract boolean isChunkToRemove(final long node);
-            """);
-            source.replace("before DistanceManager/releaseTickets(ChunkMap)/call hasNext", "after DistanceManager/releaseTickets(ChunkMap)/if [3/3]", """
-                protected abstract @Nullable ChunkHolder getChunk(final long node);
-            """);
-            source.replace("before DistanceManager/releaseTickets(ChunkMap)/call getEntityTickingChunkFuture", "after DistanceManager/releaseTickets(ChunkMap)/while_loop", """
-                protected abstract @Nullable ChunkHolder updateChunkScheduling(final long node, final int level, final @Nullable ChunkHolder chunk, final int oldLevel);
-            """);
-            source.replace("before DistanceManager/releaseTickets(ChunkMap)/call clear", "tail DistanceManager/releaseTickets(ChunkMap)", """
-                public boolean runAllUpdates(final ChunkMap scheduler) {
-                    return this.moonrise$getChunkHolderManager().processTicketUpdates(); // Paper - rewrite chunk system
-            """);
-        }
+                } else {
+                    this.spawnChunkTracker.addOrUpdate(player, newPos.x(), newPos.z(), ca.spottedleaf.moonrise.patches.chunk_tick_iteration.ChunkTickConstants.PLAYER_SPAWN_TRACK_RANGE);
+                    // Note: Cannot do narrow tracking on Paper due to custom spawn range
+        """);
+        source.insert("after DistanceManager/runAllUpdates(ChunkMap)/if [1/5]", "    }\n");
+        source.replace("before DistanceManager/runAllUpdates(ChunkMap)/call isEmpty [1/2]", "after DistanceManager/runAllUpdates(ChunkMap)/call iterator", """
+            @Override
+            public final boolean moonrise$hasAnyNearbyNarrow(final int chunkX, final int chunkZ) {
+                throw new UnsupportedOperationException(); // Note: Cannot do narrow tracking on Paper due to custom spawn range
+            }
+            // Paper end - chunk tick iteration optimisation
+        """);
+        source.replace("before DistanceManager/runAllUpdates(ChunkMap)/call hasNext", "after DistanceManager/runAllUpdates(ChunkMap)/if [5/5]", """
+            protected abstract boolean isChunkToRemove(final long node);
+        """);
+        source.replace("before DistanceManager/runAllUpdates(ChunkMap)/call getEntityTickingChunkFuture", "after DistanceManager/runAllUpdates(ChunkMap)/while_loop", """
+            protected abstract @Nullable ChunkHolder getChunk(final long node);
+        """);
+        source.replace("before DistanceManager/runAllUpdates(ChunkMap)/call clear [2/2]", "after DistanceManager/runAllUpdates(ChunkMap)/if [3/5]", """
+            protected abstract @Nullable ChunkHolder updateChunkScheduling(final long node, final int level, final @Nullable ChunkHolder chunk, final int oldLevel);
+        """);
+        source.replace("before DistanceManager/runAllUpdates(ChunkMap)/use updated [2/2]", "tail DistanceManager/runAllUpdates(ChunkMap)", """
+            public boolean runAllUpdates(final ChunkMap scheduler) {
+                return this.moonrise$getChunkHolderManager().processTicketUpdates(); // Paper - rewrite chunk system
+        """);
+        *///?}
         source.replace("before DistanceManager/addPlayer(SectionPos, ServerPlayer)/access naturalSpawnChunkCounter", "after DistanceManager/addPlayer(SectionPos, ServerPlayer)/call addTicket", """
                 // Paper - chunk tick iteration optimisation
                 // Paper - rewrite chunk system
@@ -172,25 +172,25 @@ public final class DistanceManager implements SourceMixin {
         source.replace("DistanceManager/updatePlayerTickets(int)/call updateViewDistance", """
                 this.moonrise$getChunkMap().setServerViewDistance(viewDistance); // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("DistanceManager/updateSimulationDistance(int)/if", """
-                    // Paper start - rewrite chunk system
-                    // note: vanilla does not clamp to 0, but we do simply because we need a min of 0
-                    final int clamped = net.minecraft.util.Mth.clamp(newDistance, 0, ca.spottedleaf.moonrise.common.util.MoonriseConstants.MAX_VIEW_DISTANCE);
+        //? if >= 26.4.1 {
+        source.replace("DistanceManager/updateSimulationDistance(int)/if", """
+                // Paper start - rewrite chunk system
+                // note: vanilla does not clamp to 0, but we do simply because we need a min of 0
+                final int clamped = Math.clamp(newDistance, 0, ca.spottedleaf.moonrise.common.util.MoonriseConstants.MAX_VIEW_DISTANCE);
 
-                    ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.moonrise$getChunkMap().level).moonrise$getPlayerChunkLoader().setTickDistance(clamped);
-                    // Paper end - rewrite chunk system
-            """);
-        } else {
-            source.replace("DistanceManager/updateSimulationDistance(int)/if", """
-                    // Paper start - rewrite chunk system
-                    // note: vanilla does not clamp to 0, but we do simply because we need a min of 0
-                    final int clamped = Math.clamp(newDistance, 0, ca.spottedleaf.moonrise.common.util.MoonriseConstants.MAX_VIEW_DISTANCE);
+                ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.moonrise$getChunkMap().level).moonrise$getPlayerChunkLoader().setTickDistance(clamped);
+                // Paper end - rewrite chunk system
+        """);
+        //?} else {
+        /*source.replace("DistanceManager/updateSimulationDistance(int)/if", """
+                // Paper start - rewrite chunk system
+                // note: vanilla does not clamp to 0, but we do simply because we need a min of 0
+                final int clamped = net.minecraft.util.Mth.clamp(newDistance, 0, ca.spottedleaf.moonrise.common.util.MoonriseConstants.MAX_VIEW_DISTANCE);
 
-                    ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.moonrise$getChunkMap().level).moonrise$getPlayerChunkLoader().setTickDistance(clamped);
-                    // Paper end - rewrite chunk system
-            """);
-        }
+                ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.moonrise$getChunkMap().level).moonrise$getPlayerChunkLoader().setTickDistance(clamped);
+                // Paper end - rewrite chunk system
+        """);
+        *///?}
         source.replace("before DistanceManager/getNaturalSpawnChunkCount()/call runAllUpdates", "after DistanceManager/getNaturalSpawnChunkCount()/call size", """
                 return this.spawnChunkTracker.getTotalPositions(); // Paper - chunk tick iteration optimisation
         """);

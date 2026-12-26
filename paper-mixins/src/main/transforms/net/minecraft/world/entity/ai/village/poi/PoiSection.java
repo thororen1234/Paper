@@ -10,11 +10,11 @@ public final class PoiSection implements SourceMixin {
         source.replace("PoiSection/modifiers [1/6]", """
         public class PoiSection implements ca.spottedleaf.moonrise.patches.chunk_system.level.poi.ChunkSystemPoiSection { // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("PoiSection/call newHashMap", "    public final Map<Holder<PoiType>, Set<PoiRecord>> byType = Maps.newHashMap(); // Paper - public\n");
-        } else {
-            source.replace("PoiSection/byType", "    public final Map<Holder<PoiType>, Set<PoiRecord>> byType = new HashMap<>(); // Paper - public\n");
-        }
+        //? if >= 26.4.1 {
+        source.replace("PoiSection/byType", "    public final Map<Holder<PoiType>, Set<PoiRecord>> byType = new HashMap<>(); // Paper - public\n");
+        //?} else {
+        /*source.replace("PoiSection/call newHashMap", "    public final Map<Holder<PoiType>, Set<PoiRecord>> byType = Maps.newHashMap(); // Paper - public\n");
+        *///?}
         source.insert("before PoiSection/<init>(Runnable)", """
             // Paper start - rewrite chunk system
             private final Optional<PoiSection> noAllocOptional = Optional.of((PoiSection)(Object)this);

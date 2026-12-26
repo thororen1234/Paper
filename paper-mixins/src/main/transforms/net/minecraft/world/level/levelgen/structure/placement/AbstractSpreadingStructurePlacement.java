@@ -7,31 +7,31 @@ public final class AbstractSpreadingStructurePlacement implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("AbstractSpreadingStructurePlacement/isStructureChunk(ChunkGeneratorStructureState, int, int)/state", """
-                // Paper start - Add missing structure set seed configs
-                public boolean isStructureChunk(final ChunkGeneratorStructureState state, final int sourceX, final int sourceZ, final net.minecraft.resources.@org.jspecify.annotations.Nullable ResourceKey<StructureSet> structureSet) {
-                    Integer saltOverride = null;
-                    if (structureSet != null) {
-                        if (structureSet == net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.MINESHAFTS) {
-                            saltOverride = state.config.mineshaftSeed;
-                        } else if (structureSet == net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.BURIED_TREASURES) {
-                            saltOverride = state.config.buriedTreasureSeed;
-                        }
+        //? if >= 26.4.1 {
+        source.replace("AbstractSpreadingStructurePlacement/isStructureChunk(ChunkGeneratorStructureState, int, int)/state", """
+            // Paper start - Add missing structure set seed configs
+            public boolean isStructureChunk(final ChunkGeneratorStructureState state, final int sourceX, final int sourceZ, final net.minecraft.resources.@org.jspecify.annotations.Nullable ResourceKey<StructureSet> structureSet) {
+                Integer saltOverride = null;
+                if (structureSet == net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.MINESHAFTS || structureSet == net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.BURIED_TREASURES) {
+                    saltOverride = state.config.structureSeeds.intSeed(structureSet); // Paper - Configurable structure set seeds
+                }
+                // Paper end - Add missing structure set seed configs
+        """);
+        //?} else {
+        /*source.replace("AbstractSpreadingStructurePlacement/isStructureChunk(ChunkGeneratorStructureState, int, int)/state", """
+            // Paper start - Add missing structure set seed configs
+            public boolean isStructureChunk(final ChunkGeneratorStructureState state, final int sourceX, final int sourceZ, final net.minecraft.resources.@org.jspecify.annotations.Nullable ResourceKey<StructureSet> structureSet) {
+                Integer saltOverride = null;
+                if (structureSet != null) {
+                    if (structureSet == net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.MINESHAFTS) {
+                        saltOverride = state.config.mineshaftSeed;
+                    } else if (structureSet == net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.BURIED_TREASURES) {
+                        saltOverride = state.config.buriedTreasureSeed;
                     }
-                    // Paper end - Add missing structure set seed configs
-            """);
-        } else {
-            source.replace("AbstractSpreadingStructurePlacement/isStructureChunk(ChunkGeneratorStructureState, int, int)/state", """
-                // Paper start - Add missing structure set seed configs
-                public boolean isStructureChunk(final ChunkGeneratorStructureState state, final int sourceX, final int sourceZ, final net.minecraft.resources.@org.jspecify.annotations.Nullable ResourceKey<StructureSet> structureSet) {
-                    Integer saltOverride = null;
-                    if (structureSet == net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.MINESHAFTS || structureSet == net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.BURIED_TREASURES) {
-                        saltOverride = state.config.structureSeeds.intSeed(structureSet); // Paper - Configurable structure set seeds
-                    }
-                    // Paper end - Add missing structure set seed configs
-            """);
-        }
+                }
+                // Paper end - Add missing structure set seed configs
+        """);
+        *///?}
         source.replace("AbstractSpreadingStructurePlacement/isStructureChunk(ChunkGeneratorStructureState, int, int)/call getLevelSeed", """
                     && this.applyAdditionalChunkRestrictions(sourceX, sourceZ, state.getLevelSeed(), saltOverride) // Paper - Add missing structure set seed configs
         """);

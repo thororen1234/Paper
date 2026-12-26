@@ -72,73 +72,73 @@ public final class EnchantmentMenu implements SourceMixin {
                                     this.levelClue[j] = -1;
         """);
         source.insert("after EnchantmentMenu/slotsChanged(Container)/for_loop [2/3]", "                    // CraftBukkit end\n");
-        if (source.version().equals("26.3")) {
-            source.insert("before EnchantmentMenu/clickMenuButton(Player, int)", """
-                // Paper start - extract offer generation
-                // Extracted over modifications in place given nearly every line has diff to account for non-instance fields for
-                // cost, enchantment and level clues.
-                public static void fillEnchantmentOffers(final RandomSource random, final int seed, final int bookcases, final ItemStack itemStack, final RegistryAccess registryAccess, final int[] costs, final int[] enchantClue, final int[] levelClue) {
-                    random.setSeed(seed);
+        //? if >= 26.4.1 {
+        source.insert("before EnchantmentMenu/clickMenuButton(Player, int)", """
+            // Paper start - extract offer generation
+            // Extracted over modifications in place given nearly every line has diff to account for non-instance fields for
+            // cost, enchantment and level clues.
+            public static void fillEnchantmentOffers(final RandomSource random, final int seed, final int bookcases, final ItemStack itemStack, final net.minecraft.core.RegistryAccess registryAccess, final int[] costs, final int[] enchantClue, final int[] levelClue) {
+                random.setSeed(seed);
 
-                    for (int ixx = 0; ixx < costs.length; ixx++) {
-                        costs[ixx] = EnchantmentHelper.getEnchantmentCost(random, ixx, bookcases, itemStack);
-                        enchantClue[ixx] = -1;
-                        levelClue[ixx] = -1;
-                        if (costs[ixx] < ixx + 1) {
-                            costs[ixx] = 0;
-                        }
+                for (int ixx = 0; ixx < costs.length; ixx++) {
+                    costs[ixx] = EnchantmentHelper.getEnchantmentCost(random, ixx, bookcases, itemStack);
+                    enchantClue[ixx] = -1;
+                    levelClue[ixx] = -1;
+                    if (costs[ixx] < ixx + 1) {
+                        costs[ixx] = 0;
                     }
+                }
 
-                    final IdMap<Holder<Enchantment>> holders = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
+                final IdMap<Holder<Enchantment>> holders = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
 
-                    for (int ix = 0; ix < costs.length; ix++) {
-                        if (costs[ix] > 0) {
-                            List<EnchantmentInstance> list = getEnchantmentList(registryAccess, itemStack, ix, costs[ix], random, seed);
-                            if (!list.isEmpty()) {
-                                EnchantmentInstance ench = list.get(random.nextInt(list.size()));
-                                enchantClue[ix] = holders.getId(ench.enchantment());
-                                levelClue[ix] = ench.level();
-                            }
+                for (int ix = 0; ix < costs.length; ix++) {
+                    if (costs[ix] > 0) {
+                        List<EnchantmentInstance> list = getEnchantmentList(registryAccess, itemStack, ix, costs[ix], random, seed);
+                        if (!list.isEmpty()) {
+                            EnchantmentInstance ench = list.get(random.nextInt(list.size()));
+                            enchantClue[ix] = holders.getId(ench.enchantment());
+                            levelClue[ix] = ench.level();
                         }
                     }
                 }
-                // Paper end - extract offer generation
+            }
+            // Paper end - extract offer generation
 
-            """);
-        } else {
-            source.insert("before EnchantmentMenu/clickMenuButton(Player, int)", """
-                // Paper start - extract offer generation
-                // Extracted over modifications in place given nearly every line has diff to account for non-instance fields for
-                // cost, enchantment and level clues.
-                public static void fillEnchantmentOffers(final RandomSource random, final int seed, final int bookcases, final ItemStack itemStack, final net.minecraft.core.RegistryAccess registryAccess, final int[] costs, final int[] enchantClue, final int[] levelClue) {
-                    random.setSeed(seed);
+        """);
+        //?} else {
+        /*source.insert("before EnchantmentMenu/clickMenuButton(Player, int)", """
+            // Paper start - extract offer generation
+            // Extracted over modifications in place given nearly every line has diff to account for non-instance fields for
+            // cost, enchantment and level clues.
+            public static void fillEnchantmentOffers(final RandomSource random, final int seed, final int bookcases, final ItemStack itemStack, final RegistryAccess registryAccess, final int[] costs, final int[] enchantClue, final int[] levelClue) {
+                random.setSeed(seed);
 
-                    for (int ixx = 0; ixx < costs.length; ixx++) {
-                        costs[ixx] = EnchantmentHelper.getEnchantmentCost(random, ixx, bookcases, itemStack);
-                        enchantClue[ixx] = -1;
-                        levelClue[ixx] = -1;
-                        if (costs[ixx] < ixx + 1) {
-                            costs[ixx] = 0;
-                        }
+                for (int ixx = 0; ixx < costs.length; ixx++) {
+                    costs[ixx] = EnchantmentHelper.getEnchantmentCost(random, ixx, bookcases, itemStack);
+                    enchantClue[ixx] = -1;
+                    levelClue[ixx] = -1;
+                    if (costs[ixx] < ixx + 1) {
+                        costs[ixx] = 0;
                     }
+                }
 
-                    final IdMap<Holder<Enchantment>> holders = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
+                final IdMap<Holder<Enchantment>> holders = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
 
-                    for (int ix = 0; ix < costs.length; ix++) {
-                        if (costs[ix] > 0) {
-                            List<EnchantmentInstance> list = getEnchantmentList(registryAccess, itemStack, ix, costs[ix], random, seed);
-                            if (!list.isEmpty()) {
-                                EnchantmentInstance ench = list.get(random.nextInt(list.size()));
-                                enchantClue[ix] = holders.getId(ench.enchantment());
-                                levelClue[ix] = ench.level();
-                            }
+                for (int ix = 0; ix < costs.length; ix++) {
+                    if (costs[ix] > 0) {
+                        List<EnchantmentInstance> list = getEnchantmentList(registryAccess, itemStack, ix, costs[ix], random, seed);
+                        if (!list.isEmpty()) {
+                            EnchantmentInstance ench = list.get(random.nextInt(list.size()));
+                            enchantClue[ix] = holders.getId(ench.enchantment());
+                            levelClue[ix] = ench.level();
                         }
                     }
                 }
-                // Paper end - extract offer generation
+            }
+            // Paper end - extract offer generation
 
-            """);
-        }
+        """);
+        *///?}
         source.replace("EnchantmentMenu/clickMenuButton(Player, int)/enchantmentItem", """
                         ItemStack enchantmentItem = itemStack; // Paper - diff on change
         """);
@@ -172,71 +172,71 @@ public final class EnchantmentMenu implements SourceMixin {
         source.replace("EnchantmentMenu/clickMenuButton(Player, int)/call transmuteCopy", """
                                 enchantmentItem = enchantmentItem.transmuteCopy(Items.ENCHANTED_BOOK);
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after EnchantmentMenu/clickMenuButton(Player, int)/if [5/7]", """
-                                // Paper end
+        //? if >= 26.4.1 {
+        source.insert("after EnchantmentMenu/clickMenuButton(Player, int)/if [5/7]", "                    // Paper end\n");
+        source.replace("before EnchantmentMenu/clickMenuButton(Player, int)/enchantment", "after EnchantmentMenu/clickMenuButton(Player, int)/call level", """
+                            // CraftBukkit start
+                            for (java.util.Map.Entry<org.bukkit.enchantments.Enchantment, Integer> entry : event.getEnchantsToAdd().entrySet()) {
+                                Holder<Enchantment> enchantment = org.bukkit.craftbukkit.enchantments.CraftEnchantment.bukkitToMinecraftHolder(entry.getKey());
+                                if (enchantment == null) {
+                                    continue;
+                                }
 
-                                // CraftBukkit start
-                                for (java.util.Map.Entry<org.bukkit.enchantments.Enchantment, Integer> entry : event.getEnchantsToAdd().entrySet()) {
-                                    Holder<Enchantment> enchantment = org.bukkit.craftbukkit.enchantments.CraftEnchantment.bukkitToMinecraftHolder(entry.getKey());
-                                    if (enchantment == null) {
-                                        continue;
-                                    }
-            """);
-            source.replace("before EnchantmentMenu/clickMenuButton(Player, int)/enchantment", "after EnchantmentMenu/clickMenuButton(Player, int)/call level", """
-                                    enchantmentItem.enchant(enchantment, entry.getValue());
-            """);
-        } else {
-            source.insert("after EnchantmentMenu/clickMenuButton(Player, int)/if [5/7]", "                    // Paper end\n");
-            source.replace("before EnchantmentMenu/clickMenuButton(Player, int)/enchantment", "after EnchantmentMenu/clickMenuButton(Player, int)/call level", """
-                                // CraftBukkit start
-                                for (java.util.Map.Entry<org.bukkit.enchantments.Enchantment, Integer> entry : event.getEnchantsToAdd().entrySet()) {
-                                    Holder<Enchantment> enchantment = org.bukkit.craftbukkit.enchantments.CraftEnchantment.bukkitToMinecraftHolder(entry.getKey());
-                                    if (enchantment == null) {
-                                        continue;
-                                    }
+                                enchantmentItem.enchant(enchantment, entry.getValue());
+        """);
+        //?} else {
+        /*source.insert("after EnchantmentMenu/clickMenuButton(Player, int)/if [5/7]", """
+                            // Paper end
 
-                                    enchantmentItem.enchant(enchantment, entry.getValue());
-            """);
-        }
+                            // CraftBukkit start
+                            for (java.util.Map.Entry<org.bukkit.enchantments.Enchantment, Integer> entry : event.getEnchantsToAdd().entrySet()) {
+                                Holder<Enchantment> enchantment = org.bukkit.craftbukkit.enchantments.CraftEnchantment.bukkitToMinecraftHolder(entry.getKey());
+                                if (enchantment == null) {
+                                    continue;
+                                }
+        """);
+        source.replace("before EnchantmentMenu/clickMenuButton(Player, int)/enchantment", "after EnchantmentMenu/clickMenuButton(Player, int)/call level", """
+                                enchantmentItem.enchant(enchantment, entry.getValue());
+        """);
+        *///?}
         source.insert("after EnchantmentMenu/clickMenuButton(Player, int)/enhanced_for_loop", """
                             player.onEnchantmentPerformed(enchantmentItem, enchantmentCost);
                             // CraftBukkit end
         """);
         source.insert("before EnchantmentMenu/clickMenuButton(Player, int)/call consume", "                    // CraftBukkit - TODO: let plugins change this\n");
-        if (source.version().equals("26.3")) {
-            source.replace("EnchantmentMenu/getEnchantmentList(RegistryAccess, ItemStack, int, int)/call setSeed", """
-                    // Paper start - make static and public
-                    return getEnchantmentList(access, itemStack, slot, enchantmentCost, this.random, this.enchantmentSeed.get());
-                }
-                public static List<EnchantmentInstance> getEnchantmentList(final RegistryAccess access, final ItemStack itemStack, final int slot, final int enchantmentCost, final RandomSource random, final int seed) {
-                    random.setSeed(seed + slot);
-                    // Paper end - make static and public
-            """);
-            source.replace("EnchantmentMenu/getEnchantmentList(RegistryAccess, ItemStack, int, int)/call stream", """
-                    List<EnchantmentInstance> list = EnchantmentHelper.selectEnchantment(random, itemStack, enchantmentCost, tag.get().stream()); // Paper - make static and public
-            """);
-            source.replace("EnchantmentMenu/getEnchantmentList(RegistryAccess, ItemStack, int, int)/call remove", """
-                        list.remove(random.nextInt(list.size())); // Paper - make static and public
-            """);
-        } else {
-            source.replace("EnchantmentMenu/getEnchantmentList(HolderGetter.Provider, ItemStack, int, int)/call setSeed", """
-                    // Paper start - make static and public
-                    return getEnchantmentList(access, itemStack, slot, enchantmentCost, this.random, this.enchantmentSeed.get());
-                }
-                public static List<EnchantmentInstance> getEnchantmentList(
-                    final HolderGetter.Provider access, final ItemStack itemStack, final int slot, final int enchantmentCost, final RandomSource random, final int seed
-                ) {
-                    random.setSeed(seed + slot);
-                    // Paper end - make static and public
-            """);
-            source.replace("EnchantmentMenu/getEnchantmentList(HolderGetter.Provider, ItemStack, int, int)/call stream", """
-                    List<EnchantmentInstance> list = EnchantmentHelper.selectEnchantment(random, itemStack, enchantmentCost, tag.get().stream()); // Paper - make static and public
-            """);
-            source.replace("EnchantmentMenu/getEnchantmentList(HolderGetter.Provider, ItemStack, int, int)/call remove", """
-                        list.remove(random.nextInt(list.size())); // Paper - make static and public
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("EnchantmentMenu/getEnchantmentList(HolderGetter.Provider, ItemStack, int, int)/call setSeed", """
+                // Paper start - make static and public
+                return getEnchantmentList(access, itemStack, slot, enchantmentCost, this.random, this.enchantmentSeed.get());
+            }
+            public static List<EnchantmentInstance> getEnchantmentList(
+                final HolderGetter.Provider access, final ItemStack itemStack, final int slot, final int enchantmentCost, final RandomSource random, final int seed
+            ) {
+                random.setSeed(seed + slot);
+                // Paper end - make static and public
+        """);
+        source.replace("EnchantmentMenu/getEnchantmentList(HolderGetter.Provider, ItemStack, int, int)/call stream", """
+                List<EnchantmentInstance> list = EnchantmentHelper.selectEnchantment(random, itemStack, enchantmentCost, tag.get().stream()); // Paper - make static and public
+        """);
+        source.replace("EnchantmentMenu/getEnchantmentList(HolderGetter.Provider, ItemStack, int, int)/call remove", """
+                    list.remove(random.nextInt(list.size())); // Paper - make static and public
+        """);
+        //?} else {
+        /*source.replace("EnchantmentMenu/getEnchantmentList(RegistryAccess, ItemStack, int, int)/call setSeed", """
+                // Paper start - make static and public
+                return getEnchantmentList(access, itemStack, slot, enchantmentCost, this.random, this.enchantmentSeed.get());
+            }
+            public static List<EnchantmentInstance> getEnchantmentList(final RegistryAccess access, final ItemStack itemStack, final int slot, final int enchantmentCost, final RandomSource random, final int seed) {
+                random.setSeed(seed + slot);
+                // Paper end - make static and public
+        """);
+        source.replace("EnchantmentMenu/getEnchantmentList(RegistryAccess, ItemStack, int, int)/call stream", """
+                List<EnchantmentInstance> list = EnchantmentHelper.selectEnchantment(random, itemStack, enchantmentCost, tag.get().stream()); // Paper - make static and public
+        """);
+        source.replace("EnchantmentMenu/getEnchantmentList(RegistryAccess, ItemStack, int, int)/call remove", """
+                    list.remove(random.nextInt(list.size())); // Paper - make static and public
+        """);
+        *///?}
         source.insert("before EnchantmentMenu/getEnchantmentSeed()", """
             // Paper start - add enchantment seed update API
             public void setEnchantmentSeed(int seed) {

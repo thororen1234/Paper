@@ -16,14 +16,14 @@ public final class BreakDoorGoal implements SourceMixin {
                     // CraftBukkit end
                     final net.minecraft.world.level.block.state.BlockState oldState = this.mob.level().getBlockState(this.doorPos); // Paper - fix MC-263999
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("BreakDoorGoal/tick()/call getBlockState", """
-                        this.mob.level().levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, this.doorPos, Block.getId(oldState)); // Paper - fix MC-263999
-            """);
-        } else {
-            source.replace("BreakDoorGoal/tick()/call getBlockState", """
-                        LevelEvent.playParticlesAndSoundDestroyBlock(this.mob, this.mob.level(), this.doorPos, oldState); // Paper - fix MC-263999
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("BreakDoorGoal/tick()/call getBlockState", """
+                    LevelEvent.playParticlesAndSoundDestroyBlock(this.mob, this.mob.level(), this.doorPos, oldState); // Paper - fix MC-263999
+        """);
+        //?} else {
+        /*source.replace("BreakDoorGoal/tick()/call getBlockState", """
+                    this.mob.level().levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, this.doorPos, Block.getId(oldState)); // Paper - fix MC-263999
+        """);
+        *///?}
     }
 }

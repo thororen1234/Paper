@@ -7,14 +7,14 @@ public final class Drowned implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("Drowned/addBehaviourGoals()/use AbstractVillager", """
-                    if (this.level().spigotConfig.zombieAggressiveTowardsVillager) this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false)); // Paper - Check drowned for villager aggression config
-            """);
-        } else {
-            source.replace("Drowned/addBehaviourGoals()/use AbstractVillager", """
-                    if (this.level().paperConfig().entities.behavior.zombieAggressiveTowardsVillager) this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false)); // Paper - Check drowned for villager aggression config
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Drowned/addBehaviourGoals()/use AbstractVillager", """
+                if (this.level().paperConfig().entities.behavior.zombieAggressiveTowardsVillager) this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false)); // Paper - Check drowned for villager aggression config
+        """);
+        //?} else {
+        /*source.replace("Drowned/addBehaviourGoals()/use AbstractVillager", """
+                if (this.level().spigotConfig.zombieAggressiveTowardsVillager) this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false)); // Paper - Check drowned for villager aggression config
+        """);
+        *///?}
     }
 }

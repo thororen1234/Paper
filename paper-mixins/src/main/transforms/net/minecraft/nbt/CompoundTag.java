@@ -37,15 +37,15 @@ public final class CompoundTag implements SourceMixin {
 
             public static final int SELF_SIZE_IN_BYTES = 48; // Paper - Optimize NBT reading/writing
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("CompoundTag/anonymous/loadCompound(DataInput, NbtAccounter)/call newHashMap", """
-                        it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<String, Tag> values = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(8, 0.8f); // Paper - Reduce memory footprint of CompoundTag
-            """);
-        } else {
-            source.replace("CompoundTag/anonymous/loadCompound(DataInput, NbtAccounter)/values", """
-                        it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<String, Tag> values = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(8, 0.8f); // Paper - Reduce memory footprint of CompoundTag
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("CompoundTag/anonymous/loadCompound(DataInput, NbtAccounter)/values", """
+                    it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<String, Tag> values = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(8, 0.8f); // Paper - Reduce memory footprint of CompoundTag
+        """);
+        //?} else {
+        /*source.replace("CompoundTag/anonymous/loadCompound(DataInput, NbtAccounter)/call newHashMap", """
+                    it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<String, Tag> values = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(8, 0.8f); // Paper - Reduce memory footprint of CompoundTag
+        """);
+        *///?}
         source.replace("CompoundTag/<init>(Map<String, Tag>)/tags", "    public CompoundTag(final Map<String, Tag> tags) { // Paper - Optimize NBT reading/writing\n");
         source.replace("CompoundTag/<init>()/call this", """
                 this(new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(8, 0.8f)); // Paper - Reduce memory footprint of CompoundTag

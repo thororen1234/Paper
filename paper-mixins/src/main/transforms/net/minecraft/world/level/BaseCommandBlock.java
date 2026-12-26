@@ -42,19 +42,19 @@ public final class BaseCommandBlock implements SourceMixin {
                     this(level, true);
                     // Paper end - add back source when output disabled
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("BaseCommandBlock/CloseableCommandBlockSource/acceptsSuccess()/call get", """
-                        return this.trackOutput && !this.closed && this.level.getGameRules().get(GameRules.SEND_COMMAND_FEEDBACK); // Paper - add back source when output disabled
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("BaseCommandBlock/CloseableCommandBlockSource/acceptsSuccess()/call get", """
+                    return this.trackOutput && !this.closed && this.level.getGameRules().get(GameRules.SEND_COMMAND_FEEDBACK); // Paper - add back source when output disabled
+        """);
+        //?}
         source.replace("BaseCommandBlock/CloseableCommandBlockSource/acceptsFailure()/logical_complement", """
                     return this.trackOutput && !this.closed; // Paper - add back source when output disabled
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("BaseCommandBlock/CloseableCommandBlockSource/shouldInformAdmins()/call get", """
-                        return this.trackOutput && !this.closed && this.level.getGameRules().get(GameRules.COMMAND_BLOCK_OUTPUT); // Paper - add back source when output disabled
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("BaseCommandBlock/CloseableCommandBlockSource/shouldInformAdmins()/call get", """
+                    return this.trackOutput && !this.closed && this.level.getGameRules().get(GameRules.COMMAND_BLOCK_OUTPUT); // Paper - add back source when output disabled
+        """);
+        //?}
         source.replace("before BaseCommandBlock/CloseableCommandBlockSource/sendSystemMessage(Component)/logical_complement", "after BaseCommandBlock/CloseableCommandBlockSource/sendSystemMessage(Component)/call now", """
                     if (this.trackOutput && !this.closed) { // Paper - add back source when output disabled
                         org.spigotmc.AsyncCatcher.catchOp("sendSystemMessage to a command block"); // Paper - Don't broadcast messages to command blocks

@@ -11,31 +11,31 @@ public final class Projectile implements SourceMixin {
         source.insert("before Projectile/readAdditionalSaveData(ValueInput)/access leftOwner", """
                 if (this instanceof net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl && this.level().paperConfig().fixes.disableUnloadedChunkEnderpearlExploit && this.level().paperConfig().misc.legacyEnderPearlBehavior) { this.owner = null; } // Paper - Reset pearls when they stop being ticked; Don't store shooter name for pearls to block enderpearl travel exploit
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Projectile/shootFromRotation(Entity, float, float, float, float, float)/call add", """
-                    // Paper start - allow disabling relative velocity
-                    if (!sourceMovement.isFinite()) {
-                        sourceMovement = Vec3.ZERO;
-                    }
-                    if (!source.level().paperConfig().misc.disableRelativeProjectileVelocity) {
-            """);
-            source.insert("after Projectile/shootFromRotation(Entity, float, float, float, float, float)/call add", """
-                    }
-                    // Paper end - allow disabling relative velocity
-            """);
-        } else {
-            source.insert("before Projectile/shootFromRotation(Entity, float, float, float, float, float)/call onGround", """
-                    // Paper start - allow disabling relative velocity
-                    if (!sourceMovement.isFinite()) {
-                        sourceMovement = Vec3.ZERO;
-                    }
-                    if (!source.level().paperConfig().misc.disableRelativeProjectileVelocity) {
-            """);
-            source.insert("after Projectile/shootFromRotation(Entity, float, float, float, float, float)/call onGround", """
-                    }
-                    // Paper end - allow disabling relative velocity
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before Projectile/shootFromRotation(Entity, float, float, float, float, float)/call onGround", """
+                // Paper start - allow disabling relative velocity
+                if (!sourceMovement.isFinite()) {
+                    sourceMovement = Vec3.ZERO;
+                }
+                if (!source.level().paperConfig().misc.disableRelativeProjectileVelocity) {
+        """);
+        source.insert("after Projectile/shootFromRotation(Entity, float, float, float, float, float)/call onGround", """
+                }
+                // Paper end - allow disabling relative velocity
+        """);
+        //?} else {
+        /*source.insert("before Projectile/shootFromRotation(Entity, float, float, float, float, float)/call add", """
+                // Paper start - allow disabling relative velocity
+                if (!sourceMovement.isFinite()) {
+                    sourceMovement = Vec3.ZERO;
+                }
+                if (!source.level().paperConfig().misc.disableRelativeProjectileVelocity) {
+        """);
+        source.insert("after Projectile/shootFromRotation(Entity, float, float, float, float, float)/call add", """
+                }
+                // Paper end - allow disabling relative velocity
+        """);
+        *///?}
         source.replace("Projectile/spawnProjectileFromRotation(Projectile.ProjectileFactory<T>, ServerLevel, ItemStack, LivingEntity, float, float, float)/use spawnProjectile", """
                 // Paper start - PlayerLaunchProjectileEvent
                 return spawnProjectileFromRotationDelayed(creator, serverLevel, itemStack, source, yOffset, pow, uncertainty).spawn();
@@ -141,31 +141,31 @@ public final class Projectile implements SourceMixin {
             // Paper end
 
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Projectile/canHitEntity(Entity)/call isPassengerOfSameVehicle", """
-                    // Paper start - Cancel hit for vanished entities
-                    if (owner instanceof net.minecraft.server.level.ServerPlayer) {
-                        org.bukkit.entity.Entity collided = entity.getBukkitEntity();
-                        org.bukkit.entity.Player shooter = (org.bukkit.entity.Player) owner.getBukkitEntity();
-                        if (!shooter.canSee(collided)) {
-                            return false;
-                        }
+        //? if >= 26.4.1 {
+        source.insert("before Projectile/canHitEntity(Entity)/call isPartOfSameEntityGraph", """
+                // Paper start - Cancel hit for vanished entities
+                if (owner instanceof net.minecraft.server.level.ServerPlayer) {
+                    org.bukkit.entity.Entity collided = entity.getBukkitEntity();
+                    org.bukkit.entity.Player shooter = (org.bukkit.entity.Player) owner.getBukkitEntity();
+                    if (!shooter.canSee(collided)) {
+                        return false;
                     }
-                    // Paper end - Cancel hit for vanished entities
-            """);
-        } else {
-            source.insert("before Projectile/canHitEntity(Entity)/call isPartOfSameEntityGraph", """
-                    // Paper start - Cancel hit for vanished entities
-                    if (owner instanceof net.minecraft.server.level.ServerPlayer) {
-                        org.bukkit.entity.Entity collided = entity.getBukkitEntity();
-                        org.bukkit.entity.Player shooter = (org.bukkit.entity.Player) owner.getBukkitEntity();
-                        if (!shooter.canSee(collided)) {
-                            return false;
-                        }
+                }
+                // Paper end - Cancel hit for vanished entities
+        """);
+        //?} else {
+        /*source.insert("before Projectile/canHitEntity(Entity)/call isPassengerOfSameVehicle", """
+                // Paper start - Cancel hit for vanished entities
+                if (owner instanceof net.minecraft.server.level.ServerPlayer) {
+                    org.bukkit.entity.Entity collided = entity.getBukkitEntity();
+                    org.bukkit.entity.Player shooter = (org.bukkit.entity.Player) owner.getBukkitEntity();
+                    if (!shooter.canSee(collided)) {
+                        return false;
                     }
-                    // Paper end - Cancel hit for vanished entities
-            """);
-        }
+                }
+                // Paper end - Cancel hit for vanished entities
+        """);
+        *///?}
         source.replace("before Projectile/lerpRotation(float, float)/less_than", "after Projectile/lerpRotation(float, float)/while_loop [2/2]", """
                 rotO += Math.round((rot - rotO) / 360.0F) * 360.0F; // Paper - stop large look changes from crashing the server
         """);

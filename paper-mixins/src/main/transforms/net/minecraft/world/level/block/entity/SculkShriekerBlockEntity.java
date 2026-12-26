@@ -16,25 +16,25 @@ public final class SculkShriekerBlockEntity implements SourceMixin {
             private static ServerPlayer tryGetPlayer0(final @Nullable Entity sourceEntity) {
             // Paper end - check global player list where appropriate
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before SculkShriekerBlockEntity/tryGetPlayer(Entity)/block [5/5]", """
-                    // Paper start - Backport MC-311924 fix
-                    } else if (sourceEntity instanceof ItemEntity item && item.getOwner() instanceof ServerPlayer player) {
-                        return player;
-                    } else if (sourceEntity instanceof net.minecraft.world.entity.decoration.BlockAttachedEntity entity
-                        && entity.getLastDamageSource() != null
-                        && entity.getLastDamageSource().getEntity() instanceof ServerPlayer player) {
-                        return player;
-            """);
-            source.replace("SculkShriekerBlockEntity/tryGetPlayer(Entity)/item", """
-                        return sourceEntity instanceof net.minecraft.world.entity.decoration.ArmorStand armorStand
-                            && armorStand.getLastDamageSource() != null
-                            && armorStand.getLastDamageSource().getEntity() instanceof ServerPlayer player
-                            ? player
-                            : null;
-            """);
-            source.insert("after SculkShriekerBlockEntity/tryGetPlayer(Entity)/if", "        // Paper end - Backport MC-311924 fix\n");
-        }
+        //? if < 26.4.1 {
+        /*source.insert("before SculkShriekerBlockEntity/tryGetPlayer(Entity)/block [5/5]", """
+                // Paper start - Backport MC-311924 fix
+                } else if (sourceEntity instanceof ItemEntity item && item.getOwner() instanceof ServerPlayer player) {
+                    return player;
+                } else if (sourceEntity instanceof net.minecraft.world.entity.decoration.BlockAttachedEntity entity
+                    && entity.getLastDamageSource() != null
+                    && entity.getLastDamageSource().getEntity() instanceof ServerPlayer player) {
+                    return player;
+        """);
+        source.replace("SculkShriekerBlockEntity/tryGetPlayer(Entity)/item", """
+                    return sourceEntity instanceof net.minecraft.world.entity.decoration.ArmorStand armorStand
+                        && armorStand.getLastDamageSource() != null
+                        && armorStand.getLastDamageSource().getEntity() instanceof ServerPlayer player
+                        ? player
+                        : null;
+        """);
+        source.insert("after SculkShriekerBlockEntity/tryGetPlayer(Entity)/if", "        // Paper end - Backport MC-311924 fix\n");
+        *///?}
         source.replace("SculkShriekerBlockEntity/trySummonWarden(ServerLevel)/call getBlockPos", """
                             EntityTypes.WARDEN, EntitySpawnReason.TRIGGERED, level, this.getBlockPos(), 20, 5, 6, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER, false, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL, null // Paper - Entity#getEntitySpawnReason
         """);

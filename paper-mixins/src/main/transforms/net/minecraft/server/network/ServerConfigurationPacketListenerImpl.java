@@ -37,11 +37,11 @@ public final class ServerConfigurationPacketListenerImpl implements SourceMixin 
         source.insert("before ServerConfigurationPacketListenerImpl/startConfiguration()/call getServerModName", """
                 new io.papermc.paper.event.connection.configuration.PlayerConnectionInitialConfigureEvent(this.paperConnection).callEvent(); // Paper
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("before ServerConfigurationPacketListenerImpl/startConfiguration()/call serverLinks", """
-                    this.paperConnection.sendSupportedChannels(); // Paper - send supported plugin channels during configuration
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before ServerConfigurationPacketListenerImpl/startConfiguration()/call serverLinks", """
+                this.paperConnection.sendSupportedChannels(); // Paper - send supported plugin channels during configuration
+        """);
+        //?}
         source.replace("before ServerConfigurationPacketListenerImpl/startConfiguration()/call isEmpty", "after ServerConfigurationPacketListenerImpl/startConfiguration()/call untrust", """
                 // Paper start
                 org.bukkit.craftbukkit.CraftServerLinks links = new org.bukkit.craftbukkit.CraftServerLinks(serverLinks);
@@ -80,11 +80,11 @@ public final class ServerConfigurationPacketListenerImpl implements SourceMixin 
                 this.connection.resourcePackStatus = org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.values()[packet.action().ordinal()]; // Paper
                 if (packet.action().isTerminal() && packet.id().equals(this.server.getServerResourcePack().map(MinecraftServer.ServerResourcePackInfo::id).orElse(null))) { // Paper - Ignore resource pack requests that are not vanilla
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("ServerConfigurationPacketListenerImpl/handleSelectKnownPacks(ServerboundSelectKnownPacks)/equal_to", """
-                    if (this.synchronizeRegistriesTask == null || this.currentTask != this.synchronizeRegistriesTask) {  // Paper - validate before sending
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ServerConfigurationPacketListenerImpl/handleSelectKnownPacks(ServerboundSelectKnownPacks)/equal_to", """
+                if (this.synchronizeRegistriesTask == null || this.currentTask != this.synchronizeRegistriesTask) {  // Paper - validate before sending
+        """);
+        //?}
         source.replace("ServerConfigurationPacketListenerImpl/handleConfigurationFinished(ServerboundFinishConfigurationPacket)/call canPlayerLogin", """
                     Component loginError = org.bukkit.craftbukkit.event.CraftEventFactory.handleLoginResult(playerList.canPlayerLogin(this.connection.getRemoteAddress(), new NameAndId(this.gameProfile)), this.paperConnection, this.connection, this.gameProfile, this.server, false); // Paper - Login event logic
         """);

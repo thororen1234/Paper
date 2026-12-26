@@ -7,29 +7,29 @@ public final class BellBlockEntity implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.insert("before BellBlockEntity/tick(Level, BlockPos, BlockState, BellBlockEntity, BellBlockEntity.ResonationEndAction)/use entity [5/12]", """
-                        // Paper start - Fix bell block entity memory leak
-                        if (!entity.resonating) {
-                            entity.nearbyEntities.clear();
-                        }
-                        // Paper end - Fix bell block entity memory leak
-            """);
-            source.insert("after BellBlockEntity/tick(Level, BlockPos, BlockState, BellBlockEntity, BellBlockEntity.ResonationEndAction)/call run", """
-                            entity.nearbyEntities.clear(); // Paper - Fix bell block entity memory leak
-            """);
-        } else {
-            source.insert("before BellBlockEntity/tick(Level, BlockPos, BlockState, BellBlockEntity, BellBlockEntity.ResonationEndAction)/use entity [5/12]", """
-                        // Paper start - Fix bell block entity memory leak
-                        if (!entity.resonating) {
-                            entity.nearbyEntities = null;
-                        }
-                        // Paper end - Fix bell block entity memory leak
-            """);
-            source.insert("after BellBlockEntity/tick(Level, BlockPos, BlockState, BellBlockEntity, BellBlockEntity.ResonationEndAction)/call run", """
-                            entity.nearbyEntities = null; // Paper - Fix bell block entity memory leak
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before BellBlockEntity/tick(Level, BlockPos, BlockState, BellBlockEntity, BellBlockEntity.ResonationEndAction)/use entity [5/12]", """
+                    // Paper start - Fix bell block entity memory leak
+                    if (!entity.resonating) {
+                        entity.nearbyEntities = null;
+                    }
+                    // Paper end - Fix bell block entity memory leak
+        """);
+        source.insert("after BellBlockEntity/tick(Level, BlockPos, BlockState, BellBlockEntity, BellBlockEntity.ResonationEndAction)/call run", """
+                        entity.nearbyEntities = null; // Paper - Fix bell block entity memory leak
+        """);
+        //?} else {
+        /*source.insert("before BellBlockEntity/tick(Level, BlockPos, BlockState, BellBlockEntity, BellBlockEntity.ResonationEndAction)/use entity [5/12]", """
+                    // Paper start - Fix bell block entity memory leak
+                    if (!entity.resonating) {
+                        entity.nearbyEntities.clear();
+                    }
+                    // Paper end - Fix bell block entity memory leak
+        """);
+        source.insert("after BellBlockEntity/tick(Level, BlockPos, BlockState, BellBlockEntity, BellBlockEntity.ResonationEndAction)/call run", """
+                        entity.nearbyEntities.clear(); // Paper - Fix bell block entity memory leak
+        """);
+        *///?}
         source.insert("tail BellBlockEntity/updateEntities()", """
 
                 this.nearbyEntities.removeIf(e -> !e.isAlive()); // Paper - Fix bell block entity memory leak

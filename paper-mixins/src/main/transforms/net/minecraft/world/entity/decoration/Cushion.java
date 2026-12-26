@@ -19,10 +19,10 @@ public final class Cushion implements SourceMixin {
         source.insert("before Cushion/tickAtCheckInterval()/call entityInside", """
                         this.insideEffectCollector.advanceStep(0, blockPos); // Paper - track position inside effect was triggered on
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Cushion/thunderHit(ServerLevel, LightningBolt)/call kill", """
-                        this.kill(level, this.damageSources().lightningBolt()); // Paper - Backport MC-311924 fix
-            """);
-        }
+        //? if < 26.4.1 {
+        /*source.replace("Cushion/thunderHit(ServerLevel, LightningBolt)/call kill", """
+                    this.kill(level, this.damageSources().lightningBolt()); // Paper - Backport MC-311924 fix
+        """);
+        *///?}
     }
 }

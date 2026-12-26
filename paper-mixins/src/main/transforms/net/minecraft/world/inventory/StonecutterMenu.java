@@ -30,47 +30,47 @@ public final class StonecutterMenu implements SourceMixin {
             }
             // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before StonecutterMenu/<init>(int, Inventory, ContainerLevelAccess)/access inputSlot", """
-                    // Paper start
-                    this.container = new SimpleContainer(this.createBlockHolder(access), 1) { // Paper - Add missing InventoryHolders
-                        @Override
-                        public void setChanged() {
-                            super.setChanged();
-                            StonecutterMenu.this.slotsChanged(this);
-                            StonecutterMenu.this.slotUpdateListener.run();
-                        }
-                        // CraftBukkit start
-                        @Override
-                        public org.bukkit.Location getLocation() {
-                            return access.getLocation();
-                        }
-                        // CraftBukkit end
-                    };
-                    this.resultContainer = new ResultContainer(this.createBlockHolder(access)); // Paper - Add missing InventoryHolders
-                    // Paper end
-            """);
-        } else {
-            source.insert("before StonecutterMenu/<init>(int, Inventory, ContainerLevelAccess)/access INPUT", """
-                    // Paper start
-                    this.container = new SimpleContainer(this.createBlockHolder(access), 1) { // Paper - Add missing InventoryHolders
-                        @Override
-                        public void setChanged() {
-                            super.setChanged();
-                            StonecutterMenu.this.slotsChanged(this);
-                            StonecutterMenu.this.slotUpdateListener.run();
-                        }
-                        // CraftBukkit start
-                        @Override
-                        public org.bukkit.Location getLocation() {
-                            return access.getLocation();
-                        }
-                        // CraftBukkit end
-                    };
-                    this.resultContainer = new ResultContainer(this.createBlockHolder(access)); // Paper - Add missing InventoryHolders
-                    // Paper end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before StonecutterMenu/<init>(int, Inventory, ContainerLevelAccess)/access INPUT", """
+                // Paper start
+                this.container = new SimpleContainer(this.createBlockHolder(access), 1) { // Paper - Add missing InventoryHolders
+                    @Override
+                    public void setChanged() {
+                        super.setChanged();
+                        StonecutterMenu.this.slotsChanged(this);
+                        StonecutterMenu.this.slotUpdateListener.run();
+                    }
+                    // CraftBukkit start
+                    @Override
+                    public org.bukkit.Location getLocation() {
+                        return access.getLocation();
+                    }
+                    // CraftBukkit end
+                };
+                this.resultContainer = new ResultContainer(this.createBlockHolder(access)); // Paper - Add missing InventoryHolders
+                // Paper end
+        """);
+        //?} else {
+        /*source.insert("before StonecutterMenu/<init>(int, Inventory, ContainerLevelAccess)/access inputSlot", """
+                // Paper start
+                this.container = new SimpleContainer(this.createBlockHolder(access), 1) { // Paper - Add missing InventoryHolders
+                    @Override
+                    public void setChanged() {
+                        super.setChanged();
+                        StonecutterMenu.this.slotsChanged(this);
+                        StonecutterMenu.this.slotUpdateListener.run();
+                    }
+                    // CraftBukkit start
+                    @Override
+                    public org.bukkit.Location getLocation() {
+                        return access.getLocation();
+                    }
+                    // CraftBukkit end
+                };
+                this.resultContainer = new ResultContainer(this.createBlockHolder(access)); // Paper - Add missing InventoryHolders
+                // Paper end
+        """);
+        *///?}
         source.insert("after StonecutterMenu/<init>(int, Inventory, ContainerLevelAccess)/call addDataSlot", """
                 this.player = (org.bukkit.entity.Player) inventory.player.getBukkitEntity(); // CraftBukkit
         """);

@@ -7,51 +7,51 @@ public final class CropBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("before CropBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", "after CropBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call setBlock", """
-                            // Spigot start
-                            int modifier = 100;
-                            if (this == Blocks.BEETROOTS) {
-                                modifier = level.spigotConfig.beetrootModifier;
-                            } else if (this == Blocks.CARROTS) {
-                                modifier = level.spigotConfig.carrotModifier;
-                            } else if (this == Blocks.POTATOES) {
-                                modifier = level.spigotConfig.potatoModifier;
-                            // Paper start - Fix Spigot growth modifiers
-                            } else if (this == Blocks.TORCHFLOWER_CROP) {
-                                modifier = level.spigotConfig.torchFlowerModifier;
-                            // Paper end - Fix Spigot growth modifiers
-                            } else if (this == Blocks.WHEAT) {
-                                modifier = level.spigotConfig.wheatModifier;
-                            }
+        //? if >= 26.4.1 {
+        source.replace("before CropBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", "after CropBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call setBlock", """
+                        // Spigot start
+                        int modifier = 100;
+                        if (this == Blocks.BEETROOTS) {
+                            modifier = level.paperConfig().growthModifiers.beetroot;
+                        } else if (this == Blocks.CARROTS) {
+                            modifier = level.paperConfig().growthModifiers.carrot;
+                        } else if (this == Blocks.POTATOES) {
+                            modifier = level.paperConfig().growthModifiers.potato;
+                        // Paper start - Fix Spigot growth modifiers
+                        } else if (this == Blocks.TORCHFLOWER_CROP) {
+                            modifier = level.paperConfig().growthModifiers.torchFlower;
+                        // Paper end - Fix Spigot growth modifiers
+                        } else if (this == Blocks.WHEAT) {
+                            modifier = level.paperConfig().growthModifiers.wheat;
+                        }
 
-                            if (random.nextFloat() < (modifier / (100.0F * (Math.floor((25.0F / growthSpeed) + 1))))) { // Spigot - SPIGOT-7159: Better modifier resolution
-                                // Spigot end
-                                org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos, this.getStateForAge(age + 1), Block.UPDATE_CLIENTS); // CraftBukkit
-            """);
-        } else {
-            source.replace("before CropBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", "after CropBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call setBlock", """
-                            // Spigot start
-                            int modifier = 100;
-                            if (this == Blocks.BEETROOTS) {
-                                modifier = level.paperConfig().growthModifiers.beetroot;
-                            } else if (this == Blocks.CARROTS) {
-                                modifier = level.paperConfig().growthModifiers.carrot;
-                            } else if (this == Blocks.POTATOES) {
-                                modifier = level.paperConfig().growthModifiers.potato;
-                            // Paper start - Fix Spigot growth modifiers
-                            } else if (this == Blocks.TORCHFLOWER_CROP) {
-                                modifier = level.paperConfig().growthModifiers.torchFlower;
-                            // Paper end - Fix Spigot growth modifiers
-                            } else if (this == Blocks.WHEAT) {
-                                modifier = level.paperConfig().growthModifiers.wheat;
-                            }
+                        if (random.nextFloat() < (modifier / (100.0F * (Math.floor((25.0F / growthSpeed) + 1))))) { // Spigot - SPIGOT-7159: Better modifier resolution
+                            // Spigot end
+                            org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos, this.getStateForAge(age + 1), Block.UPDATE_CLIENTS); // CraftBukkit
+        """);
+        //?} else {
+        /*source.replace("before CropBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", "after CropBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call setBlock", """
+                        // Spigot start
+                        int modifier = 100;
+                        if (this == Blocks.BEETROOTS) {
+                            modifier = level.spigotConfig.beetrootModifier;
+                        } else if (this == Blocks.CARROTS) {
+                            modifier = level.spigotConfig.carrotModifier;
+                        } else if (this == Blocks.POTATOES) {
+                            modifier = level.spigotConfig.potatoModifier;
+                        // Paper start - Fix Spigot growth modifiers
+                        } else if (this == Blocks.TORCHFLOWER_CROP) {
+                            modifier = level.spigotConfig.torchFlowerModifier;
+                        // Paper end - Fix Spigot growth modifiers
+                        } else if (this == Blocks.WHEAT) {
+                            modifier = level.spigotConfig.wheatModifier;
+                        }
 
-                            if (random.nextFloat() < (modifier / (100.0F * (Math.floor((25.0F / growthSpeed) + 1))))) { // Spigot - SPIGOT-7159: Better modifier resolution
-                                // Spigot end
-                                org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos, this.getStateForAge(age + 1), Block.UPDATE_CLIENTS); // CraftBukkit
-            """);
-        }
+                        if (random.nextFloat() < (modifier / (100.0F * (Math.floor((25.0F / growthSpeed) + 1))))) { // Spigot - SPIGOT-7159: Better modifier resolution
+                            // Spigot end
+                            org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos, this.getStateForAge(age + 1), Block.UPDATE_CLIENTS); // CraftBukkit
+        """);
+        *///?}
         source.replace("CropBlock/growCrops(Level, BlockPos, BlockState)/call setBlock", """
                 org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos, this.getStateForAge(age), Block.UPDATE_CLIENTS); // CraftBukkit
         """);

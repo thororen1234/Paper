@@ -50,11 +50,11 @@ public final class ServerPlayerGameMode implements SourceMixin {
                     BlockState blockState = this.level.getBlockStateIfLoaded(this.delayedDestroyPos); // Paper - Don't allow digging into unloaded chunks
                     if (blockState == null || blockState.isAir()) { // Paper - Don't allow digging into unloaded chunks
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerPlayerGameMode/tick()/destroyProgress", """
-                            float destroyProgress = this.incrementDestroyProgress(blockState, this.delayedDestroyPos, this.gameTicks - this.delayedTickStart); // Paper - fix delayed destroy using the start tick as ticks spent destroying
-            """);
-        }
+        //? if < 26.4.1 {
+        /*source.replace("ServerPlayerGameMode/tick()/destroyProgress", """
+                        float destroyProgress = this.incrementDestroyProgress(blockState, this.delayedDestroyPos, this.gameTicks - this.delayedTickStart); // Paper - fix delayed destroy using the start tick as ticks spent destroying
+        """);
+        *///?}
         source.replace("ServerPlayerGameMode/tick()/call getBlockState [2/2]", """
                     // Paper start - Don't allow digging into unloaded chunks; don't want to do same logic as above, return instead
                     BlockState blockState = this.level.getBlockStateIfLoaded(this.destroyPos);

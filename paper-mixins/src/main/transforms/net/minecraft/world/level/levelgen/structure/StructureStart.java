@@ -36,22 +36,22 @@ public final class StructureStart implements SourceMixin {
         source.insert("after StructureStart/placeInChunk(WorldGenLevel, StructureManager, ChunkGenerator, RandomSource, BoundingBox, ChunkPos)/enhanced_for_loop", """
                     // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before StructureStart/createTag(StructurePieceSerializationContext, ChunkPos)/call isValid", """
-                    // CraftBukkit start - store persistent data in nbt
-                    if (!this.persistentDataContainer.isEmpty()) {
-                        tag.put("StructureBukkitValues", this.persistentDataContainer.toTagCompound());
-                    }
-                    // CraftBukkit end
-            """);
-        } else {
-            source.insert("before StructureStart/createTag(StructurePieceSerializationContext, ChunkPos)/call x", """
-                    // CraftBukkit start - store persistent data in nbt
-                    if (!this.persistentDataContainer.isEmpty()) {
-                        tag.put("StructureBukkitValues", this.persistentDataContainer.toTagCompound());
-                    }
-                    // CraftBukkit end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before StructureStart/createTag(StructurePieceSerializationContext, ChunkPos)/call x", """
+                // CraftBukkit start - store persistent data in nbt
+                if (!this.persistentDataContainer.isEmpty()) {
+                    tag.put("StructureBukkitValues", this.persistentDataContainer.toTagCompound());
+                }
+                // CraftBukkit end
+        """);
+        //?} else {
+        /*source.insert("before StructureStart/createTag(StructurePieceSerializationContext, ChunkPos)/call isValid", """
+                // CraftBukkit start - store persistent data in nbt
+                if (!this.persistentDataContainer.isEmpty()) {
+                    tag.put("StructureBukkitValues", this.persistentDataContainer.toTagCompound());
+                }
+                // CraftBukkit end
+        """);
+        *///?}
     }
 }

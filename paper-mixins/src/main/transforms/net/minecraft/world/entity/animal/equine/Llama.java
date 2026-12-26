@@ -15,15 +15,15 @@ public final class Llama implements SourceMixin {
         source.replace("Llama/handleEating(Player, ItemStack)/call setInLove", """
                         this.setInLove(player, itemStack.copy()); // Paper - Fix EntityBreedEvent copying
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Llama/handleEating(Player, ItemStack)/call heal", """
-                        this.heal(heal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
-            """);
-        } else {
-            source.replace("Llama/handleEating(Player, ItemStack)/call healNaturally", """
-                        this.healNaturally(heal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Llama/handleEating(Player, ItemStack)/call healNaturally", """
+                    this.healNaturally(heal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
+        """);
+        //?} else {
+        /*source.replace("Llama/handleEating(Player, ItemStack)/call heal", """
+                    this.heal(heal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
+        """);
+        *///?}
         source.replace("Llama/getMaxTemper()/return", "        return super.getMaxTemper(); // Paper - Missing entity API; delegate to parent\n");
     }
 }

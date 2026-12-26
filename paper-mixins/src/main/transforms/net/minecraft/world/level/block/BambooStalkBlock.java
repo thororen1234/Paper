@@ -7,15 +7,15 @@ public final class BambooStalkBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("BambooStalkBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
-                        if (random.nextFloat() < (level.spigotConfig.bambooModifier / (100.0F * 3)) && level.isEmptyBlock(pos.above()) && level.getRawBrightness(pos.above(), 0) >= 9) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        } else {
-            source.replace("BambooStalkBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
-                        if (random.nextFloat() < (level.paperConfig().growthModifiers.bamboo / (100.0F * 3)) && level.isEmptyBlock(pos.above()) && level.getRawBrightness(pos.above(), 0) >= 9) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("BambooStalkBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
+                    if (random.nextFloat() < (level.paperConfig().growthModifiers.bamboo / (100.0F * 3)) && level.isEmptyBlock(pos.above()) && level.getRawBrightness(pos.above(), 0) >= 9) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        //?} else {
+        /*source.replace("BambooStalkBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
+                    if (random.nextFloat() < (level.spigotConfig.bambooModifier / (100.0F * 3)) && level.isEmptyBlock(pos.above()) && level.getRawBrightness(pos.above(), 0) >= 9) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        *///?}
         source.replace("BambooStalkBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/less_than", """
                         if (height < level.paperConfig().maxGrowthHeight.bamboo.max) { // Paper - Configurable cactus/bamboo/reed growth height
         """);

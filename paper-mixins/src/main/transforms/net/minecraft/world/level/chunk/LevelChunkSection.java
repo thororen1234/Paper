@@ -149,49 +149,49 @@ public final class LevelChunkSection implements SourceMixin {
                             for (int k = 0; k < paletteCount; ++k) {
                                 tickingBlocks.add(raw[k]);
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/if [2/4]", "                }\n");
-            source.replace("before LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/call getFluidState", "after LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/if [4/4]", """
-                            final FluidState fluid = state.getFluidState();
+        //? if >= 26.4.1 {
+        source.insert("after LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/if [2/4]", """
+                        }
 
-                            if (!fluid.isEmpty()) {
-                                this.fluidCount += (short)paletteCount;
-                                if (fluid.isRandomlyTicking()) {
-                                    this.tickingFluidCount += (short)paletteCount;
-            """);
-        } else {
-            source.insert("after LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/if [2/4]", """
-                            }
+                        final FluidState fluid = state.getFluidState();
+        """);
+        source.replace("before LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/call getFluidState", "after LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/if [4/4]", """
+                        if (!fluid.isEmpty()) {
+                            this.fluidCount += (short)paletteCount;
+                            if (fluid.isRandomlyTicking()) {
+                                this.tickingFluidCount += (short)paletteCount;
+        """);
+        //?} else {
+        /*source.insert("after LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/if [2/4]", "                }\n");
+        source.replace("before LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/call getFluidState", "after LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/if [4/4]", """
+                        final FluidState fluid = state.getFluidState();
 
-                            final FluidState fluid = state.getFluidState();
-            """);
-            source.replace("before LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/call getFluidState", "after LevelChunkSection/recalcBlockCounts()/BlockCounter/accept(BlockState, int)/if [4/4]", """
-                            if (!fluid.isEmpty()) {
-                                this.fluidCount += (short)paletteCount;
-                                if (fluid.isRandomlyTicking()) {
-                                    this.tickingFluidCount += (short)paletteCount;
-            """);
-        }
+                        if (!fluid.isEmpty()) {
+                            this.fluidCount += (short)paletteCount;
+                            if (fluid.isRandomlyTicking()) {
+                                this.tickingFluidCount += (short)paletteCount;
+        """);
+        *///?}
         source.replace("after LevelChunkSection/recalcBlockCounts()/BlockCounter", "after LevelChunkSection/recalcBlockCounts()/access tickingFluidCount", """
                 // Paper end - block counting
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("tail LevelChunkSection/read(FriendlyByteBuf)", """
-                    // Paper start - block counting
-                    this.isClient = true;
-                    // force has special colliding blocks to be true
-                    this.specialCollidingBlocks = this.nonEmptyBlockCount != (short)0 && this.maybeHas(ca.spottedleaf.moonrise.patches.collisions.CollisionUtil::isSpecialCollidingBlock) ? CLIENT_FORCED_SPECIAL_COLLIDING_BLOCKS : (short)0;
-                    // Paper end - block counting
-            """);
-        } else {
-            source.insert("after LevelChunkSection/readBiomes(FriendlyByteBuf)/assignment", """
-                    // Paper start - block counting
-                    this.isClient = true;
-                    // force has special colliding blocks to be true
-                    this.specialCollidingBlocks = this.nonEmptyBlockCount != (short)0 && this.maybeHas(ca.spottedleaf.moonrise.patches.collisions.CollisionUtil::isSpecialCollidingBlock) ? CLIENT_FORCED_SPECIAL_COLLIDING_BLOCKS : (short)0;
-                    // Paper end - block counting
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after LevelChunkSection/readBiomes(FriendlyByteBuf)/assignment", """
+                // Paper start - block counting
+                this.isClient = true;
+                // force has special colliding blocks to be true
+                this.specialCollidingBlocks = this.nonEmptyBlockCount != (short)0 && this.maybeHas(ca.spottedleaf.moonrise.patches.collisions.CollisionUtil::isSpecialCollidingBlock) ? CLIENT_FORCED_SPECIAL_COLLIDING_BLOCKS : (short)0;
+                // Paper end - block counting
+        """);
+        //?} else {
+        /*source.insert("tail LevelChunkSection/read(FriendlyByteBuf)", """
+                // Paper start - block counting
+                this.isClient = true;
+                // force has special colliding blocks to be true
+                this.specialCollidingBlocks = this.nonEmptyBlockCount != (short)0 && this.maybeHas(ca.spottedleaf.moonrise.patches.collisions.CollisionUtil::isSpecialCollidingBlock) ? CLIENT_FORCED_SPECIAL_COLLIDING_BLOCKS : (short)0;
+                // Paper end - block counting
+        """);
+        *///?}
         source.insert("before LevelChunkSection/write(FriendlyByteBuf)", "    @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper - Anti-Xray\n");
         source.insert("before LevelChunkSection/write(FriendlyByteBuf)/access nonEmptyBlockCount", """
                 // Paper start - Anti-Xray - Add parameters
@@ -204,45 +204,45 @@ public final class LevelChunkSection implements SourceMixin {
                 this.states.write(buffer, chunkPacketInfo, chunkSectionIndex); // Paper - Anti-Xray
                 this.biomes.write(buffer, null, chunkSectionIndex); // Paper - Anti-Xray
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before LevelChunkSection/fillBiomesFromNoise(BiomeResolver, int, int, int)", "after LevelChunkSection/fillBiomesFromNoise(BiomeResolver, int, int, int)/size", """
-                // CraftBukkit start
-                public void setNoiseBiome(int quartX, int quartY, int quartZ, Holder<Biome> biome) {
-                    this.biomes.set(quartX, quartY, quartZ, biome);
-                }
-                // CraftBukkit end
-            """);
-            source.replace("before LevelChunkSection/fillBiomesFromNoise(BiomeResolver, int, int, int)/x", "after LevelChunkSection/fillBiomesFromNoise(BiomeResolver, int, int, int)/call getNoiseBiome", """
-                public void fillBiomesFromNoise(final BiomeResolver biomeResolver, final int quartMinX, final int quartMinY, final int quartMinZ) {
-                    // Paper start - optimise chunk generation
-                    // Seed the palette with the biome at (0, 0, 0) and fill every other position once, so that
-                    // every palette entry is present in the generated section. This also keeps uniform sections
-                    // in a single-value palette instead of retaining an unused default biome.
-                    // Sampling order must match Vanilla, as the RTree caches the last result (MC-241546).
-                    final Holder<Biome> first = biomeResolver.getNoiseBiome(quartMinX, quartMinY, quartMinZ);
-                    final PalettedContainer<Holder<Biome>> newBiomes = new PalettedContainer<>(first, this.biomes.strategy, null); // Paper - Anti-Xray
+        //? if >= 26.4.1 {
+        source.insert("before LevelChunkSection/fillBiome(BiomeResolver, int, int, int)", """
+            // CraftBukkit start
+            public void setBiome(final int x, final int y, final int z, final Holder<Biome> biome) {
+                this.biomes.set(x, y, z, biome);
+            }
+            // CraftBukkit end
 
-                    for (int x = 0; x < 4; ++x) {
-                        for (int y = 0; y < 4; ++y) {
-                            // Skip (0, 0, 0): the initial value already fills it, so do not sample it again.
-                            final int startZ = x == 0 && y == 0 ? 1 : 0;
-                            for (int z = startZ; z < 4; ++z) {
-                                // Avoid reading the old value.
-                                newBiomes.set(
-                                    (y << 4) | (z << 2) | x,
-                                    biomeResolver.getNoiseBiome(quartMinX + x, quartMinY + y, quartMinZ + z)
-                                );
-            """);
-            source.insert("after LevelChunkSection/fillBiomesFromNoise(BiomeResolver, int, int, int)/assignment", "        // Paper end - optimise chunk generation\n");
-        } else {
-            source.insert("before LevelChunkSection/fillBiome(BiomeResolver, int, int, int)", """
-                // CraftBukkit start
-                public void setBiome(final int x, final int y, final int z, final Holder<Biome> biome) {
-                    this.biomes.set(x, y, z, biome);
-                }
-                // CraftBukkit end
+        """);
+        //?} else {
+        /*source.replace("before LevelChunkSection/fillBiomesFromNoise(BiomeResolver, int, int, int)", "after LevelChunkSection/fillBiomesFromNoise(BiomeResolver, int, int, int)/size", """
+            // CraftBukkit start
+            public void setNoiseBiome(int quartX, int quartY, int quartZ, Holder<Biome> biome) {
+                this.biomes.set(quartX, quartY, quartZ, biome);
+            }
+            // CraftBukkit end
+        """);
+        source.replace("before LevelChunkSection/fillBiomesFromNoise(BiomeResolver, int, int, int)/x", "after LevelChunkSection/fillBiomesFromNoise(BiomeResolver, int, int, int)/call getNoiseBiome", """
+            public void fillBiomesFromNoise(final BiomeResolver biomeResolver, final int quartMinX, final int quartMinY, final int quartMinZ) {
+                // Paper start - optimise chunk generation
+                // Seed the palette with the biome at (0, 0, 0) and fill every other position once, so that
+                // every palette entry is present in the generated section. This also keeps uniform sections
+                // in a single-value palette instead of retaining an unused default biome.
+                // Sampling order must match Vanilla, as the RTree caches the last result (MC-241546).
+                final Holder<Biome> first = biomeResolver.getNoiseBiome(quartMinX, quartMinY, quartMinZ);
+                final PalettedContainer<Holder<Biome>> newBiomes = new PalettedContainer<>(first, this.biomes.strategy, null); // Paper - Anti-Xray
 
-            """);
-        }
+                for (int x = 0; x < 4; ++x) {
+                    for (int y = 0; y < 4; ++y) {
+                        // Skip (0, 0, 0): the initial value already fills it, so do not sample it again.
+                        final int startZ = x == 0 && y == 0 ? 1 : 0;
+                        for (int z = startZ; z < 4; ++z) {
+                            // Avoid reading the old value.
+                            newBiomes.set(
+                                (y << 4) | (z << 2) | x,
+                                biomeResolver.getNoiseBiome(quartMinX + x, quartMinY + y, quartMinZ + z)
+                            );
+        """);
+        source.insert("after LevelChunkSection/fillBiomesFromNoise(BiomeResolver, int, int, int)/assignment", "        // Paper end - optimise chunk generation\n");
+        *///?}
     }
 }

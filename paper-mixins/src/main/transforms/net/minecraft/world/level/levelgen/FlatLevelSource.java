@@ -15,15 +15,15 @@ public final class FlatLevelSource implements SourceMixin {
                 super(biomeSource, Util.memoize(generatorSettings::adjustGenerationSettings));
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("FlatLevelSource/createState(HolderLookup<StructureSet>, RandomState, long)/levelSeed", """
-                public ChunkGeneratorStructureState createState(final HolderLookup<StructureSet> structureSets, final RandomState randomState, final long levelSeed, final org.spigotmc.SpigotWorldConfig config) { // Spigot
-            """);
-        } else {
-            source.replace("FlatLevelSource/createState(HolderLookup<StructureSet>, RandomState, long)/levelSeed", """
-                public ChunkGeneratorStructureState createState(final HolderLookup<StructureSet> structureSets, final RandomState randomState, final long levelSeed, final io.papermc.paper.configuration.WorldConfiguration config) { // Spigot
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("FlatLevelSource/createState(HolderLookup<StructureSet>, RandomState, long)/levelSeed", """
+            public ChunkGeneratorStructureState createState(final HolderLookup<StructureSet> structureSets, final RandomState randomState, final long levelSeed, final io.papermc.paper.configuration.WorldConfiguration config) { // Spigot
+        """);
+        //?} else {
+        /*source.replace("FlatLevelSource/createState(HolderLookup<StructureSet>, RandomState, long)/levelSeed", """
+            public ChunkGeneratorStructureState createState(final HolderLookup<StructureSet> structureSets, final RandomState randomState, final long levelSeed, final org.spigotmc.SpigotWorldConfig config) { // Spigot
+        """);
+        *///?}
         source.replace("FlatLevelSource/createState(HolderLookup<StructureSet>, RandomState, long)/call getOrigin", """
                 return ChunkGeneratorStructureState.createForFlat(randomState, levelSeed, this.getOrigin(randomState), this.biomeSource, structures, config); // Spigot
         """);

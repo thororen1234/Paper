@@ -44,7 +44,7 @@ public final class Generate {
                     final Path relative = vanilla.relativize(input);
                     final String name = relative.toString().replace('\\', '.').replace('/', '.').replaceFirst("\\.java$", "");
                     final Class<? extends SourceMixin> type = Class.forName("io.papermc.paper.transforms." + name).asSubclass(SourceMixin.class);
-                    final Source source = new Source(version, new Anchors(unit, positions));
+                    final Source source = new Source(new Anchors(unit, positions));
                     final Path destination = output.resolve(relative);
                     Files.createDirectories(destination.getParent());
                     try {

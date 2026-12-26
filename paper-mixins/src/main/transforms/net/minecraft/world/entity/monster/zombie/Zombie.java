@@ -14,35 +14,35 @@ public final class Zombie implements SourceMixin {
             // Paper end
         """);
         source.replace("Zombie/breakDoorGoal", "    private final BreakDoorGoal breakDoorGoal; // Paper - move down\n");
-        if (source.version().equals("26.3")) {
-            source.replace("after Zombie/call handleAttributes", "after Zombie/drowningTracker", """
-                ).setEventReasons(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DROWNED, org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED); // Paper - Spawn reason for drownned
-                private boolean shouldBurnInDay = true; // Paper - Add more Zombie API
-            """);
-        } else {
-            source.insert("before Zombie/drowningTracker", "    private boolean shouldBurnInDay = true; // Paper - Add more Zombie API\n");
-            source.replace("after Zombie/call handleAttributes [1/2]", "after Zombie/drowningTracker", """
-                ).setEventReasons(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DROWNED, org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED); // Paper - Spawn reason for drownned
-            """);
-            source.replace("after Zombie/call handleAttributes [2/2]", "after Zombie/freezingTracker", """
-                ).setEventReasons(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.FROZEN, org.bukkit.event.entity.EntityTransformEvent.TransformReason.FROZEN); // Paper - Spawn reason for freezing - TODO - snapshot - maybe another reason?
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before Zombie/drowningTracker", "    private boolean shouldBurnInDay = true; // Paper - Add more Zombie API\n");
+        source.replace("after Zombie/call handleAttributes [1/2]", "after Zombie/drowningTracker", """
+            ).setEventReasons(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DROWNED, org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED); // Paper - Spawn reason for drownned
+        """);
+        source.replace("after Zombie/call handleAttributes [2/2]", "after Zombie/freezingTracker", """
+            ).setEventReasons(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.FROZEN, org.bukkit.event.entity.EntityTransformEvent.TransformReason.FROZEN); // Paper - Spawn reason for freezing - TODO - snapshot - maybe another reason?
+        """);
+        //?} else {
+        /*source.replace("after Zombie/call handleAttributes", "after Zombie/drowningTracker", """
+            ).setEventReasons(org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DROWNED, org.bukkit.event.entity.EntityTransformEvent.TransformReason.DROWNED); // Paper - Spawn reason for drownned
+            private boolean shouldBurnInDay = true; // Paper - Add more Zombie API
+        """);
+        *///?}
         source.insert("after Zombie/<init>(EntityType<? extends Zombie>, Level)/call super", """
                 this.breakDoorGoal = new BreakDoorGoal(this, com.google.common.base.Predicates.in(level.paperConfig().entities.behavior.doorBreakingDifficulty.getOrDefault(type, level.paperConfig().entities.behavior.doorBreakingDifficulty.get(EntityTypes.ZOMBIE)))); // Paper - Configurable door breaking difficulty
         """);
         source.replace("Zombie/registerGoals()/double_literal", """
                 if (this.level().paperConfig().entities.behavior.zombiesTargetTurtleEggs) this.goalSelector.addGoal(4, new Zombie.ZombieAttackTurtleEggGoal(this, 1.0, 3)); // Paper - Add zombie targets turtle egg config
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Zombie/addBehaviourGoals()/use AbstractVillager", """
-                    if (this.level().spigotConfig.zombieAggressiveTowardsVillager) this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false)); // Spigot
-            """);
-        } else {
-            source.replace("Zombie/addBehaviourGoals()/use AbstractVillager", """
-                    if (this.level().paperConfig().entities.behavior.zombieAggressiveTowardsVillager) this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false)); // Spigot
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Zombie/addBehaviourGoals()/use AbstractVillager", """
+                if (this.level().paperConfig().entities.behavior.zombieAggressiveTowardsVillager) this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false)); // Spigot
+        """);
+        //?} else {
+        /*source.replace("Zombie/addBehaviourGoals()/use AbstractVillager", """
+                if (this.level().spigotConfig.zombieAggressiveTowardsVillager) this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false)); // Spigot
+        """);
+        *///?}
         source.insert("before Zombie/getBaseExperienceReward(ServerLevel)/call isBaby", """
                 final int previousReward = this.xpReward; // Paper - store previous value to reset after calculating XP reward
         """);
@@ -104,21 +104,21 @@ public final class Zombie implements SourceMixin {
                         }
                         // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after Zombie/addAdditionalSaveData(ValueOutput)/access drowningTracker", """
-                    output.putBoolean("Paper.ShouldBurnInDay", this.shouldBurnInDay); // Paper - Add more Zombie API
-            """);
-            source.insert("after Zombie/readAdditionalSaveData(ValueInput)/access drowningTracker", """
-                    this.shouldBurnInDay = input.getBooleanOr("Paper.ShouldBurnInDay", true); // Paper - Add more Zombie API
-            """);
-        } else {
-            source.insert("before Zombie/addAdditionalSaveData(ValueOutput)/call convertsInWater", """
-                    output.putBoolean("Paper.ShouldBurnInDay", this.shouldBurnInDay); // Paper - Add more Zombie API
-            """);
-            source.insert("before Zombie/readAdditionalSaveData(ValueInput)/call convertsInWater", """
-                    this.shouldBurnInDay = input.getBooleanOr("Paper.ShouldBurnInDay", true); // Paper - Add more Zombie API
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before Zombie/addAdditionalSaveData(ValueOutput)/call convertsInWater", """
+                output.putBoolean("Paper.ShouldBurnInDay", this.shouldBurnInDay); // Paper - Add more Zombie API
+        """);
+        source.insert("before Zombie/readAdditionalSaveData(ValueInput)/call convertsInWater", """
+                this.shouldBurnInDay = input.getBooleanOr("Paper.ShouldBurnInDay", true); // Paper - Add more Zombie API
+        """);
+        //?} else {
+        /*source.insert("after Zombie/addAdditionalSaveData(ValueOutput)/access drowningTracker", """
+                output.putBoolean("Paper.ShouldBurnInDay", this.shouldBurnInDay); // Paper - Add more Zombie API
+        """);
+        source.insert("after Zombie/readAdditionalSaveData(ValueInput)/access drowningTracker", """
+                this.shouldBurnInDay = input.getBooleanOr("Paper.ShouldBurnInDay", true); // Paper - Add more Zombie API
+        """);
+        *///?}
         source.replace("before Zombie/killedEntity(ServerLevel, LivingEntity, DamageSource)/equal_to", "after Zombie/killedEntity(ServerLevel, LivingEntity, DamageSource)/call nextBoolean", """
                 final double fallbackChance = level.getDifficulty() == Difficulty.HARD ? 100 : level.getDifficulty() == Difficulty.NORMAL ? 50 : 0; // Paper - Configurable chance of villager zombie infection - moved up from belows if
                 if (this.random.nextDouble() * 100 < level.paperConfig().entities.behavior.zombieVillagerInfectionChance.or(fallbackChance) && entity instanceof Villager villager) { // Paper - Configurable chance of villager zombie infection

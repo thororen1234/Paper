@@ -7,15 +7,15 @@ public final class TagKey implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("TagKey/create(ResourceKey<? extends Registry<T>>, Identifier)/call intern", """
-                    return (TagKey<T>)VALUES.intern(new TagKey<>(registry, ((ca.spottedleaf.moonrise.patches.typed_instance.InternIdentifier)location).moonrise$intern())); // Paper - optimise TypedInstance
-            """);
-        } else {
-            source.replace("TagKey/create(ResourceKey<? extends Registry<? extends T>>, Identifier)/call intern", """
-                    return (TagKey<T>)VALUES.intern(new TagKey<>(castAway, ((ca.spottedleaf.moonrise.patches.typed_instance.InternIdentifier)location).moonrise$intern())); // Paper - optimise TypedInstance
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("TagKey/create(ResourceKey<? extends Registry<? extends T>>, Identifier)/call intern", """
+                return (TagKey<T>)VALUES.intern(new TagKey<>(castAway, ((ca.spottedleaf.moonrise.patches.typed_instance.InternIdentifier)location).moonrise$intern())); // Paper - optimise TypedInstance
+        """);
+        //?} else {
+        /*source.replace("TagKey/create(ResourceKey<? extends Registry<T>>, Identifier)/call intern", """
+                return (TagKey<T>)VALUES.intern(new TagKey<>(registry, ((ca.spottedleaf.moonrise.patches.typed_instance.InternIdentifier)location).moonrise$intern())); // Paper - optimise TypedInstance
+        """);
+        *///?}
         source.insert("before TagKey/toString()", """
             // Paper start - optimise TypedInstance
             @Override

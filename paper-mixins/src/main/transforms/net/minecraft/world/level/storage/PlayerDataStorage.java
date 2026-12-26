@@ -7,15 +7,15 @@ public final class PlayerDataStorage implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.insert("before PlayerDataStorage/save(Player)/call problemPath", """
-                    if (org.spigotmc.SpigotConfig.disablePlayerDataSaving) return; // Spigot
-            """);
-        } else {
-            source.insert("before PlayerDataStorage/save(Player)/call problemPath", """
-                    if (io.papermc.paper.configuration.GlobalConfiguration.get().players.disableSaving) return; // Spigot
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before PlayerDataStorage/save(Player)/call problemPath", """
+                if (io.papermc.paper.configuration.GlobalConfiguration.get().players.disableSaving) return; // Spigot
+        """);
+        //?} else {
+        /*source.insert("before PlayerDataStorage/save(Player)/call problemPath", """
+                if (org.spigotmc.SpigotConfig.disablePlayerDataSaving) return; // Spigot
+        """);
+        *///?}
         source.replace("PlayerDataStorage/save(Player)/call warn", """
                     LOGGER.warn("Failed to save player data for {}", player.getPlainTextName(), ignored); // Paper - Print exception
         """);

@@ -10,63 +10,63 @@ public final class FluidState implements SourceMixin {
         source.replace("FluidState/use StateHolder", """
         public final class FluidState extends StateHolder<Fluid, FluidState> implements TypedInstance<Fluid>, ca.spottedleaf.moonrise.patches.fluid.FluidFluidState { // Paper - fluid method optimisations
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after FluidState/AMOUNT_FULL", """
-                protected final boolean isEmpty; // Paper - Perf: moved from isEmpty()
+        //? if >= 26.4.1 {
+        source.insert("after FluidState/AMOUNT_FULL", """
+            protected final boolean isEmpty; // Paper - Perf: moved from isEmpty()
 
-                // Paper start - fluid method optimisations
-                private int amount;
-                //private boolean isEmpty;
-                private boolean isSource;
-                private float ownHeight;
-                private boolean isRandomlyTicking;
-                private BlockState legacyBlock;
+            // Paper start - fluid method optimisations
+            private int amount;
+            //private boolean isEmpty;
+            private boolean isSource;
+            private boolean isFalling;
+            private float ownHeight;
+            private boolean isRandomlyTicking;
+            private BlockState legacyBlock;
 
-                @Override
-                public final void moonrise$initCaches() {
-                    this.amount = this.getType().getAmount((FluidState)(Object)this);
-                    //this.isEmpty = this.getType().isEmpty();
-                    this.isSource = this.getType().isSource((FluidState)(Object)this);
-                    this.ownHeight = this.getType().getOwnHeight((FluidState)(Object)this);
-                    this.isRandomlyTicking = this.getType().isRandomlyTicking();
-                }
-                // Paper end - fluid method optimisations
+            @Override
+            public final void moonrise$initCaches() {
+                this.amount = this.getType().getAmount((FluidState)(Object)this);
+                //this.isEmpty = this.getType().isEmpty();
+                this.isSource = this.getType().isSource((FluidState)(Object)this);
+                this.isFalling = this.getType().isFalling((FluidState)(Object)this);
+                this.ownHeight = this.getType().getOwnHeight((FluidState)(Object)this);
+                this.isRandomlyTicking = this.getType().isRandomlyTicking();
+            }
+            // Paper end - fluid method optimisations
 
-                // Paper start - optimise TypedInstance
-                private final Fluid fluidOwner;
-                private final Holder.Reference<Fluid> reference;
-                // Paper end - optimise TypedInstance
-            """);
-        } else {
-            source.insert("after FluidState/AMOUNT_FULL", """
-                protected final boolean isEmpty; // Paper - Perf: moved from isEmpty()
+            // Paper start - optimise TypedInstance
+            private final Fluid fluidOwner;
+            private final Holder.Reference<Fluid> reference;
+            // Paper end - optimise TypedInstance
+        """);
+        //?} else {
+        /*source.insert("after FluidState/AMOUNT_FULL", """
+            protected final boolean isEmpty; // Paper - Perf: moved from isEmpty()
 
-                // Paper start - fluid method optimisations
-                private int amount;
-                //private boolean isEmpty;
-                private boolean isSource;
-                private boolean isFalling;
-                private float ownHeight;
-                private boolean isRandomlyTicking;
-                private BlockState legacyBlock;
+            // Paper start - fluid method optimisations
+            private int amount;
+            //private boolean isEmpty;
+            private boolean isSource;
+            private float ownHeight;
+            private boolean isRandomlyTicking;
+            private BlockState legacyBlock;
 
-                @Override
-                public final void moonrise$initCaches() {
-                    this.amount = this.getType().getAmount((FluidState)(Object)this);
-                    //this.isEmpty = this.getType().isEmpty();
-                    this.isSource = this.getType().isSource((FluidState)(Object)this);
-                    this.isFalling = this.getType().isFalling((FluidState)(Object)this);
-                    this.ownHeight = this.getType().getOwnHeight((FluidState)(Object)this);
-                    this.isRandomlyTicking = this.getType().isRandomlyTicking();
-                }
-                // Paper end - fluid method optimisations
+            @Override
+            public final void moonrise$initCaches() {
+                this.amount = this.getType().getAmount((FluidState)(Object)this);
+                //this.isEmpty = this.getType().isEmpty();
+                this.isSource = this.getType().isSource((FluidState)(Object)this);
+                this.ownHeight = this.getType().getOwnHeight((FluidState)(Object)this);
+                this.isRandomlyTicking = this.getType().isRandomlyTicking();
+            }
+            // Paper end - fluid method optimisations
 
-                // Paper start - optimise TypedInstance
-                private final Fluid fluidOwner;
-                private final Holder.Reference<Fluid> reference;
-                // Paper end - optimise TypedInstance
-            """);
-        }
+            // Paper start - optimise TypedInstance
+            private final Fluid fluidOwner;
+            private final Holder.Reference<Fluid> reference;
+            // Paper end - optimise TypedInstance
+        """);
+        *///?}
         source.insert("after FluidState/<init>(Fluid, Property<?>[], Comparable<?>[])/call super", """
                 // Paper start - optimise TypedInstance
                 this.fluidOwner = owner;
@@ -79,12 +79,12 @@ public final class FluidState implements SourceMixin {
         source.replace("FluidState/isSourceOfType(Fluid)/call isSource", """
                 return this.isSource && this.owner == fluidType;  // Paper - fluid method optimisations
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("FluidState/isSourceOfType(TagKey<Fluid>)/call is", """
-                    return this.isSource && this.reference.is(fluidTag); // Paper - fluid method optimisations
-            """);
-            source.replace("FluidState/isFalling()/call isFalling", "        return this.isFalling; // Paper - fluid method optimisations\n");
-        }
+        //? if >= 26.4.1 {
+        source.replace("FluidState/isSourceOfType(TagKey<Fluid>)/call is", """
+                return this.isSource && this.reference.is(fluidTag); // Paper - fluid method optimisations
+        """);
+        source.replace("FluidState/isFalling()/call isFalling", "        return this.isFalling; // Paper - fluid method optimisations\n");
+        //?}
         source.replace("FluidState/isEmpty()/call isEmpty", "        return this.isEmpty; // Paper - Perf: moved into constructor\n");
         source.replace("FluidState/getOwnHeight()/call getType", "        return this.ownHeight; // Paper - fluid method optimisations\n");
         source.replace("FluidState/getAmount()/call getType", "        return this.amount; // Paper - fluid method optimisations\n");

@@ -19,15 +19,15 @@ public final class ByteBufCodecs implements SourceMixin {
         source.replace("ByteBufCodecs/fromCodec(DynamicOps<T>, Codec<V>)/anonymous/encode(B, V)/call getOrThrow", """
                         T payload = (T)codec.encodeStart(new io.papermc.paper.adventure.LocaleAwareOps.Delegating<>(ops, output instanceof FriendlyByteBuf friendlyByteBuf ? friendlyByteBuf.adventure$locale : null), value).getOrThrow(msg -> new EncoderException("Failed to encode: " + msg + " " + value)); // Paper - adventure
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ByteBufCodecs/fromCodecWithRegistries(Codec<T>, Supplier<NbtAccounter>)/anonymous/encode(RegistryFriendlyByteBuf, T)/call registryAccess", """
-                            RegistryOps<Tag> ops = new io.papermc.paper.adventure.LocaleAwareOps.Registry<>(NbtOps.INSTANCE, output.registryAccess(), output.adventure$locale); // Paper - adventure
-            """);
-        } else {
-            source.replace("ByteBufCodecs/fromCodecWithRegistries(Codec<T>, Supplier<NbtAccounter>)/anonymous/encode(RegistryFriendlyByteBuf, T)/call registries", """
-                            RegistryOps<Tag> ops = new io.papermc.paper.adventure.LocaleAwareOps.Registry<>(NbtOps.INSTANCE, output.registries(), output.adventure$locale); // Paper - adventure
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ByteBufCodecs/fromCodecWithRegistries(Codec<T>, Supplier<NbtAccounter>)/anonymous/encode(RegistryFriendlyByteBuf, T)/call registries", """
+                        RegistryOps<Tag> ops = new io.papermc.paper.adventure.LocaleAwareOps.Registry<>(NbtOps.INSTANCE, output.registries(), output.adventure$locale); // Paper - adventure
+        """);
+        //?} else {
+        /*source.replace("ByteBufCodecs/fromCodecWithRegistries(Codec<T>, Supplier<NbtAccounter>)/anonymous/encode(RegistryFriendlyByteBuf, T)/call registryAccess", """
+                        RegistryOps<Tag> ops = new io.papermc.paper.adventure.LocaleAwareOps.Registry<>(NbtOps.INSTANCE, output.registryAccess(), output.adventure$locale); // Paper - adventure
+        """);
+        *///?}
         source.insert("before ByteBufCodecs/optional(StreamCodec<? super B, V>)", """
             // Paper start - Track codec depth
             static <B extends FriendlyByteBuf, V> StreamCodec<B, V> trackDepth(final StreamCodec<B, V> codec) {
@@ -72,14 +72,14 @@ public final class ByteBufCodecs implements SourceMixin {
             // Paper end - Track codec depth
 
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ByteBufCodecs/registryFriendlyLengthPrefixed(int)/call lengthPrefixed", """
-                    return lengthPrefixed(maxSize, (parent, child) -> new RegistryFriendlyByteBuf(child, parent)); // Paper - Track codec depth
-            """);
-        } else {
-            source.replace("ByteBufCodecs/registryFriendlyLengthPrefixed(int)/call ids", """
-                    return lengthPrefixed(maxSize, (parent, child) -> new RegistryFriendlyByteBuf(child, parent)); // Paper - Track codec depth
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ByteBufCodecs/registryFriendlyLengthPrefixed(int)/call ids", """
+                return lengthPrefixed(maxSize, (parent, child) -> new RegistryFriendlyByteBuf(child, parent)); // Paper - Track codec depth
+        """);
+        //?} else {
+        /*source.replace("ByteBufCodecs/registryFriendlyLengthPrefixed(int)/call lengthPrefixed", """
+                return lengthPrefixed(maxSize, (parent, child) -> new RegistryFriendlyByteBuf(child, parent)); // Paper - Track codec depth
+        """);
+        *///?}
     }
 }

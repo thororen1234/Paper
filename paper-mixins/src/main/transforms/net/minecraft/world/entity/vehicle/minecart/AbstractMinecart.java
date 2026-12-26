@@ -7,51 +7,51 @@ public final class AbstractMinecart implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.insert("after AbstractMinecart/call newEnumMap", """
-                // CraftBukkit start
-                public boolean slowWhenEmpty = true;
-                private double derailedX = 0.5;
-                private double derailedY = 0.5;
-                private double derailedZ = 0.5;
-                private double flyingX = this.getAirDrag();
-                private double flyingY = this.getAirDrag();
-                private double flyingZ = this.getAirDrag();
-                public @Nullable Double maxSpeed;
-                public net.kyori.adventure.util.TriState frictionState = net.kyori.adventure.util.TriState.NOT_SET; // Paper - Friction API
-                // CraftBukkit end
-            """);
-        } else {
-            source.insert("after AbstractMinecart/EXITS", """
-                // CraftBukkit start
-                public boolean slowWhenEmpty = true;
-                private double derailedX = 0.5;
-                private double derailedY = 0.5;
-                private double derailedZ = 0.5;
-                private double flyingX = this.getAirDrag();
-                private double flyingY = this.getAirDrag();
-                private double flyingZ = this.getAirDrag();
-                public @Nullable Double maxSpeed;
-                public net.kyori.adventure.util.TriState frictionState = net.kyori.adventure.util.TriState.NOT_SET; // Paper - Friction API
-                // CraftBukkit end
-            """);
-            source.insert("after AbstractMinecart/createMinecart(Level, double, double, double, EntitySpawnReason, ItemStack, Player)/if [1/3]", """
-                // Paper start - minecart spawning API
-                    return createMinecart(level, x, y, z, reason, itemStack, player, type);
-                }
-                public static @Nullable AbstractMinecart createMinecart(
-                    final Level level,
-                    final double x,
-                    final double y,
-                    final double z,
-                    final EntitySpawnReason reason,
-                    final ItemStack itemStack,
-                    final @Nullable Player player,
-                    final EntityType<?> type
-                ) {
-                // Paper end - minecart spawning API
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after AbstractMinecart/EXITS", """
+            // CraftBukkit start
+            public boolean slowWhenEmpty = true;
+            private double derailedX = 0.5;
+            private double derailedY = 0.5;
+            private double derailedZ = 0.5;
+            private double flyingX = this.getAirDrag();
+            private double flyingY = this.getAirDrag();
+            private double flyingZ = this.getAirDrag();
+            public @Nullable Double maxSpeed;
+            public net.kyori.adventure.util.TriState frictionState = net.kyori.adventure.util.TriState.NOT_SET; // Paper - Friction API
+            // CraftBukkit end
+        """);
+        source.insert("after AbstractMinecart/createMinecart(Level, double, double, double, EntitySpawnReason, ItemStack, Player)/if [1/3]", """
+            // Paper start - minecart spawning API
+                return createMinecart(level, x, y, z, reason, itemStack, player, type);
+            }
+            public static @Nullable AbstractMinecart createMinecart(
+                final Level level,
+                final double x,
+                final double y,
+                final double z,
+                final EntitySpawnReason reason,
+                final ItemStack itemStack,
+                final @Nullable Player player,
+                final EntityType<?> type
+            ) {
+            // Paper end - minecart spawning API
+        """);
+        //?} else {
+        /*source.insert("after AbstractMinecart/call newEnumMap", """
+            // CraftBukkit start
+            public boolean slowWhenEmpty = true;
+            private double derailedX = 0.5;
+            private double derailedY = 0.5;
+            private double derailedZ = 0.5;
+            private double flyingX = this.getAirDrag();
+            private double flyingY = this.getAirDrag();
+            private double flyingZ = this.getAirDrag();
+            public @Nullable Double maxSpeed;
+            public net.kyori.adventure.util.TriState frictionState = net.kyori.adventure.util.TriState.NOT_SET; // Paper - Friction API
+            // CraftBukkit end
+        """);
+        *///?}
         source.replace("AbstractMinecart/canCollideWith(Entity)/call canVehicleCollide", """
                 // Paper start - fix VehicleEntityCollisionEvent not called when colliding with player
                 boolean collides = AbstractBoat.canVehicleCollide(this, entity);

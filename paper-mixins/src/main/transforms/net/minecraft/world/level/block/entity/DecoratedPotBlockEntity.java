@@ -55,28 +55,28 @@ public final class DecoratedPotBlockEntity implements SourceMixin {
                 if (!this.trySaveLootTable(output) && !this.item.isEmpty()) { // Paper - diff on change - hide unnecessary update data
                     output.store("item", ItemStack.CODEC, this.item); // Paper - diff on change - hide unnecessary update data
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("DecoratedPotBlockEntity/getUpdateTag(HolderLookup.Provider)/call saveCustomOnly", """
-                    // Paper start - hide unnecessary update data
-                    // Like chests, decorated pots should not allow clients to inspect their contents without breaking them.
-                    final CompoundTag compoundTag = new CompoundTag();
-                    if (!this.decorations.equals(PotDecorations.EMPTY)) {
-                        compoundTag.store("sherds", PotDecorations.CODEC, registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), this.decorations);
-                    }
-                    return compoundTag;
-                    // Paper end - hide unnecessary update data
-            """);
-        } else {
-            source.replace("DecoratedPotBlockEntity/getUpdateTag(HolderGetter.Provider)/call saveCustomOnly", """
-                    // Paper start - hide unnecessary update data
-                    // Like chests, decorated pots should not allow clients to inspect their contents without breaking them.
-                    final CompoundTag compoundTag = new CompoundTag();
-                    if (!this.decorations.equals(PotDecorations.EMPTY)) {
-                        compoundTag.store("sherds", PotDecorations.CODEC, registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), this.decorations);
-                    }
-                    return compoundTag;
-                    // Paper end - hide unnecessary update data
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("DecoratedPotBlockEntity/getUpdateTag(HolderGetter.Provider)/call saveCustomOnly", """
+                // Paper start - hide unnecessary update data
+                // Like chests, decorated pots should not allow clients to inspect their contents without breaking them.
+                final CompoundTag compoundTag = new CompoundTag();
+                if (!this.decorations.equals(PotDecorations.EMPTY)) {
+                    compoundTag.store("sherds", PotDecorations.CODEC, registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), this.decorations);
+                }
+                return compoundTag;
+                // Paper end - hide unnecessary update data
+        """);
+        //?} else {
+        /*source.replace("DecoratedPotBlockEntity/getUpdateTag(HolderLookup.Provider)/call saveCustomOnly", """
+                // Paper start - hide unnecessary update data
+                // Like chests, decorated pots should not allow clients to inspect their contents without breaking them.
+                final CompoundTag compoundTag = new CompoundTag();
+                if (!this.decorations.equals(PotDecorations.EMPTY)) {
+                    compoundTag.store("sherds", PotDecorations.CODEC, registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), this.decorations);
+                }
+                return compoundTag;
+                // Paper end - hide unnecessary update data
+        """);
+        *///?}
     }
 }

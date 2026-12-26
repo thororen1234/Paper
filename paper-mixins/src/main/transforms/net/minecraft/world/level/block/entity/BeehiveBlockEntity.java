@@ -17,23 +17,23 @@ public final class BeehiveBlockEntity implements SourceMixin {
         source.replace("BeehiveBlockEntity/emptyAllLivingFromHive(Player, BlockState, BeehiveBlockEntity.BeeReleaseStatus)/call setTarget", """
                                 bee.setTarget(player, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER); // CraftBukkit
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before BeehiveBlockEntity/releaseAllOccupants(BlockState, BeehiveBlockEntity.BeeReleaseStatus)/call newArrayList", """
-                    // CraftBukkit start - This allows us to bypass the night/rain/emergency check
-                    return this.releaseBees(state, releaseStatus, false);
-                }
-                public List<Entity> releaseBees(final BlockState state, final BeehiveBlockEntity.BeeReleaseStatus releaseStatus, final boolean force) {
-                    // CraftBukkit end - This allows us to bypass the night/rain/emergency check
-            """);
-        } else {
-            source.insert("before BeehiveBlockEntity/releaseAllOccupants(BlockState, BeehiveBlockEntity.BeeReleaseStatus)/spawned", """
-                    // CraftBukkit start - This allows us to bypass the night/rain/emergency check
-                    return this.releaseBees(state, releaseStatus, false);
-                }
-                public List<Entity> releaseBees(final BlockState state, final BeehiveBlockEntity.BeeReleaseStatus releaseStatus, final boolean force) {
-                    // CraftBukkit end - This allows us to bypass the night/rain/emergency check
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before BeehiveBlockEntity/releaseAllOccupants(BlockState, BeehiveBlockEntity.BeeReleaseStatus)/spawned", """
+                // CraftBukkit start - This allows us to bypass the night/rain/emergency check
+                return this.releaseBees(state, releaseStatus, false);
+            }
+            public List<Entity> releaseBees(final BlockState state, final BeehiveBlockEntity.BeeReleaseStatus releaseStatus, final boolean force) {
+                // CraftBukkit end - This allows us to bypass the night/rain/emergency check
+        """);
+        //?} else {
+        /*source.insert("before BeehiveBlockEntity/releaseAllOccupants(BlockState, BeehiveBlockEntity.BeeReleaseStatus)/call newArrayList", """
+                // CraftBukkit start - This allows us to bypass the night/rain/emergency check
+                return this.releaseBees(state, releaseStatus, false);
+            }
+            public List<Entity> releaseBees(final BlockState state, final BeehiveBlockEntity.BeeReleaseStatus releaseStatus, final boolean force) {
+                // CraftBukkit end - This allows us to bypass the night/rain/emergency check
+        """);
+        *///?}
         source.replace("BeehiveBlockEntity/releaseAllOccupants(BlockState, BeehiveBlockEntity.BeeReleaseStatus)/call toOccupant", """
                         occupantEntry -> releaseOccupant(this.level, this.worldPosition, state, occupantEntry.toOccupant(), spawned, releaseStatus, this.savedFlowerPos, force) // CraftBukkit - This allows us to bypass the night/rain/emergency check
         """);
@@ -112,30 +112,30 @@ public final class BeehiveBlockEntity implements SourceMixin {
                         }
                         // Paper end - Fix bees aging inside; use exitTickCounter to keep actual bee life
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("BeehiveBlockEntity/loadAdditional(ValueInput)/call clear", """
-                    this.stored = Lists.newArrayList(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
-            """);
-        } else {
-            source.replace("BeehiveBlockEntity/loadAdditional(ValueInput)/call clear", """
-                    this.stored = new ArrayList<>(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("BeehiveBlockEntity/loadAdditional(ValueInput)/call clear", """
+                this.stored = new ArrayList<>(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
+        """);
+        //?} else {
+        /*source.replace("BeehiveBlockEntity/loadAdditional(ValueInput)/call clear", """
+                this.stored = Lists.newArrayList(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
+        """);
+        *///?}
         source.insert("after BeehiveBlockEntity/loadAdditional(ValueInput)/access CODEC", """
                 this.maxBees = input.getIntOr("Bukkit.MaxEntities", MAX_OCCUPANTS); // Paper - persist max bukkit occupants
         """);
         source.insert("after BeehiveBlockEntity/saveAdditional(ValueOutput)/call storeNullable", """
                 output.putInt("Bukkit.MaxEntities", this.maxBees); // Paper - persist max bukkit occupants
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("BeehiveBlockEntity/applyImplicitComponents(DataComponentGetter)/call clear", """
-                    this.stored = Lists.newArrayList(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
-            """);
-        } else {
-            source.replace("BeehiveBlockEntity/applyImplicitComponents(DataComponentGetter)/call clear", """
-                    this.stored = new ArrayList<>(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("BeehiveBlockEntity/applyImplicitComponents(DataComponentGetter)/call clear", """
+                this.stored = new ArrayList<>(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
+        """);
+        //?} else {
+        /*source.replace("BeehiveBlockEntity/applyImplicitComponents(DataComponentGetter)/call clear", """
+                this.stored = Lists.newArrayList(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
+        """);
+        *///?}
         source.insert("before BeehiveBlockEntity/BeeData/ticksInHive", """
                 private int exitTickCounter; // Paper - Fix bees aging inside hives; separate counter for checking if bee should exit to reduce exit attempts
         """);

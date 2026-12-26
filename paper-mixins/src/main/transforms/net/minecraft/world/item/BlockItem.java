@@ -29,41 +29,41 @@ public final class BlockItem implements SourceMixin {
                     }
                     // Paper end - Reset placed block on exception
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before BlockItem/place(BlockPlaceContext)/instance_of", """
-                        // CraftBukkit start - special case for handling block placement with water lilies, frog spawn and snow buckets
-                        if (player != null && (this instanceof PlaceOnWaterBlockItem || this instanceof SolidBucketItem)) {
-                            org.bukkit.event.block.BlockPlaceEvent placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent((net.minecraft.server.level.ServerLevel) level, player, updatedPlaceContext.getHand(), previousState, pos);
-                            if (placeEvent.isCancelled() || !placeEvent.canBuild()) {
-                                ((org.bukkit.craftbukkit.block.CraftBlockState) previousState).revertPlace(false);
+        //? if >= 26.4.1 {
+        source.insert("before BlockItem/place(BlockPlaceContext)/instance_of", """
+                    // CraftBukkit start - special case for handling block placement with water lilies, frog spawn and snow buckets
+                    if (player != null && (this instanceof PlaceOnFluidBlockItem || this instanceof SolidBucketItem)) {
+                        org.bukkit.event.block.BlockPlaceEvent placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent((net.minecraft.server.level.ServerLevel) level, player, updatedPlaceContext.getHand(), previousState, pos);
+                        if (placeEvent.isCancelled() || !placeEvent.canBuild()) {
+                            ((org.bukkit.craftbukkit.block.CraftBlockState) previousState).revertPlace(false);
 
-                                player.containerMenu.forceHeldSlot(updatedPlaceContext.getHand());
-                                return InteractionResult.FAIL;
-                            }
+                            player.containerMenu.forceHeldSlot(updatedPlaceContext.getHand());
+                            return InteractionResult.FAIL;
                         }
-                        // CraftBukkit end
-            """);
-            source.insert("before BlockItem/place(BlockPlaceContext)/call getPitch", """
+                    }
+                    // CraftBukkit end
+        """);
+        source.insert("before BlockItem/place(BlockPlaceContext)/call pitch", """
                     if (player == null) // Paper - Fix block place logic; reintroduce this for the dispenser (i.e the shulker)
-            """);
-        } else {
-            source.insert("before BlockItem/place(BlockPlaceContext)/instance_of", """
-                        // CraftBukkit start - special case for handling block placement with water lilies, frog spawn and snow buckets
-                        if (player != null && (this instanceof PlaceOnFluidBlockItem || this instanceof SolidBucketItem)) {
-                            org.bukkit.event.block.BlockPlaceEvent placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent((net.minecraft.server.level.ServerLevel) level, player, updatedPlaceContext.getHand(), previousState, pos);
-                            if (placeEvent.isCancelled() || !placeEvent.canBuild()) {
-                                ((org.bukkit.craftbukkit.block.CraftBlockState) previousState).revertPlace(false);
+        """);
+        //?} else {
+        /*source.insert("before BlockItem/place(BlockPlaceContext)/instance_of", """
+                    // CraftBukkit start - special case for handling block placement with water lilies, frog spawn and snow buckets
+                    if (player != null && (this instanceof PlaceOnWaterBlockItem || this instanceof SolidBucketItem)) {
+                        org.bukkit.event.block.BlockPlaceEvent placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent((net.minecraft.server.level.ServerLevel) level, player, updatedPlaceContext.getHand(), previousState, pos);
+                        if (placeEvent.isCancelled() || !placeEvent.canBuild()) {
+                            ((org.bukkit.craftbukkit.block.CraftBlockState) previousState).revertPlace(false);
 
-                                player.containerMenu.forceHeldSlot(updatedPlaceContext.getHand());
-                                return InteractionResult.FAIL;
-                            }
+                            player.containerMenu.forceHeldSlot(updatedPlaceContext.getHand());
+                            return InteractionResult.FAIL;
                         }
-                        // CraftBukkit end
-            """);
-            source.insert("before BlockItem/place(BlockPlaceContext)/call pitch", """
-                        if (player == null) // Paper - Fix block place logic; reintroduce this for the dispenser (i.e the shulker)
-            """);
-        }
+                    }
+                    // CraftBukkit end
+        """);
+        source.insert("before BlockItem/place(BlockPlaceContext)/call getPitch", """
+                if (player == null) // Paper - Fix block place logic; reintroduce this for the dispenser (i.e the shulker)
+        """);
+        *///?}
         source.replace("BlockItem/place(BlockPlaceContext)/access SUCCESS", "        return InteractionResult.SUCCESS.configurePaper(context); // Paper\n");
         source.replace("BlockItem/canPlace(BlockPlaceContext, BlockState)/conditional_and", """
                 // CraftBukkit start

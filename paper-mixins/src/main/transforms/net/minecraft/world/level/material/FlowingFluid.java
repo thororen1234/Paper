@@ -7,86 +7,86 @@ public final class FlowingFluid implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.insert("before FlowingFluid/createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState>)", """
-                // Paper start - fluid method optimisations
-                private FluidState sourceFalling;
-                private FluidState sourceNotFalling;
+        //? if >= 26.4.1 {
+        source.insert("before FlowingFluid/createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState>)", """
+            // Paper start - fluid method optimisations
+            private static final int TOTAL_FLOWING_STATES = LEVEL.getPossibleValues().size();
+            private static final int MIN_LEVEL = LEVEL.getPossibleValues().stream().sorted().findFirst().get().intValue();
 
-                private static final int TOTAL_FLOWING_STATES = FALLING.getPossibleValues().size() * LEVEL.getPossibleValues().size();
-                private static final int MIN_LEVEL = LEVEL.getPossibleValues().stream().sorted().findFirst().get().intValue();
+            // index = level - MIN_LEVEL
+            private FluidState[] flowingLookUp;
+            private volatile boolean init;
 
-                // index = (falling ? 1 : 0) + level*2
-                private FluidState[] flowingLookUp;
-                private volatile boolean init;
-
-                private static final int COLLISION_OCCLUSION_CACHE_SIZE = 2048;
-                private static final ThreadLocal<ca.spottedleaf.moonrise.patches.collisions.util.FluidOcclusionCacheKey[]> COLLISION_OCCLUSION_CACHE = ThreadLocal.withInitial(() -> new ca.spottedleaf.moonrise.patches.collisions.util.FluidOcclusionCacheKey[COLLISION_OCCLUSION_CACHE_SIZE]);
+            private static final int COLLISION_OCCLUSION_CACHE_SIZE = 2048;
+            private static final ThreadLocal<ca.spottedleaf.moonrise.patches.collisions.util.FluidOcclusionCacheKey[]> COLLISION_OCCLUSION_CACHE = ThreadLocal.withInitial(() -> new ca.spottedleaf.moonrise.patches.collisions.util.FluidOcclusionCacheKey[COLLISION_OCCLUSION_CACHE_SIZE]);
 
 
-                /**
-                 * Due to init order, we need to use callbacks to initialise our state
-                 */
-                private void init() {
-                    synchronized (this) {
-                        if (this.init) {
-                            return;
-                        }
-                        this.flowingLookUp = new FluidState[TOTAL_FLOWING_STATES];
-                        final FluidState defaultFlowState = this.getFlowing().defaultFluidState();
-                        for (int i = 0; i < TOTAL_FLOWING_STATES; ++i) {
-                            final int falling = i & 1;
-                            final int level = (i >>> 1) + MIN_LEVEL;
-
-                            this.flowingLookUp[i] = defaultFlowState.setValue(FALLING, falling == 1 ? Boolean.TRUE : Boolean.FALSE)
-                                .setValue(LEVEL, Integer.valueOf(level));
-                        }
-
-                        final FluidState defaultFallState = this.getSource().defaultFluidState();
-                        this.sourceFalling = defaultFallState.setValue(FALLING, Boolean.TRUE);
-                        this.sourceNotFalling = defaultFallState.setValue(FALLING, Boolean.FALSE);
-
-                        this.init = true;
+            /**
+             * Due to init order, we need to use callbacks to initialise our state
+             */
+            private void init() {
+                synchronized (this) {
+                    if (this.init) {
+                        return;
                     }
-                }
-                // Paper end - fluid method optimisations
-
-            """);
-        } else {
-            source.insert("before FlowingFluid/createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState>)", """
-                // Paper start - fluid method optimisations
-                private static final int TOTAL_FLOWING_STATES = LEVEL.getPossibleValues().size();
-                private static final int MIN_LEVEL = LEVEL.getPossibleValues().stream().sorted().findFirst().get().intValue();
-
-                // index = level - MIN_LEVEL
-                private FluidState[] flowingLookUp;
-                private volatile boolean init;
-
-                private static final int COLLISION_OCCLUSION_CACHE_SIZE = 2048;
-                private static final ThreadLocal<ca.spottedleaf.moonrise.patches.collisions.util.FluidOcclusionCacheKey[]> COLLISION_OCCLUSION_CACHE = ThreadLocal.withInitial(() -> new ca.spottedleaf.moonrise.patches.collisions.util.FluidOcclusionCacheKey[COLLISION_OCCLUSION_CACHE_SIZE]);
-
-
-                /**
-                 * Due to init order, we need to use callbacks to initialise our state
-                 */
-                private void init() {
-                    synchronized (this) {
-                        if (this.init) {
-                            return;
-                        }
-                        this.flowingLookUp = new FluidState[TOTAL_FLOWING_STATES];
-                        final FluidState defaultFlowState = this.defaultFluidState().setValue(SOURCE, Boolean.FALSE);
-                        for (int i = 0; i < TOTAL_FLOWING_STATES; ++i) {
-                            this.flowingLookUp[i] = defaultFlowState.setValue(LEVEL, Integer.valueOf(i + MIN_LEVEL));
-                        }
-
-                        this.init = true;
+                    this.flowingLookUp = new FluidState[TOTAL_FLOWING_STATES];
+                    final FluidState defaultFlowState = this.defaultFluidState().setValue(SOURCE, Boolean.FALSE);
+                    for (int i = 0; i < TOTAL_FLOWING_STATES; ++i) {
+                        this.flowingLookUp[i] = defaultFlowState.setValue(LEVEL, Integer.valueOf(i + MIN_LEVEL));
                     }
-                }
-                // Paper end - fluid method optimisations
 
-            """);
-        }
+                    this.init = true;
+                }
+            }
+            // Paper end - fluid method optimisations
+
+        """);
+        //?} else {
+        /*source.insert("before FlowingFluid/createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState>)", """
+            // Paper start - fluid method optimisations
+            private FluidState sourceFalling;
+            private FluidState sourceNotFalling;
+
+            private static final int TOTAL_FLOWING_STATES = FALLING.getPossibleValues().size() * LEVEL.getPossibleValues().size();
+            private static final int MIN_LEVEL = LEVEL.getPossibleValues().stream().sorted().findFirst().get().intValue();
+
+            // index = (falling ? 1 : 0) + level*2
+            private FluidState[] flowingLookUp;
+            private volatile boolean init;
+
+            private static final int COLLISION_OCCLUSION_CACHE_SIZE = 2048;
+            private static final ThreadLocal<ca.spottedleaf.moonrise.patches.collisions.util.FluidOcclusionCacheKey[]> COLLISION_OCCLUSION_CACHE = ThreadLocal.withInitial(() -> new ca.spottedleaf.moonrise.patches.collisions.util.FluidOcclusionCacheKey[COLLISION_OCCLUSION_CACHE_SIZE]);
+
+
+            /^*
+             * Due to init order, we need to use callbacks to initialise our state
+             ^/
+            private void init() {
+                synchronized (this) {
+                    if (this.init) {
+                        return;
+                    }
+                    this.flowingLookUp = new FluidState[TOTAL_FLOWING_STATES];
+                    final FluidState defaultFlowState = this.getFlowing().defaultFluidState();
+                    for (int i = 0; i < TOTAL_FLOWING_STATES; ++i) {
+                        final int falling = i & 1;
+                        final int level = (i >>> 1) + MIN_LEVEL;
+
+                        this.flowingLookUp[i] = defaultFlowState.setValue(FALLING, falling == 1 ? Boolean.TRUE : Boolean.FALSE)
+                            .setValue(LEVEL, Integer.valueOf(level));
+                    }
+
+                    final FluidState defaultFallState = this.getSource().defaultFluidState();
+                    this.sourceFalling = defaultFallState.setValue(FALLING, Boolean.TRUE);
+                    this.sourceNotFalling = defaultFallState.setValue(FALLING, Boolean.FALSE);
+
+                    this.init = true;
+                }
+            }
+            // Paper end - fluid method optimisations
+
+        """);
+        *///?}
         source.insert("before FlowingFluid/spread(ServerLevel, BlockPos, BlockState, FluidState)/call spreadTo", """
                             // CraftBukkit start
                             org.bukkit.block.Block source = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
@@ -164,51 +164,51 @@ public final class FlowingFluid implements SourceMixin {
 
                 return result;
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after FlowingFluid/canPassThroughWall(Direction, BlockGetter, BlockPos, BlockState, BlockPos, BlockState)", """
+        //? if >= 26.4.1 {
+        source.insert("after FlowingFluid/canPassThroughWall(Direction, BlockGetter, BlockPos, BlockState, BlockPos, BlockState)", """
+            // Paper end - fluid method optimisations
+        """);
+        source.replace("FlowingFluid/getFlowing(int)/call setValue", """
+                // Paper start - fluid method optimisations
+                if (!this.init) {
+                    this.init();
+                }
+                return this.flowingLookUp[amount - MIN_LEVEL];
                 // Paper end - fluid method optimisations
+        """);
+        source.replace("FlowingFluid/spreadTo(LevelAccessor, BlockPos, BlockState, Direction, FluidState)/call destroyBlock", """
+                        level.destroyBlock(pos, true, null, Block.UPDATE_LIMIT, pos.relative(direction.getOpposite())); // Paper - Add BlockBreakBlockEvent
+        """);
+        //?} else {
+        /*source.insert("after FlowingFluid/canPassThroughWall(Direction, BlockGetter, BlockPos, BlockState, BlockPos, BlockState)", """
+            // Paper end - fluid method optimisations
 
-            """);
-            source.replace("FlowingFluid/getFlowing(int, boolean)/call setValue", """
-                    // Paper start - fluid method optimisations
-                    if (!this.init) {
-                        this.init();
-                    }
-                    final int index = (falling ? 1 : 0) | ((amount - MIN_LEVEL) << 1);
-                    return this.flowingLookUp[index];
-                    // Paper end - fluid method optimisations
-            """);
-            source.replace("FlowingFluid/getSource(boolean)/call setValue", """
-                    // Paper start - fluid method optimisations
-                    if (!this.init) {
-                        this.init();
-                    }
-                    return falling ? this.sourceFalling : this.sourceNotFalling;
-                    // Paper end - fluid method optimisations
-            """);
-            source.replace("FlowingFluid/spreadTo(LevelAccessor, BlockPos, BlockState, Direction, FluidState)/call beforeDestroyingBlock", """
-                            this.beforeDestroyingBlock(level, pos, state, pos.relative(direction.getOpposite())); // Paper - Add BlockBreakBlockEvent
-            """);
-            source.insert("before FlowingFluid/beforeDestroyingBlock(LevelAccessor, BlockPos, BlockState)", """
-                protected void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state, BlockPos source) { beforeDestroyingBlock(level, pos, state); } // Paper - Add BlockBreakBlockEvent
-
-            """);
-        } else {
-            source.insert("after FlowingFluid/canPassThroughWall(Direction, BlockGetter, BlockPos, BlockState, BlockPos, BlockState)", """
+        """);
+        source.replace("FlowingFluid/getFlowing(int, boolean)/call setValue", """
+                // Paper start - fluid method optimisations
+                if (!this.init) {
+                    this.init();
+                }
+                final int index = (falling ? 1 : 0) | ((amount - MIN_LEVEL) << 1);
+                return this.flowingLookUp[index];
                 // Paper end - fluid method optimisations
-            """);
-            source.replace("FlowingFluid/getFlowing(int)/call setValue", """
-                    // Paper start - fluid method optimisations
-                    if (!this.init) {
-                        this.init();
-                    }
-                    return this.flowingLookUp[amount - MIN_LEVEL];
-                    // Paper end - fluid method optimisations
-            """);
-            source.replace("FlowingFluid/spreadTo(LevelAccessor, BlockPos, BlockState, Direction, FluidState)/call destroyBlock", """
-                            level.destroyBlock(pos, true, null, Block.UPDATE_LIMIT, pos.relative(direction.getOpposite())); // Paper - Add BlockBreakBlockEvent
-            """);
-        }
+        """);
+        source.replace("FlowingFluid/getSource(boolean)/call setValue", """
+                // Paper start - fluid method optimisations
+                if (!this.init) {
+                    this.init();
+                }
+                return falling ? this.sourceFalling : this.sourceNotFalling;
+                // Paper end - fluid method optimisations
+        """);
+        source.replace("FlowingFluid/spreadTo(LevelAccessor, BlockPos, BlockState, Direction, FluidState)/call beforeDestroyingBlock", """
+                        this.beforeDestroyingBlock(level, pos, state, pos.relative(direction.getOpposite())); // Paper - Add BlockBreakBlockEvent
+        """);
+        source.insert("before FlowingFluid/beforeDestroyingBlock(LevelAccessor, BlockPos, BlockState)", """
+            protected void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state, BlockPos source) { beforeDestroyingBlock(level, pos, state); } // Paper - Add BlockBreakBlockEvent
+
+        """);
+        *///?}
         source.replace("FlowingFluid/getSlopeDistance(LevelReader, BlockPos, int, Direction, BlockState, FlowingFluid.SpreadContext)/call getBlockState", """
                         BlockState testState = context.getBlockStateIfLoaded(testPos); // Paper - Prevent chunk loading from fluid flowing
                         if (testState == null) continue; // Paper - Prevent chunk loading from fluid flowing

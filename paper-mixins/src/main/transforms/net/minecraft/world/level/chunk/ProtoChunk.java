@@ -10,9 +10,9 @@ public final class ProtoChunk implements SourceMixin {
         source.replace("ProtoChunk/use ChunkAccess", """
         public class ProtoChunk extends ChunkAccess implements ca.spottedleaf.moonrise.patches.getblock.GetBlockChunk { // Paper - get block chunk optimisation
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("before ProtoChunk/noiseBiomeChunk", "    public boolean upgradedFullChunk; // Paper\n");
-        }
+        //? if >= 26.4.1 {
+        source.insert("before ProtoChunk/noiseBiomeChunk", "    public boolean upgradedFullChunk; // Paper\n");
+        //?}
         source.insert("after ProtoChunk/fluidTicks", """
             // Paper start - get block chunk optimisation
             private static final BlockState AIR_BLOCKSTATE = Blocks.AIR.defaultBlockState();
@@ -94,14 +94,14 @@ public final class ProtoChunk implements SourceMixin {
                 return this.moonrise$getFluid(pos.getX(), pos.getY(), pos.getZ()); // Paper - get block chunk optimisation
         """);
         source.replace("ProtoChunk/setBlockState(BlockPos, BlockState, int)/access skyLightSources", "                // Paper - rewrite chunk system\n");
-        if (source.version().equals("26.4.1")) {
-            source.insert("after ProtoChunk/setRetroGen(RetroGen)/use this", """
-                    // Paper start
-                    if (retroGen != null && retroGen.targetStatus() == ChunkStatus.FULL) {
-                        this.upgradedFullChunk = true;
-                    }
-                    // Paper end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after ProtoChunk/setRetroGen(RetroGen)/use this", """
+                // Paper start
+                if (retroGen != null && retroGen.targetStatus() == ChunkStatus.FULL) {
+                    this.upgradedFullChunk = true;
+                }
+                // Paper end
+        """);
+        //?}
     }
 }

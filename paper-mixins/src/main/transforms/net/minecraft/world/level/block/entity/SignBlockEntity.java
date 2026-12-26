@@ -63,47 +63,47 @@ public final class SignBlockEntity implements SourceMixin {
                 // Paper end - call SignChangeEvent
 
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("SignBlockEntity/executeClickCommandsIfPresent(ServerLevel, Player, BlockPos, SignTextSlot)/call command", """
-                                    // Paper start - Fix commands from signs not firing command events
-                                    String commandLine = command.command().startsWith("/") ? command.command() : "/" + command.command();
-                                    if (org.spigotmc.SpigotConfig.logCommands) {
-                                        LOGGER.info("{} issued server command: {}", player.getScoreboardName(), commandLine);
-                                    }
-                                    final io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent bukkitEvent = new io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent(
-                                        (org.bukkit.entity.Player) player.getBukkitEntity(),
-                                        commandLine,
-                                        new org.bukkit.craftbukkit.util.LazyPlayerSet(level.getServer()),
-                                        (org.bukkit.block.Sign) org.bukkit.craftbukkit.block.CraftBlock.at(this.level, this.worldPosition).getState(),
-                                        org.bukkit.craftbukkit.block.sign.CraftSignSide.fromVanilla(slot)
-                                    );
-                                    if (!bukkitEvent.callEvent()) {
-                                        return false;
-                                    }
-                                    level.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(((org.bukkit.craftbukkit.entity.CraftPlayer) bukkitEvent.getPlayer()).getHandle(), level, pos), bukkitEvent.getMessage());
-                                    // Paper end - Fix commands from signs not firing command events
-            """);
-        } else {
-            source.replace("SignBlockEntity/executeClickCommandsIfPresent(ServerLevel, Player, BlockPos, SignTextSlot)/call command", """
-                                    // Paper start - Fix commands from signs not firing command events
-                                    String commandLine = command.command().startsWith("/") ? command.command() : "/" + command.command();
-                                    if (io.papermc.paper.configuration.GlobalConfiguration.get().logging.commandExecution) {
-                                        LOGGER.info("{} issued server command: {}", player.getScoreboardName(), commandLine);
-                                    }
-                                    final io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent bukkitEvent = new io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent(
-                                        (org.bukkit.entity.Player) player.getBukkitEntity(),
-                                        commandLine,
-                                        new org.bukkit.craftbukkit.util.LazyPlayerSet(level.getServer()),
-                                        (org.bukkit.block.Sign) org.bukkit.craftbukkit.block.CraftBlock.at(this.level, this.worldPosition).getState(),
-                                        org.bukkit.craftbukkit.block.sign.CraftSignSide.fromVanilla(slot)
-                                    );
-                                    if (!bukkitEvent.callEvent()) {
-                                        return false;
-                                    }
-                                    level.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(((org.bukkit.craftbukkit.entity.CraftPlayer) bukkitEvent.getPlayer()).getHandle(), level, pos), bukkitEvent.getMessage());
-                                    // Paper end - Fix commands from signs not firing command events
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("SignBlockEntity/executeClickCommandsIfPresent(ServerLevel, Player, BlockPos, SignTextSlot)/call command", """
+                                // Paper start - Fix commands from signs not firing command events
+                                String commandLine = command.command().startsWith("/") ? command.command() : "/" + command.command();
+                                if (io.papermc.paper.configuration.GlobalConfiguration.get().logging.commandExecution) {
+                                    LOGGER.info("{} issued server command: {}", player.getScoreboardName(), commandLine);
+                                }
+                                final io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent bukkitEvent = new io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent(
+                                    (org.bukkit.entity.Player) player.getBukkitEntity(),
+                                    commandLine,
+                                    new org.bukkit.craftbukkit.util.LazyPlayerSet(level.getServer()),
+                                    (org.bukkit.block.Sign) org.bukkit.craftbukkit.block.CraftBlock.at(this.level, this.worldPosition).getState(),
+                                    org.bukkit.craftbukkit.block.sign.CraftSignSide.fromVanilla(slot)
+                                );
+                                if (!bukkitEvent.callEvent()) {
+                                    return false;
+                                }
+                                level.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(((org.bukkit.craftbukkit.entity.CraftPlayer) bukkitEvent.getPlayer()).getHandle(), level, pos), bukkitEvent.getMessage());
+                                // Paper end - Fix commands from signs not firing command events
+        """);
+        //?} else {
+        /*source.replace("SignBlockEntity/executeClickCommandsIfPresent(ServerLevel, Player, BlockPos, SignTextSlot)/call command", """
+                                // Paper start - Fix commands from signs not firing command events
+                                String commandLine = command.command().startsWith("/") ? command.command() : "/" + command.command();
+                                if (org.spigotmc.SpigotConfig.logCommands) {
+                                    LOGGER.info("{} issued server command: {}", player.getScoreboardName(), commandLine);
+                                }
+                                final io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent bukkitEvent = new io.papermc.paper.event.player.PlayerSignCommandPreprocessEvent(
+                                    (org.bukkit.entity.Player) player.getBukkitEntity(),
+                                    commandLine,
+                                    new org.bukkit.craftbukkit.util.LazyPlayerSet(level.getServer()),
+                                    (org.bukkit.block.Sign) org.bukkit.craftbukkit.block.CraftBlock.at(this.level, this.worldPosition).getState(),
+                                    org.bukkit.craftbukkit.block.sign.CraftSignSide.fromVanilla(slot)
+                                );
+                                if (!bukkitEvent.callEvent()) {
+                                    return false;
+                                }
+                                level.getServer().getCommands().performPrefixedCommand(createCommandSourceStack(((org.bukkit.craftbukkit.entity.CraftPlayer) bukkitEvent.getPlayer()).getHandle(), level, pos), bukkitEvent.getMessage());
+                                // Paper end - Fix commands from signs not firing command events
+        """);
+        *///?}
         source.replace("SignBlockEntity/createCommandSourceStack(Player, ServerLevel, BlockPos)/pos", """
             // Paper start - Fix commands from signs not firing command events
             private final CommandSource commandSource = new CommandSource() {

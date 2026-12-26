@@ -8,17 +8,17 @@ public final class ItemFrame implements SourceMixin {
     @Override
     public void apply(final Source source) {
         source.insert("after ItemFrame/fixed", "    public @Nullable MapId cachedMapId; // Paper - Perf: Cache map ids on item frames\n");
-        if (source.version().equals("26.3")) {
-            source.insert("before ItemFrame/calculateBoundingBox(BlockPos, Direction)", """
-                // Paper start - MC-311788 workaround
-                @Override
-                public boolean getRequiresPrecisePosition() {
-                    return true; // Fix client bug that applies stale position data on relative moves by forcing absolute positions
-                }
-                // Paper end - MC-311788 workaround
+        //? if < 26.4.1 {
+        /*source.insert("before ItemFrame/calculateBoundingBox(BlockPos, Direction)", """
+            // Paper start - MC-311788 workaround
+            @Override
+            public boolean getRequiresPrecisePosition() {
+                return true; // Fix client bug that applies stale position data on relative moves by forcing absolute positions
+            }
+            // Paper end - MC-311788 workaround
 
-            """);
-        }
+        """);
+        *///?}
         source.insert("before ItemFrame/createBoundingBox(BlockPos, Direction, boolean)/shiftToBlockWall", """
                 // Paper start - add static method
                 return createBoundingBoxStatic(blockPos, direction, hasFramedMap);
@@ -32,10 +32,10 @@ public final class ItemFrame implements SourceMixin {
         source.replace("ItemFrame/push(double, double, double)/call push", """
                     super.push(xa, ya, za, pushingEntity); // Paper - add push source entity param
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ItemFrame/onKilled()/primitive_type", "    public void kill(final ServerLevel level) { // Paper - Backport MC-311924 fix\n");
-            source.insert("after ItemFrame/onKilled()/call getItem", "        super.kill(level); // Paper - Backport MC-311924 fix\n");
-        }
+        //? if < 26.4.1 {
+        /*source.replace("ItemFrame/onKilled()/primitive_type", "    public void kill(final ServerLevel level) { // Paper - Backport MC-311924 fix\n");
+        source.insert("after ItemFrame/onKilled()/call getItem", "        super.kill(level); // Paper - Backport MC-311924 fix\n");
+        *///?}
         source.insert("before ItemFrame/hurtServer(ServerLevel, DamageSource, float)/call dropItem", """
                         // CraftBukkit start - fire EntityDamageEvent
                         if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, source, damage, false) || this.isRemoved()) {
@@ -50,17 +50,17 @@ public final class ItemFrame implements SourceMixin {
                         }
                         // Paper end - Add PlayerItemFrameChangeEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before ItemFrame/getFramedMapId(ItemStack)", """
-                // Paper start - Fix MC-123848 (spawn item frame drops above block)
-                @Override
-                public net.minecraft.world.entity.item.@Nullable ItemEntity spawnAtLocation(ServerLevel serverLevel, ItemStack stack) {
-                    return this.spawnAtLocation(serverLevel, stack, this.getDirection() == Direction.DOWN ? -0.6F : 0.0F);
-                }
-                // Paper end
+        //? if < 26.4.1 {
+        /*source.insert("before ItemFrame/getFramedMapId(ItemStack)", """
+            // Paper start - Fix MC-123848 (spawn item frame drops above block)
+            @Override
+            public net.minecraft.world.entity.item.@Nullable ItemEntity spawnAtLocation(ServerLevel serverLevel, ItemStack stack) {
+                return this.spawnAtLocation(serverLevel, stack, this.getDirection() == Direction.DOWN ? -0.6F : 0.0F);
+            }
+            // Paper end
 
-            """);
-        }
+        """);
+        *///?}
         source.insert("after ItemFrame/setItem(ItemStack, boolean)/itemStack", """
                 // CraftBukkit start
                 this.setItem(itemStack, updateNeighbours, true);

@@ -17,15 +17,15 @@ public final class MinecraftServer implements SourceMixin {
         source.replace("MinecraftServer/divide", """
             private static final long OVERLOADED_THRESHOLD_NANOS = 30L * TimeUtil.NANOSECONDS_PER_SECOND / 20L; // CraftBukkit
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before MinecraftServer/call newArrayList", """
-                public final io.papermc.paper.world.MapDataCache mapDataCache = new io.papermc.paper.world.MapDataCache(this); // Paper - Unload unused map data
-            """);
-        } else {
-            source.insert("before MinecraftServer/tickables", """
-                public final io.papermc.paper.world.MapDataCache mapDataCache = new io.papermc.paper.world.MapDataCache(this); // Paper - Unload unused map data
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before MinecraftServer/tickables", """
+            public final io.papermc.paper.world.MapDataCache mapDataCache = new io.papermc.paper.world.MapDataCache(this); // Paper - Unload unused map data
+        """);
+        //?} else {
+        /*source.insert("before MinecraftServer/call newArrayList", """
+            public final io.papermc.paper.world.MapDataCache mapDataCache = new io.papermc.paper.world.MapDataCache(this); // Paper - Unload unused map data
+        """);
+        *///?}
         source.replace("MinecraftServer/gameRules", "    // Paper - per-level GameRules\n");
         source.replace("MinecraftServer/levelLoadListener", "    // Paper - per world load listener - moved LevelLoadListener to ServerLevel\n");
         source.insert("before MinecraftServer/stopped", """
@@ -44,487 +44,487 @@ public final class MinecraftServer implements SourceMixin {
         source.insert("before MinecraftServer/spin(Function<Thread, S>)/call getRuntime", """
                 thread.setPriority(Thread.NORM_PRIORITY + 2); // Paper - Perf: Boost priority
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)", """
-                // CraftBukkit start
-                public final WorldLoader.DataLoadContext worldLoaderContext;
-                public org.bukkit.craftbukkit.CraftServer server;
-                public joptsimple.OptionSet options;
-                public org.bukkit.command.ConsoleCommandSender console;
-                public static int currentTick; // Paper - improve tick loop
-                public java.util.Queue<Runnable> processQueue = new java.util.concurrent.ConcurrentLinkedQueue<Runnable>();
-                public int autosavePeriod;
-                // Paper - don't store the vanilla dispatcher
-                public boolean forceTicks;
-                // CraftBukkit end
-                // Spigot start
-                public static final int TPS = 20;
-                public static final int TICK_TIME = 1000000000 / MinecraftServer.TPS;
-                // Spigot end
-                public volatile boolean hasFullyShutdown; // Paper - Improved watchdog support
-                public volatile boolean abnormalExit; // Paper - Improved watchdog support
-                public volatile Thread shutdownThread; // Paper - Improved watchdog support
-                public final io.papermc.paper.configuration.PaperConfigurations paperConfigurations; // Paper - add paper configuration files
-                public boolean isIteratingOverLevels = false; // Paper - Throw exception on world create while being ticked
-                private final Set<String> pluginsBlockingSleep = new java.util.HashSet<>(); // Paper - API to allow/disallow tick sleeping
-                public static final long SERVER_INIT = System.nanoTime(); // Paper - Lag compensation
-                // Paper start - improve tick loop
-                public final ca.spottedleaf.common.time.TickData tickTimes1s  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(1L));
-                public final ca.spottedleaf.common.time.TickData tickTimes5s  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(5L));
-                public final ca.spottedleaf.common.time.TickData tickTimes10s = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(10L));
-                public final ca.spottedleaf.common.time.TickData tickTimes15s = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(15L));
-                public final ca.spottedleaf.common.time.TickData tickTimes1m  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(1L));
-                public final ca.spottedleaf.common.time.TickData tickTimes5m  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(5L));
-                public final ca.spottedleaf.common.time.TickData tickTimes15m = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(15L));
+        //? if >= 26.4.1 {
+        source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)", """
+            // CraftBukkit start
+            public final WorldLoader.DataLoadContext worldLoaderContext;
+            public org.bukkit.craftbukkit.CraftServer server;
+            public joptsimple.OptionSet options;
+            public org.bukkit.command.ConsoleCommandSender console;
+            public static int currentTick; // Paper - improve tick loop
+            public java.util.Queue<Runnable> processQueue = new java.util.concurrent.ConcurrentLinkedQueue<Runnable>();
+            public int autosavePeriod;
+            // Paper - don't store the vanilla dispatcher
+            public boolean forceTicks;
+            // CraftBukkit end
+            // Spigot start
+            public static final int TPS = 20;
+            public static final int TICK_TIME = 1000000000 / MinecraftServer.TPS;
+            // Spigot end
+            public volatile boolean hasFullyShutdown; // Paper - Improved watchdog support
+            public volatile boolean abnormalExit; // Paper - Improved watchdog support
+            public volatile Thread shutdownThread; // Paper - Improved watchdog support
+            public final io.papermc.paper.configuration.PaperConfigurations paperConfigurations; // Paper - add paper configuration files
+            public boolean isIteratingOverLevels = false; // Paper - Throw exception on world create while being ticked
+            private final Set<String> pluginsBlockingSleep = new java.util.HashSet<>(); // Paper - API to allow/disallow tick sleeping
+            public static final long SERVER_INIT = System.nanoTime(); // Paper - Lag compensation
+            // Paper start - improve tick loop
+            public final ca.spottedleaf.common.time.TickData tickTimes1s  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(1L));
+            public final ca.spottedleaf.common.time.TickData tickTimes5s  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(5L));
+            public final ca.spottedleaf.common.time.TickData tickTimes10s = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(10L));
+            public final ca.spottedleaf.common.time.TickData tickTimes15s = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(15L));
+            public final ca.spottedleaf.common.time.TickData tickTimes1m  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(1L));
+            public final ca.spottedleaf.common.time.TickData tickTimes5m  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(5L));
+            public final ca.spottedleaf.common.time.TickData tickTimes15m = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(15L));
 
-                private final ca.spottedleaf.common.time.Schedule tickSchedule = new ca.spottedleaf.common.time.Schedule(0L);
+            private final ca.spottedleaf.common.time.Schedule tickSchedule = new ca.spottedleaf.common.time.Schedule(0L);
 
-                private long lastTickStart;
-                private long currentTickStart;
-                private long scheduledTickStart;
-                private long taskExecutionTime;
-                /**
-                 * The tickCount field is not incremented exactly where and when we want for our
-                 * usage here.
-                 * <p></p>
-                 * There are two problems we need to fix:
-                 * <ol>
-                 *     <li>The tickCount field is not incremented when paused through integrated server.</li>
-                 *     <li>The tickCount field is incremented after draining tasks (during server tick).</li>
-                 * </ol>
-                 * Our goal with the tick count here is to prevent executing tasks scheduled after the start
-                 * of the current tick, which is marked by the task draining.
-                 *
-                 * @see #runAllTasksAtTickStart
-                 */
-                private final java.util.concurrent.atomic.AtomicInteger tickTaskTickCount = new java.util.concurrent.atomic.AtomicInteger();
-                private final Object statsLock = new Object();
-                private double @Nullable [] tps;
-                private ca.spottedleaf.common.time.TickData.@Nullable MSPTData msptData5s;
+            private long lastTickStart;
+            private long currentTickStart;
+            private long scheduledTickStart;
+            private long taskExecutionTime;
+            /**
+             * The tickCount field is not incremented exactly where and when we want for our
+             * usage here.
+             * <p></p>
+             * There are two problems we need to fix:
+             * <ol>
+             *     <li>The tickCount field is not incremented when paused through integrated server.</li>
+             *     <li>The tickCount field is incremented after draining tasks (during server tick).</li>
+             * </ol>
+             * Our goal with the tick count here is to prevent executing tasks scheduled after the start
+             * of the current tick, which is marked by the task draining.
+             *
+             * @see #runAllTasksAtTickStart
+             */
+            private final java.util.concurrent.atomic.AtomicInteger tickTaskTickCount = new java.util.concurrent.atomic.AtomicInteger();
+            private final Object statsLock = new Object();
+            private double @Nullable [] tps;
+            private ca.spottedleaf.common.time.TickData.@Nullable MSPTData msptData5s;
 
-                private void addTickTime(final ca.spottedleaf.common.time.TickTime time) {
-                    synchronized (this.statsLock) {
-                        this.tickTimes1s.addDataFrom(time);
-                        this.tickTimes5s.addDataFrom(time);
-                        this.tickTimes10s.addDataFrom(time);
-                        this.tickTimes15s.addDataFrom(time);
-                        this.tickTimes1m.addDataFrom(time);
-                        this.tickTimes5m.addDataFrom(time);
-                        this.tickTimes15m.addDataFrom(time);
-                        this.clearTickTimeStatistics();
+            private void addTickTime(final ca.spottedleaf.common.time.TickTime time) {
+                synchronized (this.statsLock) {
+                    this.tickTimes1s.addDataFrom(time);
+                    this.tickTimes5s.addDataFrom(time);
+                    this.tickTimes10s.addDataFrom(time);
+                    this.tickTimes15s.addDataFrom(time);
+                    this.tickTimes1m.addDataFrom(time);
+                    this.tickTimes5m.addDataFrom(time);
+                    this.tickTimes15m.addDataFrom(time);
+                    this.clearTickTimeStatistics();
+                }
+            }
+
+            private void clearTickTimeStatistics() {
+                this.msptData5s = null;
+                this.tps = null;
+            }
+
+            private static double getTPS(final ca.spottedleaf.common.time.TickData tickData, final long tickInterval) {
+                final Double avg = tickData.getTPSAverage(null, tickInterval);
+                if (avg == null) {
+                    return 1.0E9 / (double)tickInterval;
+                }
+
+                return avg;
+            }
+
+            public double[] getTPS() {
+                synchronized (this.statsLock) {
+                    double @Nullable [] tps = this.tps;
+                    if (tps == null) {
+                        tps = this.computeTPS();
+                        this.tps = tps;
+                    }
+                    return tps.clone();
+                }
+            }
+
+            public ca.spottedleaf.common.time.TickData.@Nullable MSPTData getMSPTData5s() {
+                synchronized (this.statsLock) {
+                    if (this.msptData5s == null) {
+                        this.msptData5s = this.tickTimes5s.getMSPTData(null, this.tickRateManager().nanosecondsPerTick());
+                    }
+                    return this.msptData5s;
+                }
+            }
+
+            public double[] computeTPS() {
+                final long interval = this.tickRateManager().nanosecondsPerTick();
+                return new double[] {
+                    getTPS(this.tickTimes1m, interval),
+                    getTPS(this.tickTimes5m, interval),
+                    getTPS(this.tickTimes15m, interval)
+                };
+            }
+            // Paper end - improve tick loop
+            // Paper start - rewrite chunk system
+            private volatile Throwable chunkSystemCrash;
+
+            @Override
+            public final void moonrise$setChunkSystemCrash(final Throwable throwable) {
+                this.chunkSystemCrash = throwable;
+            }
+
+            private static final long CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME = 25L * 1000L; // 25us
+            private static final long MAX_CHUNK_EXEC_TIME = 1000L; // 1us
+            private static final long TASK_EXECUTION_FAILURE_BACKOFF = 5L * 1000L; // 5us
+
+            private long lastMidTickExecute;
+            private long lastMidTickExecuteFailure;
+
+            private boolean tickMidTickTasks() {
+                // give all worlds a fair chance at by targeting them all.
+                // if we execute too many tasks, that's fine - we have logic to correctly handle overuse of allocated time.
+                boolean executed = false;
+                for (final ServerLevel world : this.getAllLevels()) {
+                    long currTime = System.nanoTime();
+                    if (currTime - ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$getLastMidTickFailure() <= TASK_EXECUTION_FAILURE_BACKOFF) {
+                        continue;
+                    }
+                    if (!world.getChunkSource().pollTask()) {
+                        // we need to back off if this fails
+                        ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$setLastMidTickFailure(currTime);
+                    } else {
+                        executed = true;
                     }
                 }
 
-                private void clearTickTimeStatistics() {
-                    this.msptData5s = null;
-                    this.tps = null;
+                return executed;
+            }
+
+            @Override
+            public final void moonrise$executeMidTickTasks() {
+                final long startTime = System.nanoTime();
+                if ((startTime - this.lastMidTickExecute) <= CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME || (startTime - this.lastMidTickExecuteFailure) <= TASK_EXECUTION_FAILURE_BACKOFF) {
+                    // it's shown to be bad to constantly hit the queue (chunk loads slow to a crawl), even if no tasks are executed.
+                    // so, backoff to prevent this
+                    return;
                 }
 
-                private static double getTPS(final ca.spottedleaf.common.time.TickData tickData, final long tickInterval) {
-                    final Double avg = tickData.getTPSAverage(null, tickInterval);
-                    if (avg == null) {
-                        return 1.0E9 / (double)tickInterval;
-                    }
+                for (;;) {
+                    final boolean moreTasks = this.tickMidTickTasks();
+                    final long currTime = System.nanoTime();
+                    final long diff = currTime - startTime;
 
-                    return avg;
-                }
-
-                public double[] getTPS() {
-                    synchronized (this.statsLock) {
-                        double @Nullable [] tps = this.tps;
-                        if (tps == null) {
-                            tps = this.computeTPS();
-                            this.tps = tps;
+                    if (!moreTasks || diff >= MAX_CHUNK_EXEC_TIME) {
+                        if (!moreTasks) {
+                            this.lastMidTickExecuteFailure = currTime;
                         }
-                        return tps.clone();
-                    }
-                }
 
-                public ca.spottedleaf.common.time.TickData.@Nullable MSPTData getMSPTData5s() {
-                    synchronized (this.statsLock) {
-                        if (this.msptData5s == null) {
-                            this.msptData5s = this.tickTimes5s.getMSPTData(null, this.tickRateManager().nanosecondsPerTick());
+                        // note: negative values reduce the time
+                        long overuse = diff - MAX_CHUNK_EXEC_TIME;
+                        if (overuse >= (10L * 1000L * 1000L)) { // 10ms
+                            // make sure something like a GC or dumb plugin doesn't screw us over...
+                            overuse = 10L * 1000L * 1000L; // 10ms
                         }
-                        return this.msptData5s;
-                    }
-                }
 
-                public double[] computeTPS() {
-                    final long interval = this.tickRateManager().nanosecondsPerTick();
-                    return new double[] {
-                        getTPS(this.tickTimes1m, interval),
-                        getTPS(this.tickTimes5m, interval),
-                        getTPS(this.tickTimes15m, interval)
-                    };
-                }
-                // Paper end - improve tick loop
-                // Paper start - rewrite chunk system
-                private volatile Throwable chunkSystemCrash;
+                        final double overuseCount = (double)overuse/(double)MAX_CHUNK_EXEC_TIME;
+                        final long extraSleep = (long)Math.round(overuseCount*CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME);
 
-                @Override
-                public final void moonrise$setChunkSystemCrash(final Throwable throwable) {
-                    this.chunkSystemCrash = throwable;
-                }
-
-                private static final long CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME = 25L * 1000L; // 25us
-                private static final long MAX_CHUNK_EXEC_TIME = 1000L; // 1us
-                private static final long TASK_EXECUTION_FAILURE_BACKOFF = 5L * 1000L; // 5us
-
-                private long lastMidTickExecute;
-                private long lastMidTickExecuteFailure;
-
-                private boolean tickMidTickTasks() {
-                    // give all worlds a fair chance at by targeting them all.
-                    // if we execute too many tasks, that's fine - we have logic to correctly handle overuse of allocated time.
-                    boolean executed = false;
-                    for (final ServerLevel world : this.getAllLevels()) {
-                        long currTime = System.nanoTime();
-                        if (currTime - ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$getLastMidTickFailure() <= TASK_EXECUTION_FAILURE_BACKOFF) {
-                            continue;
-                        }
-                        if (!world.getChunkSource().pollTask()) {
-                            // we need to back off if this fails
-                            ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$setLastMidTickFailure(currTime);
-                        } else {
-                            executed = true;
-                        }
-                    }
-
-                    return executed;
-                }
-
-                @Override
-                public final void moonrise$executeMidTickTasks() {
-                    final long startTime = System.nanoTime();
-                    if ((startTime - this.lastMidTickExecute) <= CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME || (startTime - this.lastMidTickExecuteFailure) <= TASK_EXECUTION_FAILURE_BACKOFF) {
-                        // it's shown to be bad to constantly hit the queue (chunk loads slow to a crawl), even if no tasks are executed.
-                        // so, backoff to prevent this
+                        this.lastMidTickExecute = currTime + extraSleep;
                         return;
                     }
-
-                    for (;;) {
-                        final boolean moreTasks = this.tickMidTickTasks();
-                        final long currTime = System.nanoTime();
-                        final long diff = currTime - startTime;
-
-                        if (!moreTasks || diff >= MAX_CHUNK_EXEC_TIME) {
-                            if (!moreTasks) {
-                                this.lastMidTickExecuteFailure = currTime;
-                            }
-
-                            // note: negative values reduce the time
-                            long overuse = diff - MAX_CHUNK_EXEC_TIME;
-                            if (overuse >= (10L * 1000L * 1000L)) { // 10ms
-                                // make sure something like a GC or dumb plugin doesn't screw us over...
-                                overuse = 10L * 1000L * 1000L; // 10ms
-                            }
-
-                            final double overuseCount = (double)overuse/(double)MAX_CHUNK_EXEC_TIME;
-                            final long extraSleep = (long)Math.round(overuseCount*CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME);
-
-                            this.lastMidTickExecute = currTime + extraSleep;
-                            return;
-                        }
-                    }
                 }
+            }
 
-                @Override
-                public final void moonrise$issueEmergencySave() {
-                    LOGGER.warn("Performing emergency save...");
-                    LOGGER.info("Saving all players...");
-                    this.getPlayerList().saveAll();
-                    LOGGER.info("Saved all players");
-                    LOGGER.info("Saving all worlds...");
-                    for (final ServerLevel world : this.getAllLevels()) {
-                        LOGGER.info("Saving chunks in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(world) + "'...");
-                        ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$issueEmergencySave();
-                        LOGGER.info("Saved chunks in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(world) + "'...");
-                    }
-                    LOGGER.info("Saved all worlds");
-                    LOGGER.warn("Performed emergency save");
+            @Override
+            public final void moonrise$issueEmergencySave() {
+                LOGGER.warn("Performing emergency save...");
+                LOGGER.info("Saving all players...");
+                this.getPlayerList().saveAll();
+                LOGGER.info("Saved all players");
+                LOGGER.info("Saving all worlds...");
+                for (final ServerLevel world : this.getAllLevels()) {
+                    LOGGER.info("Saving chunks in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(world) + "'...");
+                    ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$issueEmergencySave();
+                    LOGGER.info("Saved chunks in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(world) + "'...");
                 }
-                // Paper end - rewrite chunk system
+                LOGGER.info("Saved all worlds");
+                LOGGER.warn("Performed emergency save");
+            }
+            // Paper end - rewrite chunk system
 
-            """);
-            source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/serverThread", """
-                    // CraftBukkit start
-                    joptsimple.OptionSet options,
-                    WorldLoader.DataLoadContext worldLoaderContext,
-                    // CraftBukkit end
-            """);
-            source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/call registries", """
-                    SERVER = this; // Paper - better singleton
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/call containsKey", """
-                    if (false && !this.registries.compositeAccess().lookupOrThrow(Registries.LEVEL_STEM).containsKey(LevelStem.OVERWORLD)) { // CraftBukkit - initialised later
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/call getLevelPath", """
-                    this.savedDataStorage = new SavedDataStorage(storageSource.getLevelPath(LevelResource.ROOT).resolve(LevelResource.DATA.id()), fixerUpper, this.registries.compositeAccess()); // Paper - save in level storage
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/call set", """
-                    // this.savedDataStorage.set(WorldGenSettings.TYPE, this.worldGenSettings); // Paper - save in level storage
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/new ServerConnectionListener", """
-                    // this.connection = new ServerConnectionListener(this); // Spigot
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/use levelLoadListener", """
-                    // Paper - per-level load listener - move LevelLoadListener to ServerLevel
-            """);
-            source.replace("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/use WeatherData", "after MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/call setAll", """
-                    // Paper - per-level WeatherData
-                    // Paper - per-level GameRules
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/use TimerQueue", """
-                    // Paper - per-level scheduledEvents
-                    // CraftBukkit start
-                    this.options = options;
-                    this.worldLoaderContext = worldLoaderContext;
-                    io.papermc.paper.log.LogManagerShutdownThread.unhook(); // Paper - Improved watchdog support
-                    Runtime.getRuntime().addShutdownHook(new org.bukkit.craftbukkit.util.ServerShutdownThread(this));
-                    // CraftBukkit end
-                    this.paperConfigurations = services.paper().configurations(); // Paper - add paper configuration files
-            """);
-        } else {
-            source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)", """
+        """);
+        source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/serverThread", """
                 // CraftBukkit start
-                public final WorldLoader.DataLoadContext worldLoaderContext;
-                public org.bukkit.craftbukkit.CraftServer server;
-                public joptsimple.OptionSet options;
-                public org.bukkit.command.ConsoleCommandSender console;
-                public static int currentTick; // Paper - improve tick loop
-                public java.util.Queue<Runnable> processQueue = new java.util.concurrent.ConcurrentLinkedQueue<Runnable>();
-                public int autosavePeriod;
-                // Paper - don't store the vanilla dispatcher
-                public boolean forceTicks;
+                joptsimple.OptionSet options,
+                WorldLoader.DataLoadContext worldLoaderContext,
                 // CraftBukkit end
-                // Spigot start
-                public static final int TPS = 20;
-                public static final int TICK_TIME = 1000000000 / MinecraftServer.TPS;
-                // Spigot end
-                public volatile boolean hasFullyShutdown; // Paper - Improved watchdog support
-                public volatile boolean abnormalExit; // Paper - Improved watchdog support
-                public volatile Thread shutdownThread; // Paper - Improved watchdog support
-                public final io.papermc.paper.configuration.PaperConfigurations paperConfigurations; // Paper - add paper configuration files
-                public boolean isIteratingOverLevels = false; // Paper - Throw exception on world create while being ticked
-                private final Set<String> pluginsBlockingSleep = new java.util.HashSet<>(); // Paper - API to allow/disallow tick sleeping
-                public static final long SERVER_INIT = System.nanoTime(); // Paper - Lag compensation
-                // Paper start - improve tick loop
-                public final ca.spottedleaf.common.time.TickData tickTimes1s  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(1L));
-                public final ca.spottedleaf.common.time.TickData tickTimes5s  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(5L));
-                public final ca.spottedleaf.common.time.TickData tickTimes10s = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(10L));
-                public final ca.spottedleaf.common.time.TickData tickTimes15s = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(15L));
-                public final ca.spottedleaf.common.time.TickData tickTimes1m  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(1L));
-                public final ca.spottedleaf.common.time.TickData tickTimes5m  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(5L));
-                public final ca.spottedleaf.common.time.TickData tickTimes15m = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(15L));
+        """);
+        source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/call registries", """
+                SERVER = this; // Paper - better singleton
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/call containsKey", """
+                if (false && !this.registries.compositeAccess().lookupOrThrow(Registries.LEVEL_STEM).containsKey(LevelStem.OVERWORLD)) { // CraftBukkit - initialised later
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/call getLevelPath", """
+                this.savedDataStorage = new SavedDataStorage(storageSource.getLevelPath(LevelResource.ROOT).resolve(LevelResource.DATA.id()), fixerUpper, this.registries.compositeAccess()); // Paper - save in level storage
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/call set", """
+                // this.savedDataStorage.set(WorldGenSettings.TYPE, this.worldGenSettings); // Paper - save in level storage
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/new ServerConnectionListener", """
+                // this.connection = new ServerConnectionListener(this); // Spigot
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/use levelLoadListener", """
+                // Paper - per-level load listener - move LevelLoadListener to ServerLevel
+        """);
+        source.replace("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/use WeatherData", "after MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/call setAll", """
+                // Paper - per-level WeatherData
+                // Paper - per-level GameRules
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/use TimerQueue", """
+                // Paper - per-level scheduledEvents
+                // CraftBukkit start
+                this.options = options;
+                this.worldLoaderContext = worldLoaderContext;
+                io.papermc.paper.log.LogManagerShutdownThread.unhook(); // Paper - Improved watchdog support
+                Runtime.getRuntime().addShutdownHook(new org.bukkit.craftbukkit.util.ServerShutdownThread(this));
+                // CraftBukkit end
+                this.paperConfigurations = services.paper().configurations(); // Paper - add paper configuration files
+        """);
+        //?} else {
+        /*source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)", """
+            // CraftBukkit start
+            public final WorldLoader.DataLoadContext worldLoaderContext;
+            public org.bukkit.craftbukkit.CraftServer server;
+            public joptsimple.OptionSet options;
+            public org.bukkit.command.ConsoleCommandSender console;
+            public static int currentTick; // Paper - improve tick loop
+            public java.util.Queue<Runnable> processQueue = new java.util.concurrent.ConcurrentLinkedQueue<Runnable>();
+            public int autosavePeriod;
+            // Paper - don't store the vanilla dispatcher
+            public boolean forceTicks;
+            // CraftBukkit end
+            // Spigot start
+            public static final int TPS = 20;
+            public static final int TICK_TIME = 1000000000 / MinecraftServer.TPS;
+            // Spigot end
+            public volatile boolean hasFullyShutdown; // Paper - Improved watchdog support
+            public volatile boolean abnormalExit; // Paper - Improved watchdog support
+            public volatile Thread shutdownThread; // Paper - Improved watchdog support
+            public final io.papermc.paper.configuration.PaperConfigurations paperConfigurations; // Paper - add paper configuration files
+            public boolean isIteratingOverLevels = false; // Paper - Throw exception on world create while being ticked
+            private final Set<String> pluginsBlockingSleep = new java.util.HashSet<>(); // Paper - API to allow/disallow tick sleeping
+            public static final long SERVER_INIT = System.nanoTime(); // Paper - Lag compensation
+            // Paper start - improve tick loop
+            public final ca.spottedleaf.common.time.TickData tickTimes1s  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(1L));
+            public final ca.spottedleaf.common.time.TickData tickTimes5s  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(5L));
+            public final ca.spottedleaf.common.time.TickData tickTimes10s = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(10L));
+            public final ca.spottedleaf.common.time.TickData tickTimes15s = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.SECONDS.toNanos(15L));
+            public final ca.spottedleaf.common.time.TickData tickTimes1m  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(1L));
+            public final ca.spottedleaf.common.time.TickData tickTimes5m  = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(5L));
+            public final ca.spottedleaf.common.time.TickData tickTimes15m = new ca.spottedleaf.common.time.TickData(java.util.concurrent.TimeUnit.MINUTES.toNanos(15L));
 
-                private final ca.spottedleaf.common.time.Schedule tickSchedule = new ca.spottedleaf.common.time.Schedule(0L);
+            private final ca.spottedleaf.common.time.Schedule tickSchedule = new ca.spottedleaf.common.time.Schedule(0L);
 
-                private long lastTickStart;
-                private long currentTickStart;
-                private long scheduledTickStart;
-                private long taskExecutionTime;
-                /**
-                 * The tickCount field is not incremented exactly where and when we want for our
-                 * usage here.
-                 * <p></p>
-                 * There are two problems we need to fix:
-                 * <ol>
-                 *     <li>The tickCount field is not incremented when paused through integrated server.</li>
-                 *     <li>The tickCount field is incremented after draining tasks (during server tick).</li>
-                 * </ol>
-                 * Our goal with the tick count here is to prevent executing tasks scheduled after the start
-                 * of the current tick, which is marked by the task draining.
-                 *
-                 * @see #runAllTasksAtTickStart
-                 */
-                private final java.util.concurrent.atomic.AtomicInteger tickTaskTickCount = new java.util.concurrent.atomic.AtomicInteger();
-                private final Object statsLock = new Object();
-                private double @Nullable [] tps;
-                private ca.spottedleaf.common.time.TickData.@Nullable MSPTData msptData5s;
+            private long lastTickStart;
+            private long currentTickStart;
+            private long scheduledTickStart;
+            private long taskExecutionTime;
+            /^*
+             * The tickCount field is not incremented exactly where and when we want for our
+             * usage here.
+             * <p></p>
+             * There are two problems we need to fix:
+             * <ol>
+             *     <li>The tickCount field is not incremented when paused through integrated server.</li>
+             *     <li>The tickCount field is incremented after draining tasks (during server tick).</li>
+             * </ol>
+             * Our goal with the tick count here is to prevent executing tasks scheduled after the start
+             * of the current tick, which is marked by the task draining.
+             *
+             * @see #runAllTasksAtTickStart
+             ^/
+            private final java.util.concurrent.atomic.AtomicInteger tickTaskTickCount = new java.util.concurrent.atomic.AtomicInteger();
+            private final Object statsLock = new Object();
+            private double @Nullable [] tps;
+            private ca.spottedleaf.common.time.TickData.@Nullable MSPTData msptData5s;
 
-                private void addTickTime(final ca.spottedleaf.common.time.TickTime time) {
-                    synchronized (this.statsLock) {
-                        this.tickTimes1s.addDataFrom(time);
-                        this.tickTimes5s.addDataFrom(time);
-                        this.tickTimes10s.addDataFrom(time);
-                        this.tickTimes15s.addDataFrom(time);
-                        this.tickTimes1m.addDataFrom(time);
-                        this.tickTimes5m.addDataFrom(time);
-                        this.tickTimes15m.addDataFrom(time);
-                        this.clearTickTimeStatistics();
+            private void addTickTime(final ca.spottedleaf.common.time.TickTime time) {
+                synchronized (this.statsLock) {
+                    this.tickTimes1s.addDataFrom(time);
+                    this.tickTimes5s.addDataFrom(time);
+                    this.tickTimes10s.addDataFrom(time);
+                    this.tickTimes15s.addDataFrom(time);
+                    this.tickTimes1m.addDataFrom(time);
+                    this.tickTimes5m.addDataFrom(time);
+                    this.tickTimes15m.addDataFrom(time);
+                    this.clearTickTimeStatistics();
+                }
+            }
+
+            private void clearTickTimeStatistics() {
+                this.msptData5s = null;
+                this.tps = null;
+            }
+
+            private static double getTPS(final ca.spottedleaf.common.time.TickData tickData, final long tickInterval) {
+                final Double avg = tickData.getTPSAverage(null, tickInterval);
+                if (avg == null) {
+                    return 1.0E9 / (double)tickInterval;
+                }
+
+                return avg;
+            }
+
+            public double[] getTPS() {
+                synchronized (this.statsLock) {
+                    double @Nullable [] tps = this.tps;
+                    if (tps == null) {
+                        tps = this.computeTPS();
+                        this.tps = tps;
+                    }
+                    return tps.clone();
+                }
+            }
+
+            public ca.spottedleaf.common.time.TickData.@Nullable MSPTData getMSPTData5s() {
+                synchronized (this.statsLock) {
+                    if (this.msptData5s == null) {
+                        this.msptData5s = this.tickTimes5s.getMSPTData(null, this.tickRateManager().nanosecondsPerTick());
+                    }
+                    return this.msptData5s;
+                }
+            }
+
+            public double[] computeTPS() {
+                final long interval = this.tickRateManager().nanosecondsPerTick();
+                return new double[] {
+                    getTPS(this.tickTimes1m, interval),
+                    getTPS(this.tickTimes5m, interval),
+                    getTPS(this.tickTimes15m, interval)
+                };
+            }
+            // Paper end - improve tick loop
+            // Paper start - rewrite chunk system
+            private volatile Throwable chunkSystemCrash;
+
+            @Override
+            public final void moonrise$setChunkSystemCrash(final Throwable throwable) {
+                this.chunkSystemCrash = throwable;
+            }
+
+            private static final long CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME = 25L * 1000L; // 25us
+            private static final long MAX_CHUNK_EXEC_TIME = 1000L; // 1us
+            private static final long TASK_EXECUTION_FAILURE_BACKOFF = 5L * 1000L; // 5us
+
+            private long lastMidTickExecute;
+            private long lastMidTickExecuteFailure;
+
+            private boolean tickMidTickTasks() {
+                // give all worlds a fair chance at by targeting them all.
+                // if we execute too many tasks, that's fine - we have logic to correctly handle overuse of allocated time.
+                boolean executed = false;
+                for (final ServerLevel world : this.getAllLevels()) {
+                    long currTime = System.nanoTime();
+                    if (currTime - ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$getLastMidTickFailure() <= TASK_EXECUTION_FAILURE_BACKOFF) {
+                        continue;
+                    }
+                    if (!world.getChunkSource().pollTask()) {
+                        // we need to back off if this fails
+                        ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$setLastMidTickFailure(currTime);
+                    } else {
+                        executed = true;
                     }
                 }
 
-                private void clearTickTimeStatistics() {
-                    this.msptData5s = null;
-                    this.tps = null;
+                return executed;
+            }
+
+            @Override
+            public final void moonrise$executeMidTickTasks() {
+                final long startTime = System.nanoTime();
+                if ((startTime - this.lastMidTickExecute) <= CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME || (startTime - this.lastMidTickExecuteFailure) <= TASK_EXECUTION_FAILURE_BACKOFF) {
+                    // it's shown to be bad to constantly hit the queue (chunk loads slow to a crawl), even if no tasks are executed.
+                    // so, backoff to prevent this
+                    return;
                 }
 
-                private static double getTPS(final ca.spottedleaf.common.time.TickData tickData, final long tickInterval) {
-                    final Double avg = tickData.getTPSAverage(null, tickInterval);
-                    if (avg == null) {
-                        return 1.0E9 / (double)tickInterval;
-                    }
+                for (;;) {
+                    final boolean moreTasks = this.tickMidTickTasks();
+                    final long currTime = System.nanoTime();
+                    final long diff = currTime - startTime;
 
-                    return avg;
-                }
-
-                public double[] getTPS() {
-                    synchronized (this.statsLock) {
-                        double @Nullable [] tps = this.tps;
-                        if (tps == null) {
-                            tps = this.computeTPS();
-                            this.tps = tps;
+                    if (!moreTasks || diff >= MAX_CHUNK_EXEC_TIME) {
+                        if (!moreTasks) {
+                            this.lastMidTickExecuteFailure = currTime;
                         }
-                        return tps.clone();
-                    }
-                }
 
-                public ca.spottedleaf.common.time.TickData.@Nullable MSPTData getMSPTData5s() {
-                    synchronized (this.statsLock) {
-                        if (this.msptData5s == null) {
-                            this.msptData5s = this.tickTimes5s.getMSPTData(null, this.tickRateManager().nanosecondsPerTick());
+                        // note: negative values reduce the time
+                        long overuse = diff - MAX_CHUNK_EXEC_TIME;
+                        if (overuse >= (10L * 1000L * 1000L)) { // 10ms
+                            // make sure something like a GC or dumb plugin doesn't screw us over...
+                            overuse = 10L * 1000L * 1000L; // 10ms
                         }
-                        return this.msptData5s;
-                    }
-                }
 
-                public double[] computeTPS() {
-                    final long interval = this.tickRateManager().nanosecondsPerTick();
-                    return new double[] {
-                        getTPS(this.tickTimes1m, interval),
-                        getTPS(this.tickTimes5m, interval),
-                        getTPS(this.tickTimes15m, interval)
-                    };
-                }
-                // Paper end - improve tick loop
-                // Paper start - rewrite chunk system
-                private volatile Throwable chunkSystemCrash;
+                        final double overuseCount = (double)overuse/(double)MAX_CHUNK_EXEC_TIME;
+                        final long extraSleep = (long)Math.round(overuseCount*CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME);
 
-                @Override
-                public final void moonrise$setChunkSystemCrash(final Throwable throwable) {
-                    this.chunkSystemCrash = throwable;
-                }
-
-                private static final long CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME = 25L * 1000L; // 25us
-                private static final long MAX_CHUNK_EXEC_TIME = 1000L; // 1us
-                private static final long TASK_EXECUTION_FAILURE_BACKOFF = 5L * 1000L; // 5us
-
-                private long lastMidTickExecute;
-                private long lastMidTickExecuteFailure;
-
-                private boolean tickMidTickTasks() {
-                    // give all worlds a fair chance at by targeting them all.
-                    // if we execute too many tasks, that's fine - we have logic to correctly handle overuse of allocated time.
-                    boolean executed = false;
-                    for (final ServerLevel world : this.getAllLevels()) {
-                        long currTime = System.nanoTime();
-                        if (currTime - ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$getLastMidTickFailure() <= TASK_EXECUTION_FAILURE_BACKOFF) {
-                            continue;
-                        }
-                        if (!world.getChunkSource().pollTask()) {
-                            // we need to back off if this fails
-                            ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$setLastMidTickFailure(currTime);
-                        } else {
-                            executed = true;
-                        }
-                    }
-
-                    return executed;
-                }
-
-                @Override
-                public final void moonrise$executeMidTickTasks() {
-                    final long startTime = System.nanoTime();
-                    if ((startTime - this.lastMidTickExecute) <= CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME || (startTime - this.lastMidTickExecuteFailure) <= TASK_EXECUTION_FAILURE_BACKOFF) {
-                        // it's shown to be bad to constantly hit the queue (chunk loads slow to a crawl), even if no tasks are executed.
-                        // so, backoff to prevent this
+                        this.lastMidTickExecute = currTime + extraSleep;
                         return;
                     }
-
-                    for (;;) {
-                        final boolean moreTasks = this.tickMidTickTasks();
-                        final long currTime = System.nanoTime();
-                        final long diff = currTime - startTime;
-
-                        if (!moreTasks || diff >= MAX_CHUNK_EXEC_TIME) {
-                            if (!moreTasks) {
-                                this.lastMidTickExecuteFailure = currTime;
-                            }
-
-                            // note: negative values reduce the time
-                            long overuse = diff - MAX_CHUNK_EXEC_TIME;
-                            if (overuse >= (10L * 1000L * 1000L)) { // 10ms
-                                // make sure something like a GC or dumb plugin doesn't screw us over...
-                                overuse = 10L * 1000L * 1000L; // 10ms
-                            }
-
-                            final double overuseCount = (double)overuse/(double)MAX_CHUNK_EXEC_TIME;
-                            final long extraSleep = (long)Math.round(overuseCount*CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME);
-
-                            this.lastMidTickExecute = currTime + extraSleep;
-                            return;
-                        }
-                    }
                 }
+            }
 
-                @Override
-                public final void moonrise$issueEmergencySave() {
-                    LOGGER.warn("Performing emergency save...");
-                    LOGGER.info("Saving all players...");
-                    this.getPlayerList().saveAll();
-                    LOGGER.info("Saved all players");
-                    LOGGER.info("Saving all worlds...");
-                    for (final ServerLevel world : this.getAllLevels()) {
-                        LOGGER.info("Saving chunks in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(world) + "'...");
-                        ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$issueEmergencySave();
-                        LOGGER.info("Saved chunks in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(world) + "'...");
-                    }
-                    LOGGER.info("Saved all worlds");
-                    LOGGER.warn("Performed emergency save");
+            @Override
+            public final void moonrise$issueEmergencySave() {
+                LOGGER.warn("Performing emergency save...");
+                LOGGER.info("Saving all players...");
+                this.getPlayerList().saveAll();
+                LOGGER.info("Saved all players");
+                LOGGER.info("Saving all worlds...");
+                for (final ServerLevel world : this.getAllLevels()) {
+                    LOGGER.info("Saving chunks in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(world) + "'...");
+                    ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$issueEmergencySave();
+                    LOGGER.info("Saved chunks in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(world) + "'...");
                 }
-                // Paper end - rewrite chunk system
+                LOGGER.info("Saved all worlds");
+                LOGGER.warn("Performed emergency save");
+            }
+            // Paper end - rewrite chunk system
 
-            """);
-            source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/serverThread", """
-                    // CraftBukkit start
-                    joptsimple.OptionSet options,
-                    WorldLoader.DataLoadContext worldLoaderContext,
-                    // CraftBukkit end
-            """);
-            source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/call registries", """
-                    SERVER = this; // Paper - better singleton
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/call containsKey", """
-                    if (false && !this.registries.compositeAccess().lookupOrThrow(Registries.LEVEL_STEM).containsKey(LevelStem.OVERWORLD)) { // CraftBukkit - initialised later
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/call getLevelPath", """
-                    this.savedDataStorage = new SavedDataStorage(storageSource.getLevelPath(LevelResource.ROOT).resolve(LevelResource.DATA.id()), fixerUpper, this.registries.compositeAccess()); // Paper - save in level storage
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/call set", """
-                    // this.savedDataStorage.set(WorldGenSettings.TYPE, this.worldGenSettings); // Paper - save in level storage
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/new ServerConnectionListener", """
-                    // this.connection = new ServerConnectionListener(this); // Spigot
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/use levelLoadListener", """
-                    // Paper - per-level load listener - move LevelLoadListener to ServerLevel
-            """);
-            source.replace("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/use WeatherData", "after MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/call setAll", """
-                    // Paper - per-level WeatherData
-                    // Paper - per-level GameRules
-            """);
-            source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager, long)/use TimerQueue", """
-                    // Paper - per-level scheduledEvents
-                    // CraftBukkit start
-                    this.options = options;
-                    this.worldLoaderContext = worldLoaderContext;
-                    io.papermc.paper.log.LogManagerShutdownThread.unhook(); // Paper - Improved watchdog support
-                    Runtime.getRuntime().addShutdownHook(new org.bukkit.craftbukkit.util.ServerShutdownThread(this));
-                    // CraftBukkit end
-                    this.paperConfigurations = services.paper().configurations(); // Paper - add paper configuration files
-            """);
-        }
+        """);
+        source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/serverThread", """
+                // CraftBukkit start
+                joptsimple.OptionSet options,
+                WorldLoader.DataLoadContext worldLoaderContext,
+                // CraftBukkit end
+        """);
+        source.insert("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/call registries", """
+                SERVER = this; // Paper - better singleton
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/call containsKey", """
+                if (false && !this.registries.compositeAccess().lookupOrThrow(Registries.LEVEL_STEM).containsKey(LevelStem.OVERWORLD)) { // CraftBukkit - initialised later
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/call getLevelPath", """
+                this.savedDataStorage = new SavedDataStorage(storageSource.getLevelPath(LevelResource.ROOT).resolve(LevelResource.DATA.id()), fixerUpper, this.registries.compositeAccess()); // Paper - save in level storage
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/call set", """
+                // this.savedDataStorage.set(WorldGenSettings.TYPE, this.worldGenSettings); // Paper - save in level storage
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/new ServerConnectionListener", """
+                // this.connection = new ServerConnectionListener(this); // Spigot
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/use levelLoadListener", """
+                // Paper - per-level load listener - move LevelLoadListener to ServerLevel
+        """);
+        source.replace("before MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/use WeatherData", "after MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/call setAll", """
+                // Paper - per-level WeatherData
+                // Paper - per-level GameRules
+        """);
+        source.replace("MinecraftServer/<init>(Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Optional<GameRules>, Proxy, DataFixer, Services, LevelLoadListener, boolean, NotificationManager)/use TimerQueue", """
+                // Paper - per-level scheduledEvents
+                // CraftBukkit start
+                this.options = options;
+                this.worldLoaderContext = worldLoaderContext;
+                io.papermc.paper.log.LogManagerShutdownThread.unhook(); // Paper - Improved watchdog support
+                Runtime.getRuntime().addShutdownHook(new org.bukkit.craftbukkit.util.ServerShutdownThread(this));
+                // CraftBukkit end
+                this.paperConfigurations = services.paper().configurations(); // Paper - add paper configuration files
+        """);
+        *///?}
         source.replace("MinecraftServer/loadLevel()/modifiers", "    protected void loadLevel(final String levelId) { // CraftBukkit\n");
         source.replace("before MinecraftServer/loadLevel()/call setModdedInfo", "after MinecraftServer/loadLevel()/call prepareLevels", """
                 // Paper start - rework world loading process
@@ -532,68 +532,68 @@ public final class MinecraftServer implements SourceMixin {
                 loader.loadInitialWorlds();
                 // Paper end - rework world loading process
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before MinecraftServer/forceDifficulty()", """
-                // Paper start - rework world loading process
-                protected void initPostWorld() {
-                    // Paper start - Configurable player collision; Handle collideRule team for player collision toggle
-                    final ServerScoreboard scoreboard = this.getScoreboard();
-                    final java.util.Collection<String> toRemove = scoreboard.getPlayerTeams().stream().filter(team -> team.getName().startsWith("collideRule_")).map(net.minecraft.world.scores.PlayerTeam::getName).collect(java.util.stream.Collectors.toList());
-                    for (String teamName : toRemove) {
-                        scoreboard.removePlayerTeam(scoreboard.getPlayerTeam(teamName)); // Clean up after ourselves
-                    }
-
-                    if (!io.papermc.paper.configuration.GlobalConfiguration.get().collisions.enablePlayerCollisions) {
-                        this.getPlayerList().collideRuleTeamName = org.apache.commons.lang3.StringUtils.left("collideRule_" + java.util.concurrent.ThreadLocalRandom.current().nextInt(), 16);
-                        net.minecraft.world.scores.PlayerTeam collideTeam = scoreboard.addPlayerTeam(this.getPlayerList().collideRuleTeamName);
-                        collideTeam.setSeeFriendlyInvisibles(false); // Because we want to mimic them not being on a team at all
-                    }
-                    // Paper end - Configurable player collision; Handle collideRule team for player collision toggle
-                    this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
-                    this.server.spark.registerCommandBeforePlugins(this.server); // Paper - spark
-                    this.server.spark.enableAfterPlugins(this.server); // Paper - spark
-                    io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid(); // Paper - reset invalid state for event fire below
-                    io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL); // Paper - call commands event for regular plugins
-                    this.server.getCommandMap().registerServerAliases(); // Paper - relocate initial CommandMap#registerServerAliases() call
-                    ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
-                    this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
-                    this.connection.acceptConnections();
+        //? if >= 26.4.1 {
+        source.insert("before MinecraftServer/forceDifficulty()", """
+            // Paper start - rework world loading process
+            protected void initPostWorld() {
+                // Paper start - Configurable player collision; Handle collideRule team for player collision toggle
+                final ServerScoreboard scoreboard = this.getScoreboard();
+                final java.util.Collection<String> toRemove = scoreboard.getPlayerTeams().stream().filter(team -> team.getName().startsWith("collideRule_")).map(net.minecraft.world.scores.PlayerTeam::getName).collect(java.util.stream.Collectors.toList());
+                for (String teamName : toRemove) {
+                    scoreboard.removePlayerTeam(scoreboard.getPlayerTeam(teamName)); // Clean up after ourselves
                 }
-                // Paper end - rework world loading process
 
-            """);
-        } else {
-            source.insert("before MinecraftServer/forceDifficulty()", """
-                // Paper start - rework world loading process
-                protected void initPostWorld() {
-                    // Paper start - Configurable player collision; Handle collideRule team for player collision toggle
-                    final ServerScoreboard scoreboard = this.getScoreboard();
-                    final java.util.Collection<String> toRemove = scoreboard.getPlayerTeams().stream().filter(team -> team.getName().startsWith("collideRule_")).map(net.minecraft.world.scores.PlayerTeam::getName).collect(java.util.stream.Collectors.toList());
-                    for (String teamName : toRemove) {
-                        scoreboard.removePlayerTeam(scoreboard.getPlayerTeam(teamName)); // Clean up after ourselves
-                    }
-
-                    if (!io.papermc.paper.configuration.GlobalConfiguration.get().collisions.enablePlayerCollisions) {
-                        this.getPlayerList().collideRuleTeamName = org.apache.commons.lang3.StringUtils.left("collideRule_" + java.util.concurrent.ThreadLocalRandom.current().nextInt(), 16);
-                        net.minecraft.world.scores.PlayerTeam collideTeam = scoreboard.addPlayerTeam(this.getPlayerList().collideRuleTeamName);
-                        collideTeam.setSeeFriendlyInvisibles(false); // Because we want to mimic them not being on a team at all
-                    }
-                    // Paper end - Configurable player collision; Handle collideRule team for player collision toggle
-                    this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
-                    this.server.spark.registerCommandBeforePlugins(this.server); // Paper - spark
-                    this.server.spark.enableAfterPlugins(this.server); // Paper - spark
-                    io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid(); // Paper - reset invalid state for event fire below
-                    io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL); // Paper - call commands event for regular plugins
-                    this.server.getCommandMap().registerServerAliases(); // Paper - relocate initial CommandMap#registerServerAliases() call
-                    ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
-                    this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
-                    if (this.consoleCommandView != null) this.consoleCommandView.build(); // Paper - Console command view
-                    this.connection.acceptConnections();
+                if (!io.papermc.paper.configuration.GlobalConfiguration.get().collisions.enablePlayerCollisions) {
+                    this.getPlayerList().collideRuleTeamName = org.apache.commons.lang3.StringUtils.left("collideRule_" + java.util.concurrent.ThreadLocalRandom.current().nextInt(), 16);
+                    net.minecraft.world.scores.PlayerTeam collideTeam = scoreboard.addPlayerTeam(this.getPlayerList().collideRuleTeamName);
+                    collideTeam.setSeeFriendlyInvisibles(false); // Because we want to mimic them not being on a team at all
                 }
-                // Paper end - rework world loading process
+                // Paper end - Configurable player collision; Handle collideRule team for player collision toggle
+                this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
+                this.server.spark.registerCommandBeforePlugins(this.server); // Paper - spark
+                this.server.spark.enableAfterPlugins(this.server); // Paper - spark
+                io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid(); // Paper - reset invalid state for event fire below
+                io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL); // Paper - call commands event for regular plugins
+                this.server.getCommandMap().registerServerAliases(); // Paper - relocate initial CommandMap#registerServerAliases() call
+                ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
+                this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
+                if (this.consoleCommandView != null) this.consoleCommandView.build(); // Paper - Console command view
+                this.connection.acceptConnections();
+            }
+            // Paper end - rework world loading process
 
-            """);
-        }
+        """);
+        //?} else {
+        /*source.insert("before MinecraftServer/forceDifficulty()", """
+            // Paper start - rework world loading process
+            protected void initPostWorld() {
+                // Paper start - Configurable player collision; Handle collideRule team for player collision toggle
+                final ServerScoreboard scoreboard = this.getScoreboard();
+                final java.util.Collection<String> toRemove = scoreboard.getPlayerTeams().stream().filter(team -> team.getName().startsWith("collideRule_")).map(net.minecraft.world.scores.PlayerTeam::getName).collect(java.util.stream.Collectors.toList());
+                for (String teamName : toRemove) {
+                    scoreboard.removePlayerTeam(scoreboard.getPlayerTeam(teamName)); // Clean up after ourselves
+                }
+
+                if (!io.papermc.paper.configuration.GlobalConfiguration.get().collisions.enablePlayerCollisions) {
+                    this.getPlayerList().collideRuleTeamName = org.apache.commons.lang3.StringUtils.left("collideRule_" + java.util.concurrent.ThreadLocalRandom.current().nextInt(), 16);
+                    net.minecraft.world.scores.PlayerTeam collideTeam = scoreboard.addPlayerTeam(this.getPlayerList().collideRuleTeamName);
+                    collideTeam.setSeeFriendlyInvisibles(false); // Because we want to mimic them not being on a team at all
+                }
+                // Paper end - Configurable player collision; Handle collideRule team for player collision toggle
+                this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
+                this.server.spark.registerCommandBeforePlugins(this.server); // Paper - spark
+                this.server.spark.enableAfterPlugins(this.server); // Paper - spark
+                io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid(); // Paper - reset invalid state for event fire below
+                io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL); // Paper - call commands event for regular plugins
+                this.server.getCommandMap().registerServerAliases(); // Paper - relocate initial CommandMap#registerServerAliases() call
+                ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
+                this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
+                this.connection.acceptConnections();
+            }
+            // Paper end - rework world loading process
+
+        """);
+        *///?}
         source.replace("before MinecraftServer/createLevels()", "after MinecraftServer/createLevels()/call options", """
             // Paper start - rework world loading process
             public void createLevel(
@@ -623,147 +623,147 @@ public final class MinecraftServer implements SourceMixin {
                     this.registryAccess(),
                     loading.data().uuid()
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("MinecraftServer/createLevels()/call put [1/2]", """
-                    if (biomeProvider == null && chunkGenerator != null) {
-                        biomeProvider = chunkGenerator.getDefaultBiomeProvider(worldInfo);
-                    }
-                    ServerLevel serverLevel;
-                    if (loading.info().stemKey() == LevelStem.OVERWORLD) {
-                        serverLevel = new ServerLevel(
-                            this,
-                            this.executor,
-                            this.storageSource,
-                            worldDataAndGenSettings.genSettings(),
-                            dimensionKey,
-                            levelStem,
-                            worldDataAndGenSettings.data().isDebugWorld(),
-                            biomeZoomSeed,
-                            overworldCustomSpawners,
-                            true,
-                            loading.info().stemKey(),
-                            loading.info().environment(),
-                            chunkGenerator,
-                            biomeProvider,
-                            savedDataStorage,
-                            loading.data()
-                        );
-                        this.worldData = worldDataAndGenSettings.data();
-                        this.worldData.setGameType(((net.minecraft.server.dedicated.DedicatedServer) this).getProperties().gameMode.get()); // From DedicatedServer.init
-            """);
-            source.insert("before MinecraftServer/createLevels()/call isInitialized", """
-                        this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, serverLevel.getScoreboard());
-                    } else {
-                        final List<CustomSpawner> spawners;
-                        if (io.papermc.paper.configuration.GlobalConfiguration.get().misc.useDimensionTypeForCustomSpawners && levelStem.type().is(net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD)) {
-                            spawners = overworldCustomSpawners;
-                        } else {
-                            spawners = Collections.emptyList();
-                        }
-                        serverLevel = new ServerLevel(
-                            this,
-                            this.executor,
-                            this.storageSource,
-                            worldDataAndGenSettings.genSettings(),
-                            dimensionKey,
-                            levelStem,
-                            this.worldData.isDebugWorld(),
-                            biomeZoomSeed,
-                            spawners,
-                            true,
-                            loading.info().stemKey(),
-                            loading.info().environment(),
-                            chunkGenerator,
-                            biomeProvider,
-                            savedDataStorage,
-                            loading.data()
-                        );
-                    }
-                    this.addLevel(serverLevel);
-                    this.initWorld(serverLevel, null);
+        //? if >= 26.4.1 {
+        source.replace("MinecraftServer/createLevels()/call put [1/2]", """
+                if (biomeProvider == null && chunkGenerator != null) {
+                    biomeProvider = chunkGenerator.getDefaultBiomeProvider(worldInfo);
                 }
-                public void initWorld(ServerLevel overworld, org.bukkit.@Nullable WorldCreator worldCreator) {
-                    final net.minecraft.world.level.storage.ServerLevelData levelData = overworld.serverLevelData;
-                    final WorldOptions worldOptions = overworld.worldGenSettings.options();
-                    final boolean isDebug = this.worldData.isDebugWorld();
-                    if (overworld.generator != null) {
-                        overworld.getWorld().getPopulators().addAll(overworld.generator.getDefaultPopulators(overworld.getWorld()));
-                    }
-                    overworld.getWorldBorder().world = overworld;
-                    overworld.getWorldBorder().setAbsoluteMaxSize(this.getAbsoluteMaxWorldSize());
-                    this.getPlayerList().addWorldborderListener(overworld);
-                    this.server.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(overworld.getWorld()));
-                // Paper end - rework world loading process
-            """);
-        } else {
-            source.replace("MinecraftServer/createLevels()/call put [1/2]", """
-                    if (biomeProvider == null && chunkGenerator != null) {
-                        biomeProvider = chunkGenerator.getDefaultBiomeProvider(worldInfo);
-                    }
-                    ServerLevel serverLevel;
-                    if (loading.info().stemKey() == LevelStem.OVERWORLD) {
-                        serverLevel = new ServerLevel(
-                            this,
-                            this.executor,
-                            this.storageSource,
-                            worldDataAndGenSettings.genSettings(),
-                            dimensionKey,
-                            levelStem,
-                            overworldCustomSpawners,
-                            true,
-                            loading.info().stemKey(),
-                            loading.info().environment(),
-                            chunkGenerator,
-                            biomeProvider,
-                            savedDataStorage,
-                            loading.data()
-                        );
-                        this.worldData = worldDataAndGenSettings.data();
-                        this.worldData.setGameType(((net.minecraft.server.dedicated.DedicatedServer) this).getProperties().gameMode.get()); // From DedicatedServer.init
-            """);
-            source.insert("before MinecraftServer/createLevels()/call isInitialized", """
-                        this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, serverLevel.getScoreboard());
+                ServerLevel serverLevel;
+                if (loading.info().stemKey() == LevelStem.OVERWORLD) {
+                    serverLevel = new ServerLevel(
+                        this,
+                        this.executor,
+                        this.storageSource,
+                        worldDataAndGenSettings.genSettings(),
+                        dimensionKey,
+                        levelStem,
+                        overworldCustomSpawners,
+                        true,
+                        loading.info().stemKey(),
+                        loading.info().environment(),
+                        chunkGenerator,
+                        biomeProvider,
+                        savedDataStorage,
+                        loading.data()
+                    );
+                    this.worldData = worldDataAndGenSettings.data();
+                    this.worldData.setGameType(((net.minecraft.server.dedicated.DedicatedServer) this).getProperties().gameMode.get()); // From DedicatedServer.init
+        """);
+        source.insert("before MinecraftServer/createLevels()/call isInitialized", """
+                    this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, serverLevel.getScoreboard());
+                } else {
+                    final List<CustomSpawner> spawners;
+                    if (io.papermc.paper.configuration.GlobalConfiguration.get().misc.useDimensionTypeForCustomSpawners && levelStem.type().is(net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD)) {
+                        spawners = overworldCustomSpawners;
                     } else {
-                        final List<CustomSpawner> spawners;
-                        if (io.papermc.paper.configuration.GlobalConfiguration.get().misc.useDimensionTypeForCustomSpawners && levelStem.type().is(net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD)) {
-                            spawners = overworldCustomSpawners;
-                        } else {
-                            spawners = Collections.emptyList();
-                        }
-                        serverLevel = new ServerLevel(
-                            this,
-                            this.executor,
-                            this.storageSource,
-                            worldDataAndGenSettings.genSettings(),
-                            dimensionKey,
-                            levelStem,
-                            spawners,
-                            true,
-                            loading.info().stemKey(),
-                            loading.info().environment(),
-                            chunkGenerator,
-                            biomeProvider,
-                            savedDataStorage,
-                            loading.data()
-                        );
+                        spawners = Collections.emptyList();
                     }
-                    this.addLevel(serverLevel);
-                    this.initWorld(serverLevel, null);
+                    serverLevel = new ServerLevel(
+                        this,
+                        this.executor,
+                        this.storageSource,
+                        worldDataAndGenSettings.genSettings(),
+                        dimensionKey,
+                        levelStem,
+                        spawners,
+                        true,
+                        loading.info().stemKey(),
+                        loading.info().environment(),
+                        chunkGenerator,
+                        biomeProvider,
+                        savedDataStorage,
+                        loading.data()
+                    );
                 }
-                public void initWorld(ServerLevel overworld, org.bukkit.@Nullable WorldCreator worldCreator) {
-                    final net.minecraft.world.level.storage.ServerLevelData levelData = overworld.serverLevelData;
-                    final WorldOptions worldOptions = overworld.worldGenSettings.options();
-                    final boolean isDebug = this.worldData.isDebugWorld();
-                    if (overworld.generator != null) {
-                        overworld.getWorld().getPopulators().addAll(overworld.generator.getDefaultPopulators(overworld.getWorld()));
+                this.addLevel(serverLevel);
+                this.initWorld(serverLevel, null);
+            }
+            public void initWorld(ServerLevel overworld, org.bukkit.@Nullable WorldCreator worldCreator) {
+                final net.minecraft.world.level.storage.ServerLevelData levelData = overworld.serverLevelData;
+                final WorldOptions worldOptions = overworld.worldGenSettings.options();
+                final boolean isDebug = this.worldData.isDebugWorld();
+                if (overworld.generator != null) {
+                    overworld.getWorld().getPopulators().addAll(overworld.generator.getDefaultPopulators(overworld.getWorld()));
+                }
+                overworld.getWorldBorder().world = overworld;
+                overworld.getWorldBorder().setAbsoluteMaxSize(this.getAbsoluteMaxWorldSize());
+                this.getPlayerList().addWorldborderListener(overworld);
+                this.server.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(overworld.getWorld()));
+            // Paper end - rework world loading process
+        """);
+        //?} else {
+        /*source.replace("MinecraftServer/createLevels()/call put [1/2]", """
+                if (biomeProvider == null && chunkGenerator != null) {
+                    biomeProvider = chunkGenerator.getDefaultBiomeProvider(worldInfo);
+                }
+                ServerLevel serverLevel;
+                if (loading.info().stemKey() == LevelStem.OVERWORLD) {
+                    serverLevel = new ServerLevel(
+                        this,
+                        this.executor,
+                        this.storageSource,
+                        worldDataAndGenSettings.genSettings(),
+                        dimensionKey,
+                        levelStem,
+                        worldDataAndGenSettings.data().isDebugWorld(),
+                        biomeZoomSeed,
+                        overworldCustomSpawners,
+                        true,
+                        loading.info().stemKey(),
+                        loading.info().environment(),
+                        chunkGenerator,
+                        biomeProvider,
+                        savedDataStorage,
+                        loading.data()
+                    );
+                    this.worldData = worldDataAndGenSettings.data();
+                    this.worldData.setGameType(((net.minecraft.server.dedicated.DedicatedServer) this).getProperties().gameMode.get()); // From DedicatedServer.init
+        """);
+        source.insert("before MinecraftServer/createLevels()/call isInitialized", """
+                    this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, serverLevel.getScoreboard());
+                } else {
+                    final List<CustomSpawner> spawners;
+                    if (io.papermc.paper.configuration.GlobalConfiguration.get().misc.useDimensionTypeForCustomSpawners && levelStem.type().is(net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD)) {
+                        spawners = overworldCustomSpawners;
+                    } else {
+                        spawners = Collections.emptyList();
                     }
-                    overworld.getWorldBorder().world = overworld;
-                    overworld.getWorldBorder().setAbsoluteMaxSize(this.getAbsoluteMaxWorldSize());
-                    this.getPlayerList().addWorldborderListener(overworld);
-                    this.server.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(overworld.getWorld()));
-                // Paper end - rework world loading process
-            """);
-        }
+                    serverLevel = new ServerLevel(
+                        this,
+                        this.executor,
+                        this.storageSource,
+                        worldDataAndGenSettings.genSettings(),
+                        dimensionKey,
+                        levelStem,
+                        this.worldData.isDebugWorld(),
+                        biomeZoomSeed,
+                        spawners,
+                        true,
+                        loading.info().stemKey(),
+                        loading.info().environment(),
+                        chunkGenerator,
+                        biomeProvider,
+                        savedDataStorage,
+                        loading.data()
+                    );
+                }
+                this.addLevel(serverLevel);
+                this.initWorld(serverLevel, null);
+            }
+            public void initWorld(ServerLevel overworld, org.bukkit.@Nullable WorldCreator worldCreator) {
+                final net.minecraft.world.level.storage.ServerLevelData levelData = overworld.serverLevelData;
+                final WorldOptions worldOptions = overworld.worldGenSettings.options();
+                final boolean isDebug = this.worldData.isDebugWorld();
+                if (overworld.generator != null) {
+                    overworld.getWorld().getPopulators().addAll(overworld.generator.getDefaultPopulators(overworld.getWorld()));
+                }
+                overworld.getWorldBorder().world = overworld;
+                overworld.getWorldBorder().setAbsoluteMaxSize(this.getAbsoluteMaxWorldSize());
+                this.getPlayerList().addWorldborderListener(overworld);
+                this.server.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(overworld.getWorld()));
+            // Paper end - rework world loading process
+        """);
+        *///?}
         source.replace("MinecraftServer/createLevels()/call setInitialSpawn", """
                         // Paper start - Allow direct setting spawn location
                         if (worldCreator != null && worldCreator.forcedSpawnPosition() != null) {
@@ -810,18 +810,18 @@ public final class MinecraftServer implements SourceMixin {
         source.replace("MinecraftServer/setupDebugLevel(WorldData)/worldData", """
             private void setupDebugLevel(final WorldData worldData, final ServerLevel level) { // Paper - pass level
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("MinecraftServer/setupDebugLevel(WorldData)/call set", """
-                    level.getGameRules().set(GameRules.ADVANCE_WEATHER, false, level); // Paper - per-level GameRules
-            """);
-        } else {
-            source.replace("before MinecraftServer/setupDebugLevel(WorldData)/access ADVANCE_WEATHER", "after MinecraftServer/setupDebugLevel(WorldData)/access TNT_EXPLODES", """
-                    level.getGameRules().set(GameRules.ADVANCE_WEATHER, false, level); // Paper - per-level GameRules
-                    level.getGameRules().set(GameRules.ADVANCE_TIME, false, level); // Paper - per-level GameRules
-                    level.getGameRules().set(GameRules.SPAWN_WANDERING_TRADERS, false, level); // Paper - per-level GameRules
-                    level.getGameRules().set(GameRules.TNT_EXPLODES, false, level); // Paper - per-level GameRules
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before MinecraftServer/setupDebugLevel(WorldData)/access ADVANCE_WEATHER", "after MinecraftServer/setupDebugLevel(WorldData)/access TNT_EXPLODES", """
+                level.getGameRules().set(GameRules.ADVANCE_WEATHER, false, level); // Paper - per-level GameRules
+                level.getGameRules().set(GameRules.ADVANCE_TIME, false, level); // Paper - per-level GameRules
+                level.getGameRules().set(GameRules.SPAWN_WANDERING_TRADERS, false, level); // Paper - per-level GameRules
+                level.getGameRules().set(GameRules.TNT_EXPLODES, false, level); // Paper - per-level GameRules
+        """);
+        //?} else {
+        /*source.replace("MinecraftServer/setupDebugLevel(WorldData)/call set", """
+                level.getGameRules().set(GameRules.ADVANCE_WEATHER, false, level); // Paper - per-level GameRules
+        """);
+        *///?}
         source.replace("MinecraftServer/prepareLevels()/modifiers", """
             // CraftBukkit start
             public void prepareLevel(ServerLevel level) {
@@ -909,17 +909,17 @@ public final class MinecraftServer implements SourceMixin {
                 }
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("MinecraftServer/stopServer()/call removeAll", """
-                        this.playerList.removeAll(this.isRestarting); // Paper
-                        this.getConnection().handleAllDisconnections(); // Paper
-            """);
-        } else {
-            source.replace("MinecraftServer/stopServer()/call removeAllForShutdown", """
-                        this.playerList.removeAllForShutdown(this.isRestarting); // Paper
-                        this.getConnection().handleAllDisconnections(); // Paper
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("MinecraftServer/stopServer()/call removeAllForShutdown", """
+                    this.playerList.removeAllForShutdown(this.isRestarting); // Paper
+                    this.getConnection().handleAllDisconnections(); // Paper
+        """);
+        //?} else {
+        /*source.replace("MinecraftServer/stopServer()/call removeAll", """
+                    this.playerList.removeAll(this.isRestarting); // Paper
+                    this.getConnection().handleAllDisconnections(); // Paper
+        """);
+        *///?}
         source.replace("MinecraftServer/stopServer()/call stream", """
                 while (false && this.levels.values().stream().anyMatch(l -> l.getChunkSource().chunkMap.hasWork())) { // Paper - rewrite chunk system
         """);
@@ -934,57 +934,57 @@ public final class MinecraftServer implements SourceMixin {
 
                 this.saveAllChunks(false, true, false, true); // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("tail MinecraftServer/stopServer()", """
-                    // Spigot start
-                    io.papermc.paper.util.MCUtil.ASYNC_EXECUTOR.shutdown(); // Paper
-                    try {
-                        io.papermc.paper.util.MCUtil.ASYNC_EXECUTOR.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS); // Paper
-                    } catch (InterruptedException _) {} // Paper
-                    if (org.spigotmc.SpigotConfig.saveUserCacheOnStopOnly) {
-                        LOGGER.info("Saving usercache.json");
-                        this.services().nameToIdCache().save(false); // Paper - Perf: Async GameProfileCache saving
-                    }
-                    // Spigot end
-                    // Paper start - rewrite chunk system
-                    LOGGER.info("Waiting for all RegionFile I/O tasks to complete...");
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flush((MinecraftServer)(Object)this);
-                    LOGGER.info("All RegionFile I/O tasks to complete");
-                    if ((Object)this instanceof net.minecraft.server.dedicated.DedicatedServer) {
-                        ca.spottedleaf.moonrise.common.util.MoonriseCommon.haltExecutors();
-                    }
-                    // Paper end - rewrite chunk system
-                    // Paper start - Improved watchdog support - move final shutdown items here
-                    Util.shutdownExecutors();
-                    this.onServerExit();
-                    // Paper end - Improved watchdog support - move final shutdown items here
-            """);
-        } else {
-            source.insert("tail MinecraftServer/stopServer()", """
-                    // Spigot start
-                    io.papermc.paper.util.MCUtil.ASYNC_EXECUTOR.shutdown(); // Paper
-                    try {
-                        io.papermc.paper.util.MCUtil.ASYNC_EXECUTOR.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS); // Paper
-                    } catch (InterruptedException _) {} // Paper
-                    if (io.papermc.paper.configuration.GlobalConfiguration.get().players.saveUserCacheOnStopOnly) {
-                        LOGGER.info("Saving usercache.json");
-                        this.services().nameToIdCache().save(false); // Paper - Perf: Async GameProfileCache saving
-                    }
-                    // Spigot end
-                    // Paper start - rewrite chunk system
-                    LOGGER.info("Waiting for all RegionFile I/O tasks to complete...");
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flush((MinecraftServer)(Object)this);
-                    LOGGER.info("All RegionFile I/O tasks to complete");
-                    if ((Object)this instanceof net.minecraft.server.dedicated.DedicatedServer) {
-                        ca.spottedleaf.moonrise.common.util.MoonriseCommon.haltExecutors();
-                    }
-                    // Paper end - rewrite chunk system
-                    // Paper start - Improved watchdog support - move final shutdown items here
-                    Util.shutdownExecutors();
-                    this.onServerExit();
-                    // Paper end - Improved watchdog support - move final shutdown items here
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("tail MinecraftServer/stopServer()", """
+                // Spigot start
+                io.papermc.paper.util.MCUtil.ASYNC_EXECUTOR.shutdown(); // Paper
+                try {
+                    io.papermc.paper.util.MCUtil.ASYNC_EXECUTOR.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS); // Paper
+                } catch (InterruptedException _) {} // Paper
+                if (io.papermc.paper.configuration.GlobalConfiguration.get().players.saveUserCacheOnStopOnly) {
+                    LOGGER.info("Saving usercache.json");
+                    this.services().nameToIdCache().save(false); // Paper - Perf: Async GameProfileCache saving
+                }
+                // Spigot end
+                // Paper start - rewrite chunk system
+                LOGGER.info("Waiting for all RegionFile I/O tasks to complete...");
+                ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flush((MinecraftServer)(Object)this);
+                LOGGER.info("All RegionFile I/O tasks to complete");
+                if ((Object)this instanceof net.minecraft.server.dedicated.DedicatedServer) {
+                    ca.spottedleaf.moonrise.common.util.MoonriseCommon.haltExecutors();
+                }
+                // Paper end - rewrite chunk system
+                // Paper start - Improved watchdog support - move final shutdown items here
+                Util.shutdownExecutors();
+                this.onServerExit();
+                // Paper end - Improved watchdog support - move final shutdown items here
+        """);
+        //?} else {
+        /*source.insert("tail MinecraftServer/stopServer()", """
+                // Spigot start
+                io.papermc.paper.util.MCUtil.ASYNC_EXECUTOR.shutdown(); // Paper
+                try {
+                    io.papermc.paper.util.MCUtil.ASYNC_EXECUTOR.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS); // Paper
+                } catch (InterruptedException _) {} // Paper
+                if (org.spigotmc.SpigotConfig.saveUserCacheOnStopOnly) {
+                    LOGGER.info("Saving usercache.json");
+                    this.services().nameToIdCache().save(false); // Paper - Perf: Async GameProfileCache saving
+                }
+                // Spigot end
+                // Paper start - rewrite chunk system
+                LOGGER.info("Waiting for all RegionFile I/O tasks to complete...");
+                ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flush((MinecraftServer)(Object)this);
+                LOGGER.info("All RegionFile I/O tasks to complete");
+                if ((Object)this instanceof net.minecraft.server.dedicated.DedicatedServer) {
+                    ca.spottedleaf.moonrise.common.util.MoonriseCommon.haltExecutors();
+                }
+                // Paper end - rewrite chunk system
+                // Paper start - Improved watchdog support - move final shutdown items here
+                Util.shutdownExecutors();
+                this.onServerExit();
+                // Paper end - Improved watchdog support - move final shutdown items here
+        """);
+        *///?}
         source.insert("before MinecraftServer/halt(boolean)/access running", """
                 // Paper start - allow passing of the intent to restart
                 this.halt(wait, false);
@@ -1286,65 +1286,65 @@ public final class MinecraftServer implements SourceMixin {
                 this.server.spark.tickStart(); // Paper - spark
                 new com.destroystokyo.paper.event.server.ServerTickStartEvent(this.tickCount+1).callEvent(); // Paper - Server Tick Events
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before MinecraftServer/tickServer(BooleanSupplier)/less_than_equal", "after MinecraftServer/tickServer(BooleanSupplier)/call autoSave [2/2]", """
-                    // Paper start - Incremental chunk and player saving
-                    int playerSaveInterval = io.papermc.paper.configuration.GlobalConfiguration.get().playerAutoSave.rate;
-                    if (playerSaveInterval < 0) {
-                        playerSaveInterval = this.autosavePeriod;
-            """);
-            source.insert("after MinecraftServer/tickServer(BooleanSupplier)/if [6/6]", """
-                    Profiler.get().push("save");
-                    final boolean fullSave = this.autosavePeriod > 0 && this.tickCount % this.autosavePeriod == 0;
-                    try {
-                        this.isSaving = true;
-                        if (playerSaveInterval > 0) {
-                            this.playerList.saveAll(playerSaveInterval);
-                        }
-                        if (fullSave) {
-                            this.saveGlobalData(false);
-                        }
-                        for (final ServerLevel level : this.getAllLevels()) {
-                            if (level.paperConfig().chunks.autoSaveInterval.value() > 0) {
-                                level.saveIncrementally(fullSave);
-                            }
-                        }
-                    } finally {
-                        this.isSaving = false;
+        //? if >= 26.4.1 {
+        source.replace("before MinecraftServer/tickServer(BooleanSupplier)/less_than_equal", "after MinecraftServer/tickServer(BooleanSupplier)/call autoSave [2/2]", """
+                // Paper start - Incremental chunk and player saving
+                int playerSaveInterval = io.papermc.paper.configuration.GlobalConfiguration.get().players.autoSave.rate;
+                if (playerSaveInterval < 0) {
+                    playerSaveInterval = this.autosavePeriod;
+        """);
+        source.insert("after MinecraftServer/tickServer(BooleanSupplier)/if [6/6]", """
+                Profiler.get().push("save");
+                final boolean fullSave = this.autosavePeriod > 0 && this.tickCount % this.autosavePeriod == 0;
+                try {
+                    this.isSaving = true;
+                    if (playerSaveInterval > 0) {
+                        this.playerList.saveAll(playerSaveInterval);
                     }
-                    Profiler.get().pop();
-                    // Paper end - Incremental chunk and player saving
-            """);
-        } else {
-            source.replace("before MinecraftServer/tickServer(BooleanSupplier)/less_than_equal", "after MinecraftServer/tickServer(BooleanSupplier)/call autoSave [2/2]", """
-                    // Paper start - Incremental chunk and player saving
-                    int playerSaveInterval = io.papermc.paper.configuration.GlobalConfiguration.get().players.autoSave.rate;
-                    if (playerSaveInterval < 0) {
-                        playerSaveInterval = this.autosavePeriod;
-            """);
-            source.insert("after MinecraftServer/tickServer(BooleanSupplier)/if [6/6]", """
-                    Profiler.get().push("save");
-                    final boolean fullSave = this.autosavePeriod > 0 && this.tickCount % this.autosavePeriod == 0;
-                    try {
-                        this.isSaving = true;
-                        if (playerSaveInterval > 0) {
-                            this.playerList.saveAll(playerSaveInterval);
-                        }
-                        if (fullSave) {
-                            this.saveGlobalData(false);
-                        }
-                        for (final ServerLevel level : this.getAllLevels()) {
-                            if (level.paperConfig().chunks.autoSaveInterval > 0) {
-                                level.saveIncrementally(fullSave);
-                            }
-                        }
-                    } finally {
-                        this.isSaving = false;
+                    if (fullSave) {
+                        this.saveGlobalData(false);
                     }
-                    Profiler.get().pop();
-                    // Paper end - Incremental chunk and player saving
-            """);
-        }
+                    for (final ServerLevel level : this.getAllLevels()) {
+                        if (level.paperConfig().chunks.autoSaveInterval > 0) {
+                            level.saveIncrementally(fullSave);
+                        }
+                    }
+                } finally {
+                    this.isSaving = false;
+                }
+                Profiler.get().pop();
+                // Paper end - Incremental chunk and player saving
+        """);
+        //?} else {
+        /*source.replace("before MinecraftServer/tickServer(BooleanSupplier)/less_than_equal", "after MinecraftServer/tickServer(BooleanSupplier)/call autoSave [2/2]", """
+                // Paper start - Incremental chunk and player saving
+                int playerSaveInterval = io.papermc.paper.configuration.GlobalConfiguration.get().playerAutoSave.rate;
+                if (playerSaveInterval < 0) {
+                    playerSaveInterval = this.autosavePeriod;
+        """);
+        source.insert("after MinecraftServer/tickServer(BooleanSupplier)/if [6/6]", """
+                Profiler.get().push("save");
+                final boolean fullSave = this.autosavePeriod > 0 && this.tickCount % this.autosavePeriod == 0;
+                try {
+                    this.isSaving = true;
+                    if (playerSaveInterval > 0) {
+                        this.playerList.saveAll(playerSaveInterval);
+                    }
+                    if (fullSave) {
+                        this.saveGlobalData(false);
+                    }
+                    for (final ServerLevel level : this.getAllLevels()) {
+                        if (level.paperConfig().chunks.autoSaveInterval.value() > 0) {
+                            level.saveIncrementally(fullSave);
+                        }
+                    }
+                } finally {
+                    this.isSaving = false;
+                }
+                Profiler.get().pop();
+                // Paper end - Incremental chunk and player saving
+        """);
+        *///?}
         source.insert("before MinecraftServer/tickServer(BooleanSupplier)/call push", """
                 this.server.spark.executeMainThreadTasks(); // Paper - spark
                 // Paper start - Server Tick Events
@@ -1372,15 +1372,15 @@ public final class MinecraftServer implements SourceMixin {
         source.replace("MinecraftServer/buildServerStatus()/call getMotd", """
                     io.papermc.paper.adventure.PaperAdventure.asVanilla(this.motd), // Paper - Adventure
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("MinecraftServer/buildPlayerStatus()/call min", """
-                    int sampleSize = Math.min(players.size(), org.spigotmc.SpigotConfig.playerSample); // Paper - PaperServerListPingEvent
-            """);
-        } else {
-            source.replace("MinecraftServer/buildPlayerStatus()/call min", """
-                    int sampleSize = Math.min(players.size(), io.papermc.paper.configuration.GlobalConfiguration.get().players.sampleCount); // Paper - PaperServerListPingEvent
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("MinecraftServer/buildPlayerStatus()/call min", """
+                int sampleSize = Math.min(players.size(), io.papermc.paper.configuration.GlobalConfiguration.get().players.sampleCount); // Paper - PaperServerListPingEvent
+        """);
+        //?} else {
+        /*source.replace("MinecraftServer/buildPlayerStatus()/call min", """
+                int sampleSize = Math.min(players.size(), org.spigotmc.SpigotConfig.playerSample); // Paper - PaperServerListPingEvent
+        """);
+        *///?}
         source.insert("before MinecraftServer/tickChildren(BooleanSupplier)", """
             public final io.papermc.paper.threadedregions.EntityScheduler.EntitySchedulerTickList entitySchedulerTickList = new io.papermc.paper.threadedregions.EntityScheduler.EntitySchedulerTickList(); // Paper - optimise Folia entity scheduler
 
@@ -1451,65 +1451,65 @@ public final class MinecraftServer implements SourceMixin {
                 }
                 // Paper end - per-world time
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before MinecraftServer/levelKeys()", """
-                // CraftBukkit start
-                public void addLevel(ServerLevel level) {
-                    Map<ResourceKey<Level>, ServerLevel> oldLevels = this.levels;
-                    Map<ResourceKey<Level>, ServerLevel> newLevels = Maps.newLinkedHashMap(oldLevels);
-                    newLevels.put(level.dimension(), level);
-                    this.levels = Collections.unmodifiableMap(newLevels);
+        //? if >= 26.4.1 {
+        source.insert("before MinecraftServer/levelKeys()", """
+            // CraftBukkit start
+            public void addLevel(ServerLevel level) {
+                Map<ResourceKey<Level>, ServerLevel> oldLevels = this.levels;
+                Map<ResourceKey<Level>, ServerLevel> newLevels = new LinkedHashMap<>(oldLevels);
+                newLevels.put(level.dimension(), level);
+                this.levels = Collections.unmodifiableMap(newLevels);
+                this.invalidateConsoleCommandData(); // Paper - Console command view
+            }
+
+            public void removeLevel(ServerLevel level) {
+                Map<ResourceKey<Level>, ServerLevel> oldLevels = this.levels;
+                Map<ResourceKey<Level>, ServerLevel> newLevels = new LinkedHashMap<>(oldLevels);
+                newLevels.remove(level.dimension());
+                this.levels = Collections.unmodifiableMap(newLevels);
+                this.invalidateConsoleCommandData(); // Paper - Console command view
+            }
+            // CraftBukkit end
+
+            // Paper start - Console command view
+            public io.papermc.paper.console.@Nullable ConsoleCommandView consoleCommandView;
+
+            public void invalidateConsoleCommandTree() {
+                final io.papermc.paper.console.ConsoleCommandView view = this.consoleCommandView;
+                if (view != null) {
+                    view.invalidateTree();
                 }
+            }
 
-                public void removeLevel(ServerLevel level) {
-                    Map<ResourceKey<Level>, ServerLevel> oldLevels = this.levels;
-                    Map<ResourceKey<Level>, ServerLevel> newLevels = Maps.newLinkedHashMap(oldLevels);
-                    newLevels.remove(level.dimension());
-                    this.levels = Collections.unmodifiableMap(newLevels);
+            public void invalidateConsoleCommandData() {
+                final io.papermc.paper.console.ConsoleCommandView view = this.consoleCommandView;
+                if (view != null) {
+                    view.invalidateData();
                 }
-                // CraftBukkit end
+            }
+            // Paper end - Console command view
 
-            """);
-        } else {
-            source.insert("before MinecraftServer/levelKeys()", """
-                // CraftBukkit start
-                public void addLevel(ServerLevel level) {
-                    Map<ResourceKey<Level>, ServerLevel> oldLevels = this.levels;
-                    Map<ResourceKey<Level>, ServerLevel> newLevels = new LinkedHashMap<>(oldLevels);
-                    newLevels.put(level.dimension(), level);
-                    this.levels = Collections.unmodifiableMap(newLevels);
-                    this.invalidateConsoleCommandData(); // Paper - Console command view
-                }
+        """);
+        //?} else {
+        /*source.insert("before MinecraftServer/levelKeys()", """
+            // CraftBukkit start
+            public void addLevel(ServerLevel level) {
+                Map<ResourceKey<Level>, ServerLevel> oldLevels = this.levels;
+                Map<ResourceKey<Level>, ServerLevel> newLevels = Maps.newLinkedHashMap(oldLevels);
+                newLevels.put(level.dimension(), level);
+                this.levels = Collections.unmodifiableMap(newLevels);
+            }
 
-                public void removeLevel(ServerLevel level) {
-                    Map<ResourceKey<Level>, ServerLevel> oldLevels = this.levels;
-                    Map<ResourceKey<Level>, ServerLevel> newLevels = new LinkedHashMap<>(oldLevels);
-                    newLevels.remove(level.dimension());
-                    this.levels = Collections.unmodifiableMap(newLevels);
-                    this.invalidateConsoleCommandData(); // Paper - Console command view
-                }
-                // CraftBukkit end
+            public void removeLevel(ServerLevel level) {
+                Map<ResourceKey<Level>, ServerLevel> oldLevels = this.levels;
+                Map<ResourceKey<Level>, ServerLevel> newLevels = Maps.newLinkedHashMap(oldLevels);
+                newLevels.remove(level.dimension());
+                this.levels = Collections.unmodifiableMap(newLevels);
+            }
+            // CraftBukkit end
 
-                // Paper start - Console command view
-                public io.papermc.paper.console.@Nullable ConsoleCommandView consoleCommandView;
-
-                public void invalidateConsoleCommandTree() {
-                    final io.papermc.paper.console.ConsoleCommandView view = this.consoleCommandView;
-                    if (view != null) {
-                        view.invalidateTree();
-                    }
-                }
-
-                public void invalidateConsoleCommandData() {
-                    final io.papermc.paper.console.ConsoleCommandView view = this.consoleCommandView;
-                    if (view != null) {
-                        view.invalidateData();
-                    }
-                }
-                // Paper end - Console command view
-
-            """);
-        }
+        """);
+        *///?}
         source.replace("MinecraftServer/getServerModName()/string_literal", "        return io.papermc.paper.ServerBuildInfo.buildInfo().brandName(); // Paper\n");
         source.replace("MinecraftServer/sendSystemMessage(Component)/call info", """
                 // Paper start - Log messages with colors
@@ -1595,49 +1595,49 @@ public final class MinecraftServer implements SourceMixin {
         source.replace("MinecraftServer/reloadResources(Collection<String>)/call setSelected", """
                         this.packRepository.setSelected(packsToEnable, false); // Paper - add pendingReload flag to determine required pack loading - false as this is *after* a reload (see above)
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("MinecraftServer/reloadResources(Collection<String>)/call saveAll", """
-                            if (Thread.currentThread() != this.serverThread) return; // Paper
-                            // Paper start - we don't need to save everything, just advancements
-                            // this.getPlayerList().saveAll();
-                            for (final ServerPlayer player : this.getPlayerList().getPlayers()) {
-                                player.getAdvancements().save();
-                            }
-                            // Paper end - we don't need to save everything, just advancements
-            """);
-            source.insert("after MinecraftServer/reloadResources(Collection<String>)/call onResourceManagerReload", """
-                            org.bukkit.craftbukkit.block.data.CraftBlockData.reloadCache(); // Paper - cache block data strings; they can be defined by datapacks so refresh it here
-                            // Paper start - brigadier command API
-                            io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid(); // reset invalid state for event fire below
-                            io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.RELOAD); // call commands event for regular plugins
-                            final org.bukkit.craftbukkit.help.SimpleHelpMap helpMap = (org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap();
-                            helpMap.clear();
-                            helpMap.initializeGeneralTopics();
-                            helpMap.initializeCommands();
-                            this.server.syncCommands(); // Refresh commands after event
-                            // Paper end
-                            new io.papermc.paper.event.server.ServerResourcesReloadedEvent(cause).callEvent(); // Paper - Add ServerResourcesReloadedEvent; fire after everything has been reloaded
-            """);
-        } else {
-            source.replace("MinecraftServer/reloadResources(Collection<String>)/call saveAll", """
-                            if (Thread.currentThread() != this.serverThread) return; // Paper
-                            // this.getPlayerList().saveAll() // Paper - we don't need to save everything: only the advancements need to be saved before the reload, and reloadResources() now saves them when it reloads the advancements
-            """);
-            source.insert("after MinecraftServer/reloadResources(Collection<String>)/call onResourceManagerReload", """
-                            org.bukkit.craftbukkit.block.data.CraftBlockData.reloadCache(); // Paper - cache block data strings; they can be defined by datapacks so refresh it here
-                            // Paper start - brigadier command API
-                            io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid(); // reset invalid state for event fire below
-                            io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.RELOAD); // call commands event for regular plugins
-                            final org.bukkit.craftbukkit.help.SimpleHelpMap helpMap = (org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap();
-                            helpMap.clear();
-                            helpMap.initializeGeneralTopics();
-                            helpMap.initializeCommands();
-                            this.server.syncCommands(); // Refresh commands after event
-                            // Paper end
-                            this.invalidateConsoleCommandTree(); // Paper - Console command view; the command tree was replaced
-                            new io.papermc.paper.event.server.ServerResourcesReloadedEvent(cause).callEvent(); // Paper - Add ServerResourcesReloadedEvent; fire after everything has been reloaded
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("MinecraftServer/reloadResources(Collection<String>)/call saveAll", """
+                        if (Thread.currentThread() != this.serverThread) return; // Paper
+                        // this.getPlayerList().saveAll() // Paper - we don't need to save everything: only the advancements need to be saved before the reload, and reloadResources() now saves them when it reloads the advancements
+        """);
+        source.insert("after MinecraftServer/reloadResources(Collection<String>)/call onResourceManagerReload", """
+                        org.bukkit.craftbukkit.block.data.CraftBlockData.reloadCache(); // Paper - cache block data strings; they can be defined by datapacks so refresh it here
+                        // Paper start - brigadier command API
+                        io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid(); // reset invalid state for event fire below
+                        io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.RELOAD); // call commands event for regular plugins
+                        final org.bukkit.craftbukkit.help.SimpleHelpMap helpMap = (org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap();
+                        helpMap.clear();
+                        helpMap.initializeGeneralTopics();
+                        helpMap.initializeCommands();
+                        this.server.syncCommands(); // Refresh commands after event
+                        // Paper end
+                        this.invalidateConsoleCommandTree(); // Paper - Console command view; the command tree was replaced
+                        new io.papermc.paper.event.server.ServerResourcesReloadedEvent(cause).callEvent(); // Paper - Add ServerResourcesReloadedEvent; fire after everything has been reloaded
+        """);
+        //?} else {
+        /*source.replace("MinecraftServer/reloadResources(Collection<String>)/call saveAll", """
+                        if (Thread.currentThread() != this.serverThread) return; // Paper
+                        // Paper start - we don't need to save everything, just advancements
+                        // this.getPlayerList().saveAll();
+                        for (final ServerPlayer player : this.getPlayerList().getPlayers()) {
+                            player.getAdvancements().save();
+                        }
+                        // Paper end - we don't need to save everything, just advancements
+        """);
+        source.insert("after MinecraftServer/reloadResources(Collection<String>)/call onResourceManagerReload", """
+                        org.bukkit.craftbukkit.block.data.CraftBlockData.reloadCache(); // Paper - cache block data strings; they can be defined by datapacks so refresh it here
+                        // Paper start - brigadier command API
+                        io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setValid(); // reset invalid state for event fire below
+                        io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner.INSTANCE.callReloadableRegistrarEvent(io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents.COMMANDS, io.papermc.paper.command.brigadier.PaperCommands.INSTANCE, org.bukkit.plugin.Plugin.class, io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.RELOAD); // call commands event for regular plugins
+                        final org.bukkit.craftbukkit.help.SimpleHelpMap helpMap = (org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap();
+                        helpMap.clear();
+                        helpMap.initializeGeneralTopics();
+                        helpMap.initializeCommands();
+                        this.server.syncCommands(); // Refresh commands after event
+                        // Paper end
+                        new io.papermc.paper.event.server.ServerResourcesReloadedEvent(cause).callEvent(); // Paper - Add ServerResourcesReloadedEvent; fire after everything has been reloaded
+        """);
+        *///?}
         source.replace("MinecraftServer/configurePackRepository(PackRepository, WorldDataConfiguration, boolean, boolean)/call reload", """
                 packRepository.reload(true); // Paper - will load resource packs
         """);
@@ -1647,28 +1647,28 @@ public final class MinecraftServer implements SourceMixin {
         source.replace("MinecraftServer/enableForcedFeaturePacks(PackRepository, FeatureFlagSet)/call setSelected", """
                     packRepository.setSelected(selected, true); // Paper - add pendingReload flag to determine required pack loading - before the initial server start
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before MinecraftServer/kickUnlistedPlayers()/call nameAndId", "after MinecraftServer/kickUnlistedPlayers()/call disconnect", """
-                            if (!whiteList.isWhiteListed(player.nameAndId()) && !this.getPlayerList().isOp(player.nameAndId())) { // Paper - Fix kicking ops when whitelist is reloaded (MC-171420)
-                                player.connection.disconnect(net.kyori.adventure.text.Component.text(org.spigotmc.SpigotConfig.whitelistMessage), org.bukkit.event.player.PlayerKickEvent.Cause.WHITELIST); // Paper - use configurable message & kick event cause
-            """);
-        } else {
-            source.replace("before MinecraftServer/kickUnlistedPlayers()/call nameAndId", "after MinecraftServer/kickUnlistedPlayers()/call disconnect", """
-                            if (!whiteList.isWhiteListed(player.nameAndId()) && !this.getPlayerList().isOp(player.nameAndId())) { // Paper - Fix kicking ops when whitelist is reloaded (MC-171420)
-                                player.connection.disconnect(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.whitelist, org.bukkit.event.player.PlayerKickEvent.Cause.WHITELIST); // Paper - use configurable message & kick event cause
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before MinecraftServer/kickUnlistedPlayers()/call nameAndId", "after MinecraftServer/kickUnlistedPlayers()/call disconnect", """
+                        if (!whiteList.isWhiteListed(player.nameAndId()) && !this.getPlayerList().isOp(player.nameAndId())) { // Paper - Fix kicking ops when whitelist is reloaded (MC-171420)
+                            player.connection.disconnect(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.whitelist, org.bukkit.event.player.PlayerKickEvent.Cause.WHITELIST); // Paper - use configurable message & kick event cause
+        """);
+        //?} else {
+        /*source.replace("before MinecraftServer/kickUnlistedPlayers()/call nameAndId", "after MinecraftServer/kickUnlistedPlayers()/call disconnect", """
+                        if (!whiteList.isWhiteListed(player.nameAndId()) && !this.getPlayerList().isOp(player.nameAndId())) { // Paper - Fix kicking ops when whitelist is reloaded (MC-171420)
+                            player.connection.disconnect(net.kyori.adventure.text.Component.text(org.spigotmc.SpigotConfig.whitelistMessage), org.bukkit.event.player.PlayerKickEvent.Cause.WHITELIST); // Paper - use configurable message & kick event cause
+        """);
+        *///?}
         source.replace("before MinecraftServer/findRespawnDimension()/call getWorldData", "after MinecraftServer/findRespawnDimension()/call dimension", """
                 ResourceKey<Level> respawnDimension = ((net.minecraft.world.level.storage.PrimaryLevelData) this.getWorldData().overworldData()).respawnDimension; // Paper - root cross-world respawn dimension selector
         """);
         source.insert("before MinecraftServer/setRespawnData(LevelData.RespawnData)", """
             @io.papermc.paper.annotation.DoNotUse @Deprecated(forRemoval = true) // Paper - per world respawn data - set through Level
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("after MinecraftServer/setRespawnData(LevelData.RespawnData)/call updateEffectiveRespawnData", """
-                        this.invalidateConsoleCommandData(); // Paper - Console command view
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after MinecraftServer/setRespawnData(LevelData.RespawnData)/call updateEffectiveRespawnData", """
+                    this.invalidateConsoleCommandData(); // Paper - Console command view
+        """);
+        //?}
         source.replace("before MinecraftServer/setWeatherParameters(int, int, boolean, boolean)", "after MinecraftServer/setWeatherParameters(int, int, boolean, boolean)/call getWeatherData", """
             // Paper start - per-level WeatherData
             public void setWeatherParameters(final ServerLevel level, final int clearTime, final int rainTime, final boolean raining, final boolean thundering) {

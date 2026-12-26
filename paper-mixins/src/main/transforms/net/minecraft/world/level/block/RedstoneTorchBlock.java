@@ -34,24 +34,24 @@ public final class RedstoneTorchBlock implements SourceMixin {
                     }
                     // Paper end - Call BlockRedstoneEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("RedstoneTorchBlock/isToggledTooFrequently(Level, BlockPos, boolean)/call newArrayList", """
-                    // Paper start - Faster redstone torch rapid clock removal
-                    java.util.ArrayDeque<RedstoneTorchBlock.Toggle> toggles = level.redstoneUpdateInfos;
-                    if (toggles == null) {
-                        toggles = level.redstoneUpdateInfos = new java.util.ArrayDeque<>();
-                    }
-                    // Paper end - Faster redstone torch rapid clock removal
-            """);
-        } else {
-            source.replace("RedstoneTorchBlock/isToggledTooFrequently(Level, BlockPos, boolean)/call computeIfAbsent", """
-                    // Paper start - Faster redstone torch rapid clock removal
-                    java.util.ArrayDeque<RedstoneTorchBlock.Toggle> toggles = level.redstoneUpdateInfos;
-                    if (toggles == null) {
-                        toggles = level.redstoneUpdateInfos = new java.util.ArrayDeque<>();
-                    }
-                    // Paper end - Faster redstone torch rapid clock removal
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("RedstoneTorchBlock/isToggledTooFrequently(Level, BlockPos, boolean)/call computeIfAbsent", """
+                // Paper start - Faster redstone torch rapid clock removal
+                java.util.ArrayDeque<RedstoneTorchBlock.Toggle> toggles = level.redstoneUpdateInfos;
+                if (toggles == null) {
+                    toggles = level.redstoneUpdateInfos = new java.util.ArrayDeque<>();
+                }
+                // Paper end - Faster redstone torch rapid clock removal
+        """);
+        //?} else {
+        /*source.replace("RedstoneTorchBlock/isToggledTooFrequently(Level, BlockPos, boolean)/call newArrayList", """
+                // Paper start - Faster redstone torch rapid clock removal
+                java.util.ArrayDeque<RedstoneTorchBlock.Toggle> toggles = level.redstoneUpdateInfos;
+                if (toggles == null) {
+                    toggles = level.redstoneUpdateInfos = new java.util.ArrayDeque<>();
+                }
+                // Paper end - Faster redstone torch rapid clock removal
+        """);
+        *///?}
     }
 }

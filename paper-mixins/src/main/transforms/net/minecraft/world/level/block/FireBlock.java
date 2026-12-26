@@ -67,46 +67,46 @@ public final class FireBlock implements SourceMixin {
         source.replace("FireBlock/checkBurnOut(Level, BlockPos, int, RandomSource, int)/pos", """
             private void checkBurnOut(final Level level, final BlockPos pos, final int chance, final RandomSource random, final int age, final BlockPos sourcePos) { // CraftBukkit add sourcePos
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before FireBlock/checkBurnOut(Level, BlockPos, int, RandomSource, int)/call isRainingAt", """
+        //? if >= 26.4.1 {
+        source.insert("before FireBlock/checkBurnOut(Level, BlockPos, int, RandomSource, int)/call isRainingAt", """
 
-                        // CraftBukkit start
-                        org.bukkit.block.Block burnBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-                        org.bukkit.block.Block sourceBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, sourcePos);
+                    // CraftBukkit start
+                    org.bukkit.block.Block burnBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+                    org.bukkit.block.Block sourceBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, sourcePos);
 
-                        org.bukkit.event.block.BlockBurnEvent event = new org.bukkit.event.block.BlockBurnEvent(burnBlock, sourceBlock);
-                        if (!event.callEvent()) {
-                            return;
-                        }
+                    org.bukkit.event.block.BlockBurnEvent event = new org.bukkit.event.block.BlockBurnEvent(burnBlock, sourceBlock);
+                    if (!event.callEvent()) {
+                        return;
+                    }
 
-                        if (oldState.getBlock() instanceof TntBlock && !org.bukkit.craftbukkit.event.CraftEventFactory.callTNTPrimeEvent(level, pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause.FIRE, null, sourcePos)) {
-                            return;
-                        }
-                        // CraftBukkit end
-            """);
-        } else {
-            source.insert("before FireBlock/checkBurnOut(Level, BlockPos, int, RandomSource, int)/call isRainingAt", """
+                    if (oldState.getBlock() instanceof TntBlock && !org.bukkit.craftbukkit.event.CraftEventFactory.callTNTPrimeEvent(level, pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause.FIRE, null, sourcePos)) {
+                        return;
+                    }
+                    // CraftBukkit end
+                    // Paper start - TNTPrimeEvent; fire it while the TNT is still there, so cancelling it leaves the TNT
+                    if (oldState.getBlock() instanceof TntBlock && !new com.destroystokyo.paper.event.block.TNTPrimeEvent(burnBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null).callEvent()) {
+                        return;
+                    }
+                    // Paper end - TNTPrimeEvent
+        """);
+        //?} else {
+        /*source.insert("before FireBlock/checkBurnOut(Level, BlockPos, int, RandomSource, int)/call isRainingAt", """
 
-                        // CraftBukkit start
-                        org.bukkit.block.Block burnBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-                        org.bukkit.block.Block sourceBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, sourcePos);
+                    // CraftBukkit start
+                    org.bukkit.block.Block burnBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+                    org.bukkit.block.Block sourceBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, sourcePos);
 
-                        org.bukkit.event.block.BlockBurnEvent event = new org.bukkit.event.block.BlockBurnEvent(burnBlock, sourceBlock);
-                        if (!event.callEvent()) {
-                            return;
-                        }
+                    org.bukkit.event.block.BlockBurnEvent event = new org.bukkit.event.block.BlockBurnEvent(burnBlock, sourceBlock);
+                    if (!event.callEvent()) {
+                        return;
+                    }
 
-                        if (oldState.getBlock() instanceof TntBlock && !org.bukkit.craftbukkit.event.CraftEventFactory.callTNTPrimeEvent(level, pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause.FIRE, null, sourcePos)) {
-                            return;
-                        }
-                        // CraftBukkit end
-                        // Paper start - TNTPrimeEvent; fire it while the TNT is still there, so cancelling it leaves the TNT
-                        if (oldState.getBlock() instanceof TntBlock && !new com.destroystokyo.paper.event.block.TNTPrimeEvent(burnBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null).callEvent()) {
-                            return;
-                        }
-                        // Paper end - TNTPrimeEvent
-            """);
-        }
+                    if (oldState.getBlock() instanceof TntBlock && !org.bukkit.craftbukkit.event.CraftEventFactory.callTNTPrimeEvent(level, pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause.FIRE, null, sourcePos)) {
+                        return;
+                    }
+                    // CraftBukkit end
+        """);
+        *///?}
         source.replace("FireBlock/checkBurnOut(Level, BlockPos, int, RandomSource, int)/call getStateWithAge", """
                         // Paper start - Add BlockSpreadEvent for fire spread
                         if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockSpreadEvent(level, sourcePos, pos, this.getStateWithAge(level, pos, newAge), UPDATE_ALL)) {
@@ -114,20 +114,20 @@ public final class FireBlock implements SourceMixin {
                         }
                         // Paper end - Add BlockSpreadEvent for fire spread
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("FireBlock/checkBurnOut(Level, BlockPos, int, RandomSource, int)/call removeBlock", """
-                            if (!oldState.is(Blocks.TNT)) level.removeBlock(pos, false); // Paper - TNTPrimeEvent; We might be cancelling it below, move the setAir down
-            """);
-            source.insert("before FireBlock/checkBurnOut(Level, BlockPos, int, RandomSource, int)/call prime", """
-                            // Paper start - TNTPrimeEvent
-                            org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-                            if (!new com.destroystokyo.paper.event.block.TNTPrimeEvent(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null).callEvent()) {
-                                return;
-                            }
-                            level.removeBlock(pos, false);
-                            // Paper end - TNTPrimeEvent
-            """);
-        }
+        //? if < 26.4.1 {
+        /*source.replace("FireBlock/checkBurnOut(Level, BlockPos, int, RandomSource, int)/call removeBlock", """
+                        if (!oldState.is(Blocks.TNT)) level.removeBlock(pos, false); // Paper - TNTPrimeEvent; We might be cancelling it below, move the setAir down
+        """);
+        source.insert("before FireBlock/checkBurnOut(Level, BlockPos, int, RandomSource, int)/call prime", """
+                        // Paper start - TNTPrimeEvent
+                        org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
+                        if (!new com.destroystokyo.paper.event.block.TNTPrimeEvent(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null).callEvent()) {
+                            return;
+                        }
+                        level.removeBlock(pos, false);
+                        // Paper end - TNTPrimeEvent
+        """);
+        *///?}
         source.replace("before FireBlock/onPlace(BlockState, Level, BlockPos, BlockState, boolean)/pos", "after FireBlock/onPlace(BlockState, Level, BlockPos, BlockState, boolean)/call getRandom", """
             // CraftBukkit start
             protected void onPlace(final BlockState state, final Level level, final BlockPos pos, final BlockState oldState, final boolean movedByPiston, final net.minecraft.world.item.context.UseOnContext context) {

@@ -66,15 +66,15 @@ public final class Entity implements SourceMixin {
             // Paper end
         """);
         source.replace("Entity/call create", "    protected final RandomSource random = SHARED_RANDOM; // Paper - Share random for entities to make them more random\n");
-        if (source.version().equals("26.3")) {
-            source.replace("Entity/call newHashSet", """
-                private final Set<String> tags = new io.papermc.paper.util.SizeLimitedSet<>(new it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<>(), MAX_ENTITY_TAG_COUNT); // Paper - fully limit tag size - replace set impl
-            """);
-        } else {
-            source.replace("Entity/tags", """
-                private final Set<String> tags = new io.papermc.paper.util.SizeLimitedSet<>(new it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<>(), MAX_ENTITY_TAG_COUNT); // Paper - fully limit tag size - replace set impl
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Entity/tags", """
+            private final Set<String> tags = new io.papermc.paper.util.SizeLimitedSet<>(new it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<>(), MAX_ENTITY_TAG_COUNT); // Paper - fully limit tag size - replace set impl
+        """);
+        //?} else {
+        /*source.replace("Entity/call newHashSet", """
+            private final Set<String> tags = new io.papermc.paper.util.SizeLimitedSet<>(new it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<>(), MAX_ENTITY_TAG_COUNT); // Paper - fully limit tag size - replace set impl
+        """);
+        *///?}
         source.insert("before Entity/inBlockState", """
             public net.kyori.adventure.util.TriState visualFire = net.kyori.adventure.util.TriState.NOT_SET; // Paper - improve visual fire API
         """);
@@ -273,27 +273,27 @@ public final class Entity implements SourceMixin {
             }
             // Paper end - optimise entity tracker
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Entity/<init>(EntityType<?>, Level)/entityDataBuilder", """
-                    // Paper start - EAR 2
-                    if (level != null) {
-                        this.defaultActivationState = io.papermc.paper.entity.activation.ActivationRange.initializeEntityActivationState(this, level.spigotConfig);
-                    } else {
-                        this.defaultActivationState = false;
-                    }
-                    // Paper end - EAR 2
-            """);
-        } else {
-            source.insert("before Entity/<init>(EntityType<?>, Level)/entityDataBuilder", """
-                    // Paper start - EAR 2
-                    if (level != null) {
-                        this.defaultActivationState = io.papermc.paper.entity.activation.ActivationRange.initializeEntityActivationState(this, level.paperConfig());
-                    } else {
-                        this.defaultActivationState = false;
-                    }
-                    // Paper end - EAR 2
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before Entity/<init>(EntityType<?>, Level)/entityDataBuilder", """
+                // Paper start - EAR 2
+                if (level != null) {
+                    this.defaultActivationState = io.papermc.paper.entity.activation.ActivationRange.initializeEntityActivationState(this, level.paperConfig());
+                } else {
+                    this.defaultActivationState = false;
+                }
+                // Paper end - EAR 2
+        """);
+        //?} else {
+        /*source.insert("before Entity/<init>(EntityType<?>, Level)/entityDataBuilder", """
+                // Paper start - EAR 2
+                if (level != null) {
+                    this.defaultActivationState = io.papermc.paper.entity.activation.ActivationRange.initializeEntityActivationState(this, level.spigotConfig);
+                } else {
+                    this.defaultActivationState = false;
+                }
+                // Paper end - EAR 2
+        """);
+        *///?}
         source.insert("after Entity/<init>(EntityType<?>, Level)/call eyeHeight", """
                 this.despawnTime = level == null || type == EntityTypes.PLAYER ? -1 : level.paperConfig().entities.spawning.despawnTime.getOrDefault(type, io.papermc.paper.configuration.type.number.IntOr.Disabled.DISABLED).or(-1); // Paper - entity despawn time limit
         """);
@@ -424,45 +424,45 @@ public final class Entity implements SourceMixin {
                 }
                 // Paper end - entity despawn time limit
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after Entity/commonTick()/postfix_increment", "        this.totalEntityAge++; // Paper - age-like counter for all entities\n");
-            source.insert("before Entity/baseTick()", """
-                // CraftBukkit start
-                public void postTick() {
-                    // No clean way to break out of ticking once the entity has been copied to a new world, so instead we move the portalling later in the tick cycle
-                    if (!(this instanceof ServerPlayer) && this.isAlive()) { // Paper - don't attempt to teleport dead entities
-                        this.handlePortal();
-                    }
-                }
-                // CraftBukkit end
+        //? if >= 26.4.1 {
+        source.insert("after Entity/commonTick()/postfix_increment", """
+                this.totalEntityAge++; // Paper - age-like counter for all entities
+            }
 
-            """);
-        } else {
-            source.insert("after Entity/commonTick()/postfix_increment", """
-                    this.totalEntityAge++; // Paper - age-like counter for all entities
+            // CraftBukkit start
+            public void postTick() {
+                // No clean way to break out of ticking once the entity has been copied to a new world, so instead we move the portalling later in the tick cycle
+                if (!(this instanceof ServerPlayer) && this.isAlive()) { // Paper - don't attempt to teleport dead entities
+                    this.handlePortal();
                 }
+        """);
+        source.insert("after Entity/commonTick()", "    // CraftBukkit end\n");
+        //?} else {
+        /*source.insert("after Entity/commonTick()/postfix_increment", "        this.totalEntityAge++; // Paper - age-like counter for all entities\n");
+        source.insert("before Entity/baseTick()", """
+            // CraftBukkit start
+            public void postTick() {
+                // No clean way to break out of ticking once the entity has been copied to a new world, so instead we move the portalling later in the tick cycle
+                if (!(this instanceof ServerPlayer) && this.isAlive()) { // Paper - don't attempt to teleport dead entities
+                    this.handlePortal();
+                }
+            }
+            // CraftBukkit end
 
-                // CraftBukkit start
-                public void postTick() {
-                    // No clean way to break out of ticking once the entity has been copied to a new world, so instead we move the portalling later in the tick cycle
-                    if (!(this instanceof ServerPlayer) && this.isAlive()) { // Paper - don't attempt to teleport dead entities
-                        this.handlePortal();
-                    }
-            """);
-            source.insert("after Entity/commonTick()", "    // CraftBukkit end\n");
-        }
+        """);
+        *///?}
         source.insert("before Entity/baseTick()/call computeSpeed", """
                 if (this.firstTick && this instanceof net.minecraft.world.entity.NeutralMob neutralMob) neutralMob.tickInitialPersistentAnger(this.level); // Paper - Prevent entity loading causing async lookups
         """);
         source.replace("Entity/baseTick()/call handlePortal", "        if (this instanceof ServerPlayer) this.handlePortal(); // CraftBukkit - Moved up to postTick\n");
-        if (source.version().equals("26.3")) {
-            source.insert("after Entity/baseTick()/double_literal", """
-                        // CraftBukkit start
-                    } else {
-                        this.lastLavaContact = null;
-                        // CraftBukkit end
-            """);
-        }
+        //? if < 26.4.1 {
+        /*source.insert("after Entity/baseTick()/double_literal", """
+                    // CraftBukkit start
+                } else {
+                    this.lastLavaContact = null;
+                    // CraftBukkit end
+        """);
+        *///?}
         source.replace("Entity/setSharedFlagOnFire(boolean)/call setSharedFlag", """
                 this.setSharedFlag(FLAG_ONFIRE, this.visualFire.toBooleanOrElse(value)); // Paper - improve visual fire API
         """);
@@ -560,50 +560,50 @@ public final class Entity implements SourceMixin {
                         this.activatedImmunityTick = Math.max(this.activatedImmunityTick, net.minecraft.server.MinecraftServer.currentTick + 20);
                         // Paper end - EAR 2
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after Entity/move(MoverType, Vec3)/if [5/16]", """
-                        // Paper start - ignore movement changes while inactive.
-                        if (isTemporarilyActive && !(this instanceof ItemEntity) && delta == getDeltaMovement() && moverType == MoverType.SELF) {
-                            setDeltaMovement(Vec3.ZERO);
-                            profiler.pop();
-                            return;
-                        }
-                        // Paper end
-            """);
-            source.insert("after Entity/move(MoverType, Vec3)/if [14/16]", """
-                            // CraftBukkit start
-                            if (this.horizontalCollision && this.getBukkitEntity() instanceof org.bukkit.entity.Vehicle) {
-                                org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) this.getBukkitEntity();
-                                org.bukkit.block.Block block = this.level.getWorld().getBlockAt(Mth.floor(this.getX()), Mth.floor(this.getY()), Mth.floor(this.getZ()));
+        //? if >= 26.4.1 {
+        source.insert("after Entity/move(MoverType, Vec3)/if [5/12]", """
+                    // Paper start - ignore movement changes while inactive.
+                    if (isTemporarilyActive && !(this instanceof ItemEntity) && delta == getDeltaMovement() && moverType == MoverType.SELF) {
+                        setDeltaMovement(Vec3.ZERO);
+                        profiler.pop();
+                        return;
+                    }
+                    // Paper end
+        """);
+        source.insert("before Entity/move(MoverType, Vec3)/call isClientSide", """
+                    // CraftBukkit start
+                    if (this.horizontalCollision && this.getBukkitEntity() instanceof org.bukkit.entity.Vehicle) {
+                        org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) this.getBukkitEntity();
+                        org.bukkit.block.Block block = this.level.getWorld().getBlockAt(Mth.floor(this.getX()), Mth.floor(this.getY()), Mth.floor(this.getZ()));
 
-                                if (delta.x > movement.x) {
-                                    block = block.getRelative(org.bukkit.block.BlockFace.EAST);
-                                } else if (delta.x < movement.x) {
-                                    block = block.getRelative(org.bukkit.block.BlockFace.WEST);
-                                } else if (delta.z > movement.z) {
-                                    block = block.getRelative(org.bukkit.block.BlockFace.SOUTH);
-                                } else if (delta.z < movement.z) {
-                                    block = block.getRelative(org.bukkit.block.BlockFace.NORTH);
-                                }
-
-                                if (!block.getType().isAir()) {
-                                    org.bukkit.event.vehicle.VehicleBlockCollisionEvent event = new org.bukkit.event.vehicle.VehicleBlockCollisionEvent(vehicle, block, org.bukkit.craftbukkit.util.CraftVector.toBukkit(originalMovement)); // Paper - Expose pre-collision velocity
-                                    event.callEvent();
-                                }
-                            }
-                            // CraftBukkit end
-            """);
-        } else {
-            source.insert("after Entity/move(MoverType, Vec3)/if [5/12]", """
-                        // Paper start - ignore movement changes while inactive.
-                        if (isTemporarilyActive && !(this instanceof ItemEntity) && delta == getDeltaMovement() && moverType == MoverType.SELF) {
-                            setDeltaMovement(Vec3.ZERO);
-                            profiler.pop();
-                            return;
+                        if (delta.x > movement.x) {
+                            block = block.getRelative(org.bukkit.block.BlockFace.EAST);
+                        } else if (delta.x < movement.x) {
+                            block = block.getRelative(org.bukkit.block.BlockFace.WEST);
+                        } else if (delta.z > movement.z) {
+                            block = block.getRelative(org.bukkit.block.BlockFace.SOUTH);
+                        } else if (delta.z < movement.z) {
+                            block = block.getRelative(org.bukkit.block.BlockFace.NORTH);
                         }
-                        // Paper end
-            """);
-            source.insert("before Entity/move(MoverType, Vec3)/call isClientSide", """
+
+                        if (!block.getType().isAir()) {
+                            org.bukkit.event.vehicle.VehicleBlockCollisionEvent event = new org.bukkit.event.vehicle.VehicleBlockCollisionEvent(vehicle, block, org.bukkit.craftbukkit.util.CraftVector.toBukkit(originalMovement)); // Paper - Expose pre-collision velocity
+                            event.callEvent();
+                        }
+                    }
+                    // CraftBukkit end
+        """);
+        //?} else {
+        /*source.insert("after Entity/move(MoverType, Vec3)/if [5/16]", """
+                    // Paper start - ignore movement changes while inactive.
+                    if (isTemporarilyActive && !(this instanceof ItemEntity) && delta == getDeltaMovement() && moverType == MoverType.SELF) {
+                        setDeltaMovement(Vec3.ZERO);
+                        profiler.pop();
+                        return;
+                    }
+                    // Paper end
+        """);
+        source.insert("after Entity/move(MoverType, Vec3)/if [14/16]", """
                         // CraftBukkit start
                         if (this.horizontalCollision && this.getBukkitEntity() instanceof org.bukkit.entity.Vehicle) {
                             org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) this.getBukkitEntity();
@@ -625,8 +625,8 @@ public final class Entity implements SourceMixin {
                             }
                         }
                         // CraftBukkit end
-            """);
-        }
+        """);
+        *///?}
         source.insert("tail Entity/move(MoverType, Vec3)", """
                 // Paper start - detailed watchdog information
                 } finally {
@@ -723,28 +723,28 @@ public final class Entity implements SourceMixin {
         source.replace("Entity/checkInsideBlocks(Vec3, Vec3, InsideBlockEffectApplier.StepBasedCollector, LongSet, int)/call advanceStep [2/2]", """
                                     effectCollector.advanceStep(iteration, blockIntersection); // Paper - track position inside effect was triggered on
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Entity/checkFallDamage(double, boolean, BlockState, BlockPos)/call fallOn", """
-                            // Paper start - Add EntityLandEvent
-                            double distance = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityLandEvent(this.level(), pos, this, this.fallDistance);
-                            if (distance > 0) {
-                            onState.getBlock().fallOn(this.level(), onState, pos, this, distance);
-                            // Paper end - Add EntityLandEvent
-            """);
-            source.insert("after Entity/checkFallDamage(double, boolean, BlockState, BlockPos)/call gameEvent", "                } // Paper - Add EntityLandEvent\n");
-        } else {
-            source.replace("Entity/checkFallDamage(boolean, BlockState, BlockPos)/call fallOn", """
-                            // Paper start - Add EntityLandEvent
-                            double distance = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityLandEvent(this.level(), pos, this, this.fallDistance);
-                            if (distance > 0) {
-                            onState.getBlock().fallOn(this.level(), onState, pos, this, distance);
-                            // Paper end - Add EntityLandEvent
-            """);
-            source.insert("after Entity/checkFallDamage(boolean, BlockState, BlockPos)/call gameEvent", "                } // Paper - Add EntityLandEvent\n");
-            source.insert("after Entity/updateFluidInteraction()/if [2/2]", """
-                    if (!isInLava()) this.lastLavaContact = null; // Paper - update last laval contact field
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Entity/checkFallDamage(boolean, BlockState, BlockPos)/call fallOn", """
+                        // Paper start - Add EntityLandEvent
+                        double distance = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityLandEvent(this.level(), pos, this, this.fallDistance);
+                        if (distance > 0) {
+                        onState.getBlock().fallOn(this.level(), onState, pos, this, distance);
+                        // Paper end - Add EntityLandEvent
+        """);
+        source.insert("after Entity/checkFallDamage(boolean, BlockState, BlockPos)/call gameEvent", "                } // Paper - Add EntityLandEvent\n");
+        source.insert("after Entity/updateFluidInteraction()/if [2/2]", """
+                if (!isInLava()) this.lastLavaContact = null; // Paper - update last laval contact field
+        """);
+        //?} else {
+        /*source.replace("Entity/checkFallDamage(double, boolean, BlockState, BlockPos)/call fallOn", """
+                        // Paper start - Add EntityLandEvent
+                        double distance = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityLandEvent(this.level(), pos, this, this.fallDistance);
+                        if (distance > 0) {
+                        onState.getBlock().fallOn(this.level(), onState, pos, this, distance);
+                        // Paper end - Add EntityLandEvent
+        """);
+        source.insert("after Entity/checkFallDamage(double, boolean, BlockState, BlockPos)/call gameEvent", "                } // Paper - Add EntityLandEvent\n");
+        *///?}
         source.insert("after Entity/absSnapRotationTo(float, float)/call getXRot", "        this.setYHeadRot(yRot); // Paper - Update head rotation\n");
         source.insert("after Entity/absSnapTo(double, double, double)/call setPos", """
                 if (this.valid) this.level.getChunk((int) Math.floor(this.getX()) >> 4, (int) Math.floor(this.getZ()) >> 4); // CraftBukkit
@@ -768,35 +768,35 @@ public final class Entity implements SourceMixin {
             public void push(final double xa, final double ya, final double za, @Nullable Entity pushingEntity) {
                 // Paper end - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Entity/push(double, double, double)/call add", """
-                        // Paper start - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
-                        org.bukkit.util.Vector delta = new org.bukkit.util.Vector(xa, ya, za);
-                        if (pushingEntity != null) {
-                            io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent event = new io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent(this.getBukkitEntity(), io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.PUSH, pushingEntity.getBukkitEntity(), delta);
-                            if (!event.callEvent()) {
-                                return;
-                            }
-                            delta = event.getKnockback();
+        //? if >= 26.4.1 {
+        source.replace("Entity/push(double, double, double)/call addDeltaMovement", """
+                    // Paper start - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
+                    org.bukkit.util.Vector delta = new org.bukkit.util.Vector(xa, ya, za);
+                    if (pushingEntity != null) {
+                        io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent event = new io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent(this.getBukkitEntity(), io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.PUSH, pushingEntity.getBukkitEntity(), delta);
+                        if (!event.callEvent()) {
+                            return;
                         }
-                        this.setDeltaMovement(this.getDeltaMovement().add(delta.getX(), delta.getY(), delta.getZ()));
-                        // Paper end - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
-            """);
-        } else {
-            source.replace("Entity/push(double, double, double)/call addDeltaMovement", """
-                        // Paper start - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
-                        org.bukkit.util.Vector delta = new org.bukkit.util.Vector(xa, ya, za);
-                        if (pushingEntity != null) {
-                            io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent event = new io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent(this.getBukkitEntity(), io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.PUSH, pushingEntity.getBukkitEntity(), delta);
-                            if (!event.callEvent()) {
-                                return;
-                            }
-                            delta = event.getKnockback();
+                        delta = event.getKnockback();
+                    }
+                    this.addDeltaMovement(delta.getX(), delta.getY(), delta.getZ());
+                    // Paper end - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
+        """);
+        //?} else {
+        /*source.replace("Entity/push(double, double, double)/call add", """
+                    // Paper start - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
+                    org.bukkit.util.Vector delta = new org.bukkit.util.Vector(xa, ya, za);
+                    if (pushingEntity != null) {
+                        io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent event = new io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent(this.getBukkitEntity(), io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.PUSH, pushingEntity.getBukkitEntity(), delta);
+                        if (!event.callEvent()) {
+                            return;
                         }
-                        this.addDeltaMovement(delta.getX(), delta.getY(), delta.getZ());
-                        // Paper end - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
-            """);
-        }
+                        delta = event.getKnockback();
+                    }
+                    this.setDeltaMovement(this.getDeltaMovement().add(delta.getX(), delta.getY(), delta.getZ()));
+                    // Paper end - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
+        """);
+        *///?}
         source.insert("before Entity/isPushable()/return", """
                 // Paper start - Climbing should not bypass cramming gamerule
                 return isCollidable(false);
@@ -881,29 +881,29 @@ public final class Entity implements SourceMixin {
                     output.putInt("Spigot.ticksLived", this.totalEntityAge); // Paper
                     // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before Entity/saveWithoutId(ValueOutput)/use this [25/34]", "after Entity/saveWithoutId(ValueOutput)/call putBoolean [7/7]", """
-                        // Paper start - improve visual fire API
-                        if (this.visualFire.equals(net.kyori.adventure.util.TriState.TRUE)) {
-                            output.putBoolean("HasVisualFire", true);
-                        }
-                        if (this.visualFire != net.kyori.adventure.util.TriState.NOT_SET) {
-                            output.putString("Paper.FireOverride", visualFire.name());
-            """);
-            source.insert("after Entity/saveWithoutId(ValueOutput)/if [8/13]", "            // Paper end\n");
-        } else {
-            source.replace("before Entity/saveWithoutId(ValueOutput)/use this [25/34]", "after Entity/saveWithoutId(ValueOutput)/call putBoolean [7/7]", """
-                        // Paper start - improve visual fire API
-                        if (this.visualFire.equals(net.kyori.adventure.util.TriState.TRUE)) {
-                            output.putBoolean("HasVisualFire", true);
-            """);
-            source.insert("after Entity/saveWithoutId(ValueOutput)/if [8/13]", """
-                        if (this.visualFire != net.kyori.adventure.util.TriState.NOT_SET) {
-                            output.putString("Paper.FireOverride", visualFire.name());
-                        }
-                        // Paper end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before Entity/saveWithoutId(ValueOutput)/use this [25/34]", "after Entity/saveWithoutId(ValueOutput)/call putBoolean [7/7]", """
+                    // Paper start - improve visual fire API
+                    if (this.visualFire.equals(net.kyori.adventure.util.TriState.TRUE)) {
+                        output.putBoolean("HasVisualFire", true);
+        """);
+        source.insert("after Entity/saveWithoutId(ValueOutput)/if [8/13]", """
+                    if (this.visualFire != net.kyori.adventure.util.TriState.NOT_SET) {
+                        output.putString("Paper.FireOverride", visualFire.name());
+                    }
+                    // Paper end
+        """);
+        //?} else {
+        /*source.replace("before Entity/saveWithoutId(ValueOutput)/use this [25/34]", "after Entity/saveWithoutId(ValueOutput)/call putBoolean [7/7]", """
+                    // Paper start - improve visual fire API
+                    if (this.visualFire.equals(net.kyori.adventure.util.TriState.TRUE)) {
+                        output.putBoolean("HasVisualFire", true);
+                    }
+                    if (this.visualFire != net.kyori.adventure.util.TriState.NOT_SET) {
+                        output.putString("Paper.FireOverride", visualFire.name());
+        """);
+        source.insert("after Entity/saveWithoutId(ValueOutput)/if [8/13]", "            // Paper end\n");
+        *///?}
         source.replace("Entity/saveWithoutId(ValueOutput)/call addAdditionalSaveData", """
                     this.addAdditionalSaveData(output, includeAll); // CraftBukkit - pass on includeAll
         """);
@@ -1047,8 +1047,8 @@ public final class Entity implements SourceMixin {
             public @Nullable ItemEntity spawnAtLocation(final ServerLevel level, final ItemStack itemStack, final Vec3 offset, java.util.function.@Nullable Consumer<? super ItemEntity> delayedAddConsumer) {
                 // Paper end - Restore vanilla drops behavior
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("after Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/if", "before Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/call getX", """
+        //? if >= 26.4.1 {
+        source.insert("before Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/call getX", """
                     // CraftBukkit start - Capture drops for death event
                     if (this instanceof LivingEntity livingEntity && livingEntity.deathDropItems != null) {
                         // Paper start - Restore vanilla drops behavior
@@ -1062,61 +1062,61 @@ public final class Entity implements SourceMixin {
                         return null;
                     }
                     // CraftBukkit end
-            """);
-            source.replace("Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/call setDefaultPickUpDelay", """
+        """);
+        source.replace("before Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/call setDefaultPickUpDelay", "after Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/use entity [3/3]", """
                     entity.setDefaultPickUpDelay(); // Paper - diff on change (in dropConsumer)
                     // Paper start - Call EntityDropItemEvent
                     return this.spawnAtLocation(level, entity);
-                }
-
-                public @Nullable ItemEntity spawnAtLocation(final ServerLevel level, final ItemEntity entity) {
                     // Paper end - Call EntityDropItemEvent
-                    // CraftBukkit start
-                    org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) entity.getBukkitEntity());
-                    org.bukkit.Bukkit.getPluginManager().callEvent(event);
-                    if (event.isCancelled()) {
-                        return null;
-                    }
-                    // CraftBukkit end
-            """);
-        } else {
-            source.insert("before Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/call getX", """
-                        // CraftBukkit start - Capture drops for death event
-                        if (this instanceof LivingEntity livingEntity && livingEntity.deathDropItems != null) {
-                            // Paper start - Restore vanilla drops behavior
-                            livingEntity.deathDropItems.add(new DefaultDrop(itemStack, dropStack -> {
-                                ItemEntity dropEntity = new ItemEntity(this.level, this.getX() + offset.x, this.getY() + offset.y, this.getZ() + offset.z, dropStack); // stack is copied before consumer
-                                dropEntity.setDefaultPickUpDelay();
-                                this.level.addFreshEntity(dropEntity);
-                                if (delayedAddConsumer != null) delayedAddConsumer.accept(dropEntity);
-                            }));
-                            // Paper end - Restore vanilla drops behavior
-                            return null;
-                        }
-                        // CraftBukkit end
-            """);
-            source.replace("before Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/call setDefaultPickUpDelay", "after Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/use entity [3/3]", """
-                        entity.setDefaultPickUpDelay(); // Paper - diff on change (in dropConsumer)
-                        // Paper start - Call EntityDropItemEvent
-                        return this.spawnAtLocation(level, entity);
-                        // Paper end - Call EntityDropItemEvent
-            """);
-            source.insert("before Entity/spawnAtLocation(ServerLevel, ItemStack, float)", """
-                public @Nullable ItemEntity spawnAtLocation(final ServerLevel level, final ItemEntity entity) {
-                    // Paper end - Call EntityDropItemEvent
-                    // CraftBukkit start
-                    org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) entity.getBukkitEntity());
-                    org.bukkit.Bukkit.getPluginManager().callEvent(event);
-                    if (event.isCancelled()) {
-                        return null;
-                    }
-                    // CraftBukkit end
-                    level.addFreshEntity(entity);
-                    return entity;
+        """);
+        source.insert("before Entity/spawnAtLocation(ServerLevel, ItemStack, float)", """
+            public @Nullable ItemEntity spawnAtLocation(final ServerLevel level, final ItemEntity entity) {
+                // Paper end - Call EntityDropItemEvent
+                // CraftBukkit start
+                org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) entity.getBukkitEntity());
+                org.bukkit.Bukkit.getPluginManager().callEvent(event);
+                if (event.isCancelled()) {
+                    return null;
                 }
+                // CraftBukkit end
+                level.addFreshEntity(entity);
+                return entity;
+            }
 
-            """);
-        }
+        """);
+        //?} else {
+        /*source.replace("after Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/if", "before Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/call getX", """
+                // CraftBukkit start - Capture drops for death event
+                if (this instanceof LivingEntity livingEntity && livingEntity.deathDropItems != null) {
+                    // Paper start - Restore vanilla drops behavior
+                    livingEntity.deathDropItems.add(new DefaultDrop(itemStack, dropStack -> {
+                        ItemEntity dropEntity = new ItemEntity(this.level, this.getX() + offset.x, this.getY() + offset.y, this.getZ() + offset.z, dropStack); // stack is copied before consumer
+                        dropEntity.setDefaultPickUpDelay();
+                        this.level.addFreshEntity(dropEntity);
+                        if (delayedAddConsumer != null) delayedAddConsumer.accept(dropEntity);
+                    }));
+                    // Paper end - Restore vanilla drops behavior
+                    return null;
+                }
+                // CraftBukkit end
+        """);
+        source.replace("Entity/spawnAtLocation(ServerLevel, ItemStack, Vec3)/call setDefaultPickUpDelay", """
+                entity.setDefaultPickUpDelay(); // Paper - diff on change (in dropConsumer)
+                // Paper start - Call EntityDropItemEvent
+                return this.spawnAtLocation(level, entity);
+            }
+
+            public @Nullable ItemEntity spawnAtLocation(final ServerLevel level, final ItemEntity entity) {
+                // Paper end - Call EntityDropItemEvent
+                // CraftBukkit start
+                org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(this.getBukkitEntity(), (org.bukkit.entity.Item) entity.getBukkitEntity());
+                org.bukkit.Bukkit.getPluginManager().callEvent(event);
+                if (event.isCancelled()) {
+                    return null;
+                }
+                // CraftBukkit end
+        """);
+        *///?}
         source.replace("before Entity/isInWall()/call width", "after Entity/isInWall()/call move", """
                 // Paper start - optimise collisions
                 final double reducedWith = (double)(this.dimensions.width() * 0.8F);
@@ -1305,15 +1305,15 @@ public final class Entity implements SourceMixin {
                     // leashable.dropLeash(); // Paper - EntityUnleashEvent - moved into handlePlayerUnleashEntityEvent
                     // Paper end - EntityUnleashEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Entity/startRiding(Entity, boolean, boolean)/equal_to [1/2]", """
-                    if (entityToRide == this.vehicle || entityToRide.level != this.level) { // Paper - Ensure entity passenger world matches ridden entity (bad plugins)
-            """);
-        } else {
-            source.replace("Entity/startRiding(Entity, boolean, boolean)/equal_to [1/3]", """
-                    if (entityToRide == this.vehicle || entityToRide.level != this.level) { // Paper - Ensure entity passenger world matches ridden entity (bad plugins)
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Entity/startRiding(Entity, boolean, boolean)/equal_to [1/3]", """
+                if (entityToRide == this.vehicle || entityToRide.level != this.level) { // Paper - Ensure entity passenger world matches ridden entity (bad plugins)
+        """);
+        //?} else {
+        /*source.replace("Entity/startRiding(Entity, boolean, boolean)/equal_to [1/2]", """
+                if (entityToRide == this.vehicle || entityToRide.level != this.level) { // Paper - Ensure entity passenger world matches ridden entity (bad plugins)
+        """);
+        *///?}
         source.replace("Entity/startRiding(Entity, boolean, boolean)/call isClientSide", """
                 if (!force && !this.level().isClientSide() && !entityToRide.type.canSerialize()) { // SPIGOT-7947: Allow force riding all entities
         """);
@@ -1442,9 +1442,9 @@ public final class Entity implements SourceMixin {
                 // Paper end - EntityAirChangeEvent
         """);
         source.insert("before Entity/clearFreeze()/call setTicksFrozen", "        if (this.freezeLocked) return; // Paper - Freeze Tick Lock API\n");
-        if (source.version().equals("26.4.1")) {
-            source.insert("before Entity/freezeForTicks(int)/call canFreeze", "        if (this.freezeLocked) return; // Paper - Freeze Tick Lock API\n");
-        }
+        //? if >= 26.4.1 {
+        source.insert("before Entity/freezeForTicks(int)/call canFreeze", "        if (this.freezeLocked) return; // Paper - Freeze Tick Lock API\n");
+        //?}
         source.insert("before Entity/thunderHit(ServerLevel, LightningBolt)/equal_to", """
                 // CraftBukkit start
                 final org.bukkit.entity.Entity thisBukkitEntity = this.getBukkitEntity();
@@ -1592,17 +1592,17 @@ public final class Entity implements SourceMixin {
                 if (transition.passengerTeleportationMode() == TeleportTransition.PassengerTeleportationMode.POSITION_RIDER) this.positionRider(passenger);
                 // Paper end - reposition entity as rider when teleporting via API call
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("after Entity/sendTeleportTransitionToPlayers(ServerLevel, TeleportTransition)/call sendToTrackingPlayersFiltered", """
-                    // Paper start - Sync entity tracker on teleport
-                    } else {
-                        final net.minecraft.server.level.ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)this).moonrise$getTrackedEntity();
-                        if (tracker != null) {
-                            tracker.serverEntity.onTeleport();
-                        }
-                    // Paper end - Sync entity tracker on teleport
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after Entity/sendTeleportTransitionToPlayers(ServerLevel, TeleportTransition)/call sendToTrackingPlayersFiltered", """
+                // Paper start - Sync entity tracker on teleport
+                } else {
+                    final net.minecraft.server.level.ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)this).moonrise$getTrackedEntity();
+                    if (tracker != null) {
+                        tracker.serverEntity.onTeleport();
+                    }
+                // Paper end - Sync entity tracker on teleport
+        """);
+        //?}
         source.replace("before Entity/removeAfterChangingDimensions()/call setRemoved", "after Entity/removeAfterChangingDimensions()/call removeLeash", """
                 this.setRemoved(Entity.RemovalReason.CHANGED_DIMENSION, null); // CraftBukkit - add Bukkit remove cause
                 if (this instanceof Leashable leashable && leashable.isLeashed()) { // Paper - only call if it is leashed

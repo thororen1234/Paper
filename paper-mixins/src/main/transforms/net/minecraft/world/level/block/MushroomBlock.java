@@ -7,15 +7,15 @@ public final class MushroomBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("MushroomBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/equal_to", """
-                    if (random.nextFloat() < (level.spigotConfig.mushroomModifier / (100.0F * 25))) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        } else {
-            source.replace("MushroomBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/equal_to", """
-                    if (random.nextFloat() < (level.paperConfig().growthModifiers.mushroom / (100.0F * 25))) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("MushroomBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/equal_to", """
+                if (random.nextFloat() < (level.paperConfig().growthModifiers.mushroom / (100.0F * 25))) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        //?} else {
+        /*source.replace("MushroomBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/equal_to", """
+                if (random.nextFloat() < (level.spigotConfig.mushroomModifier / (100.0F * 25))) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        *///?}
         source.insert("after MushroomBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/offset", """
                     final BlockPos sourcePos = pos; // Paper - Use correct source for mushroom block spread event
         """);

@@ -7,9 +7,9 @@ public final class InsideBlockEffectType implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("InsideBlockEffectType/call canFreeze", "        if (entity.canFreeze() && !entity.freezeLocked) { // Paper - Freeze Tick Lock API\n");
-        }
+        //? if < 26.4.1 {
+        /*source.replace("InsideBlockEffectType/call canFreeze", "        if (entity.canFreeze() && !entity.freezeLocked) { // Paper - Freeze Tick Lock API\n");
+        *///?}
         source.replace("InsideBlockEffectType/LAVA_IGNITE", "    LAVA_IGNITE((entity, pos) -> entity.lavaIgnite(pos)), // Paper - track lava contact\n");
         source.replace("InsideBlockEffectType/effect", "    private final Applier effect; // Paper - track position inside effect was triggered on\n");
         source.insert("before InsideBlockEffectType/<init>(Consumer<Entity>)/use this", """

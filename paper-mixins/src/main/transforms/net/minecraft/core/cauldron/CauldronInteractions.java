@@ -153,15 +153,15 @@ public final class CauldronInteractions implements SourceMixin {
         source.replace("CauldronInteractions/fillPowderSnowInteraction(BlockState, Level, BlockPos, Player, InteractionHand, ItemStack)/pos", """
                 final BlockState state, final Level level, final BlockPos pos, final Player player, final InteractionHand hand, final ItemStack itemInHand, final net.minecraft.core.Direction hitDirection // Paper - add hitDirection
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("CauldronInteractions/fillPowderSnowInteraction(BlockState, Level, BlockPos, Player, InteractionHand, ItemStack)/use SoundEvents", """
-                            SoundEvents.BUCKET_EMPTY_POWDER_SNOW, hitDirection // Paper - add hitDirection
-            """);
-        } else {
-            source.replace("CauldronInteractions/fillPowderSnowInteraction(BlockState, Level, BlockPos, Player, InteractionHand, ItemStack)/call value", """
-                            SoundEvents.BUCKET_EMPTY_POWDER_SNOW.value(), hitDirection // Paper - add hitDirection
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("CauldronInteractions/fillPowderSnowInteraction(BlockState, Level, BlockPos, Player, InteractionHand, ItemStack)/call value", """
+                        SoundEvents.BUCKET_EMPTY_POWDER_SNOW.value(), hitDirection // Paper - add hitDirection
+        """);
+        //?} else {
+        /*source.replace("CauldronInteractions/fillPowderSnowInteraction(BlockState, Level, BlockPos, Player, InteractionHand, ItemStack)/use SoundEvents", """
+                        SoundEvents.BUCKET_EMPTY_POWDER_SNOW, hitDirection // Paper - add hitDirection
+        """);
+        *///?}
         source.replace("CauldronInteractions/shulkerBoxInteraction(BlockState, Level, BlockPos, Player, InteractionHand, ItemStack)/pos", """
                 final BlockState state, final Level level, final BlockPos pos, final Player player, final InteractionHand hand, final ItemStack itemInHand, final net.minecraft.core.Direction hitDirection // Paper - add hitDirection
         """);

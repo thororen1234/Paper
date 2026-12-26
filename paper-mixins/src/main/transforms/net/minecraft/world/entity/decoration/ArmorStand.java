@@ -74,24 +74,24 @@ public final class ArmorStand implements SourceMixin {
                 // CraftBukkit end
 
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ArmorStand/hurtServer(ServerLevel, DamageSource, float)/call kill [1/4]", """
-                        // CraftBukkit start
-                        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, source, damage)) {
-                            return false;
-                        }
-                        this.kill(level, source); // CraftBukkit
-                        // CraftBukkit end
-            """);
-        } else {
-            source.insert("after ArmorStand/hurtServer(ServerLevel, DamageSource, float)/access BYPASSES_INVULNERABILITY", """
-                        // CraftBukkit start
-                        if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, source, damage)) {
-                            return false;
-                        }
-                        // CraftBukkit end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after ArmorStand/hurtServer(ServerLevel, DamageSource, float)/access BYPASSES_INVULNERABILITY", """
+                    // CraftBukkit start
+                    if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, source, damage)) {
+                        return false;
+                    }
+                    // CraftBukkit end
+        """);
+        //?} else {
+        /*source.replace("ArmorStand/hurtServer(ServerLevel, DamageSource, float)/call kill [1/4]", """
+                    // CraftBukkit start
+                    if (org.bukkit.craftbukkit.event.CraftEventFactory.handleNonLivingEntityDamageEvent(this, source, damage)) {
+                        return false;
+                    }
+                    this.kill(level, source); // CraftBukkit
+                    // CraftBukkit end
+        """);
+        *///?}
         source.replace("ArmorStand/hurtServer(ServerLevel, DamageSource, float)/call isMarker", """
                 if (this.isInvulnerableTo(level, source) /*|| this.invisible*/ || this.isMarker()) { // CraftBukkit
         """);
@@ -127,9 +127,9 @@ public final class ArmorStand implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ArmorStand/hurtServer(ServerLevel, DamageSource, float)/call kill [3/4]", "                    this.kill(level, source); // CraftBukkit\n");
-        }
+        //? if < 26.4.1 {
+        /*source.replace("ArmorStand/hurtServer(ServerLevel, DamageSource, float)/call kill [3/4]", "                    this.kill(level, source); // CraftBukkit\n");
+        *///?}
         source.replace("ArmorStand/hurtServer(ServerLevel, DamageSource, float)/call brokenByPlayer", """
                             org.bukkit.event.entity.EntityDeathEvent event = this.brokenByPlayer(level, source); // Paper
         """);
@@ -174,82 +174,82 @@ public final class ArmorStand implements SourceMixin {
                 return deathEvent;
                 // Paper end - call EntityDeathEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ArmorStand/kill(ServerLevel, Entity)/level", """
-                // Paper start - Allow ArmorStands not to tick
-                @Override
-                public void tick() {
-                    if (!this.canTick) {
-                        if (this.noTickEquipmentDirty) {
-                            this.noTickEquipmentDirty = false;
-                            this.detectEquipmentUpdates();
-                        }
-
-                        // Still tick for death, otherwise leaves permanent entities
-                        // Same logic as LivingEntity#baseTick
-                        if (this.isDeadOrDying() && this.level().shouldTickDeath(this)) {
-                            this.tickDeath();
-                        }
-
-                        return;
+        //? if >= 26.4.1 {
+        source.insert("before ArmorStand/kill(ServerLevel, DamageSource)", """
+            // Paper start - Allow ArmorStands not to tick
+            @Override
+            public void tick() {
+                if (!this.canTick) {
+                    if (this.noTickEquipmentDirty) {
+                        this.noTickEquipmentDirty = false;
+                        this.detectEquipmentUpdates();
                     }
-                    super.tick();
-                }
-                // Paper end - Allow ArmorStands not to tick
 
-                // Paper start - pass damage source for event
-                public void kill(final ServerLevel level, final @Nullable DamageSource source) {
-                    this.kill(level, source, true);
-                }
-
-                public void kill(final ServerLevel level, final @Nullable DamageSource source, final boolean callEvent) {
-                    if (callEvent && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityDeathEvent(level, this, (source == null ? this.damageSources().genericKill() : source))) {
-                        return;
+                    // Still tick for death, otherwise leaves permanent entities
+                    // Same logic as LivingEntity#baseTick
+                    if (this.isDeadOrDying() && this.level().shouldTickDeath(this)) {
+                        this.tickDeath();
                     }
-                    // Paper end - pass damage source for event
-                    // final Entity attributedTo = source == null ? null : source.getEntity(); // Paper - Backport MC-311924 fix
-                    this.lastDamageSource = source; // // Paper - Backport MC-311924 fix
-            """);
-            source.replace("ArmorStand/kill(ServerLevel, Entity)/call gameEvent", "        this.gameEvent(GameEvent.ENTITY_DIE); // Paper - Backport MC-311924 fix\n");
-        } else {
-            source.insert("before ArmorStand/kill(ServerLevel, DamageSource)", """
-                // Paper start - Allow ArmorStands not to tick
-                @Override
-                public void tick() {
-                    if (!this.canTick) {
-                        if (this.noTickEquipmentDirty) {
-                            this.noTickEquipmentDirty = false;
-                            this.detectEquipmentUpdates();
-                        }
 
-                        // Still tick for death, otherwise leaves permanent entities
-                        // Same logic as LivingEntity#baseTick
-                        if (this.isDeadOrDying() && this.level().shouldTickDeath(this)) {
-                            this.tickDeath();
-                        }
-
-                        return;
-                    }
-                    super.tick();
+                    return;
                 }
-                // Paper end - Allow ArmorStands not to tick
+                super.tick();
+            }
+            // Paper end - Allow ArmorStands not to tick
 
-            """);
-            source.replace("before ArmorStand/kill(ServerLevel, DamageSource)/call setLastDamageSource", "after ArmorStand/kill(ServerLevel, DamageSource)/call kill", """
-                    kill(level, source, true); // Paper - entity death event
-            """);
-            source.insert("before ArmorStand/kill(ServerLevel)/call remove", """
-                    // Paper start - entity death event
-                    this.kill(level, null, true);
+        """);
+        source.replace("before ArmorStand/kill(ServerLevel, DamageSource)/call setLastDamageSource", "after ArmorStand/kill(ServerLevel, DamageSource)/call kill", """
+                kill(level, source, true); // Paper - entity death event
+        """);
+        source.insert("before ArmorStand/kill(ServerLevel)/call remove", """
+                // Paper start - entity death event
+                this.kill(level, null, true);
+            }
+            protected void kill(final ServerLevel level, final DamageSource source, final boolean callEvent) {
+                if (callEvent && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityDeathEvent(level, this, (source == null ? this.damageSources().genericKill() : source))) {
+                    return;
                 }
-                protected void kill(final ServerLevel level, final DamageSource source, final boolean callEvent) {
-                    if (callEvent && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityDeathEvent(level, this, (source == null ? this.damageSources().genericKill() : source))) {
-                        return;
+                if (source != null) this.setLastDamageSource(source);
+                // Paper end - entity death event
+        """);
+        //?} else {
+        /*source.replace("ArmorStand/kill(ServerLevel, Entity)/level", """
+            // Paper start - Allow ArmorStands not to tick
+            @Override
+            public void tick() {
+                if (!this.canTick) {
+                    if (this.noTickEquipmentDirty) {
+                        this.noTickEquipmentDirty = false;
+                        this.detectEquipmentUpdates();
                     }
-                    if (source != null) this.setLastDamageSource(source);
-                    // Paper end - entity death event
-            """);
-        }
+
+                    // Still tick for death, otherwise leaves permanent entities
+                    // Same logic as LivingEntity#baseTick
+                    if (this.isDeadOrDying() && this.level().shouldTickDeath(this)) {
+                        this.tickDeath();
+                    }
+
+                    return;
+                }
+                super.tick();
+            }
+            // Paper end - Allow ArmorStands not to tick
+
+            // Paper start - pass damage source for event
+            public void kill(final ServerLevel level, final @Nullable DamageSource source) {
+                this.kill(level, source, true);
+            }
+
+            public void kill(final ServerLevel level, final @Nullable DamageSource source, final boolean callEvent) {
+                if (callEvent && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityDeathEvent(level, this, (source == null ? this.damageSources().genericKill() : source))) {
+                    return;
+                }
+                // Paper end - pass damage source for event
+                // final Entity attributedTo = source == null ? null : source.getEntity(); // Paper - Backport MC-311924 fix
+                this.lastDamageSource = source; // // Paper - Backport MC-311924 fix
+        """);
+        source.replace("ArmorStand/kill(ServerLevel, Entity)/call gameEvent", "        this.gameEvent(GameEvent.ENTITY_DIE); // Paper - Backport MC-311924 fix\n");
+        *///?}
         source.insert("after ArmorStand/ArmorStandPose", """
 
             // Paper start

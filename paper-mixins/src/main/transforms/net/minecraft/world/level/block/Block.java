@@ -46,61 +46,61 @@ public final class Block implements SourceMixin {
         source.replace("Block/isShapeFullBlock(VoxelShape)/call getUnchecked", """
                 return ((ca.spottedleaf.moonrise.patches.collisions.shape.CollisionVoxelShape)shape).moonrise$isFullBlock(); // Paper - optimise collisions
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Block/dropResources(BlockState, Level, BlockPos)", """
-                // Paper start - Add BlockBreakBlockEvent
-                public static boolean dropResources(final BlockState state, final Level level, final BlockPos pos, final @Nullable BlockEntity blockEntity, final BlockPos source) {
-                    if (level instanceof ServerLevel serverLevel) {
-                        List<org.bukkit.inventory.ItemStack> items = new java.util.ArrayList<>();
-                        for (ItemStack drop : Block.getDrops(state, serverLevel, pos, blockEntity)) {
-                            items.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(drop));
-                        }
-                        Block block = state.getBlock(); // Paper - Properly handle xp dropping
-                        io.papermc.paper.event.block.BlockBreakBlockEvent event = new io.papermc.paper.event.block.BlockBreakBlockEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), org.bukkit.craftbukkit.block.CraftBlock.at(level, source), items);
-                        event.setExpToDrop(block.getExpDrop(state, serverLevel, pos, net.minecraft.world.item.ItemStack.EMPTY, true)); // Paper - Properly handle xp dropping
-                        event.callEvent();
-                        for (org.bukkit.inventory.ItemStack drop : event.getDrops()) {
-                            popResource(serverLevel, pos, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(drop));
-                        }
-                        state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, false); // Paper - Properly handle xp dropping
-                        block.popExperience(serverLevel, pos, event.getExpToDrop()); // Paper - Properly handle xp dropping
+        //? if >= 26.4.1 {
+        source.insert("before Block/dropResources(BlockState, Level, BlockPos)", """
+            // Paper start - Add BlockBreakBlockEvent
+            public static boolean dropResources(
+                final BlockState state,
+                final Level level,
+                final BlockPos pos,
+                final @Nullable BlockEntity blockEntity,
+                final BlockPos source
+            ) {
+                if (level instanceof ServerLevel serverLevel) {
+                    List<org.bukkit.inventory.ItemStack> items = new java.util.ArrayList<>();
+                    for (ItemStack drop : Block.getDrops(state, serverLevel, pos, blockEntity, null, ItemStack.EMPTY)) {
+                        items.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(drop));
                     }
-                    return true;
-                }
-                // Paper end - Add BlockBreakBlockEvent
-
-            """);
-        } else {
-            source.insert("before Block/dropResources(BlockState, Level, BlockPos)", """
-                // Paper start - Add BlockBreakBlockEvent
-                public static boolean dropResources(
-                    final BlockState state,
-                    final Level level,
-                    final BlockPos pos,
-                    final @Nullable BlockEntity blockEntity,
-                    final BlockPos source
-                ) {
-                    if (level instanceof ServerLevel serverLevel) {
-                        List<org.bukkit.inventory.ItemStack> items = new java.util.ArrayList<>();
-                        for (ItemStack drop : Block.getDrops(state, serverLevel, pos, blockEntity, null, ItemStack.EMPTY)) {
-                            items.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(drop));
-                        }
-                        Block block = state.getBlock(); // Paper - Properly handle xp dropping
-                        io.papermc.paper.event.block.BlockBreakBlockEvent event = new io.papermc.paper.event.block.BlockBreakBlockEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), org.bukkit.craftbukkit.block.CraftBlock.at(level, source), items);
-                        event.setExpToDrop(block.getExpDrop(state, serverLevel, pos, net.minecraft.world.item.ItemStack.EMPTY, true)); // Paper - Properly handle xp dropping
-                        event.callEvent();
-                        for (org.bukkit.inventory.ItemStack drop : event.getDrops()) {
-                            popResource(serverLevel, pos, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(drop));
-                        }
-                        state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, false, null); // Paper - Properly handle xp dropping
-                        block.popExperience(serverLevel, pos, event.getExpToDrop()); // Paper - Properly handle xp dropping
+                    Block block = state.getBlock(); // Paper - Properly handle xp dropping
+                    io.papermc.paper.event.block.BlockBreakBlockEvent event = new io.papermc.paper.event.block.BlockBreakBlockEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), org.bukkit.craftbukkit.block.CraftBlock.at(level, source), items);
+                    event.setExpToDrop(block.getExpDrop(state, serverLevel, pos, net.minecraft.world.item.ItemStack.EMPTY, true)); // Paper - Properly handle xp dropping
+                    event.callEvent();
+                    for (org.bukkit.inventory.ItemStack drop : event.getDrops()) {
+                        popResource(serverLevel, pos, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(drop));
                     }
-                    return true;
+                    state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, false, null); // Paper - Properly handle xp dropping
+                    block.popExperience(serverLevel, pos, event.getExpToDrop()); // Paper - Properly handle xp dropping
                 }
-                // Paper end - Add BlockBreakBlockEvent
+                return true;
+            }
+            // Paper end - Add BlockBreakBlockEvent
 
-            """);
-        }
+        """);
+        //?} else {
+        /*source.insert("before Block/dropResources(BlockState, Level, BlockPos)", """
+            // Paper start - Add BlockBreakBlockEvent
+            public static boolean dropResources(final BlockState state, final Level level, final BlockPos pos, final @Nullable BlockEntity blockEntity, final BlockPos source) {
+                if (level instanceof ServerLevel serverLevel) {
+                    List<org.bukkit.inventory.ItemStack> items = new java.util.ArrayList<>();
+                    for (ItemStack drop : Block.getDrops(state, serverLevel, pos, blockEntity)) {
+                        items.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(drop));
+                    }
+                    Block block = state.getBlock(); // Paper - Properly handle xp dropping
+                    io.papermc.paper.event.block.BlockBreakBlockEvent event = new io.papermc.paper.event.block.BlockBreakBlockEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), org.bukkit.craftbukkit.block.CraftBlock.at(level, source), items);
+                    event.setExpToDrop(block.getExpDrop(state, serverLevel, pos, net.minecraft.world.item.ItemStack.EMPTY, true)); // Paper - Properly handle xp dropping
+                    event.callEvent();
+                    for (org.bukkit.inventory.ItemStack drop : event.getDrops()) {
+                        popResource(serverLevel, pos, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(drop));
+                    }
+                    state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, false); // Paper - Properly handle xp dropping
+                    block.popExperience(serverLevel, pos, event.getExpToDrop()); // Paper - Properly handle xp dropping
+                }
+                return true;
+            }
+            // Paper end - Add BlockBreakBlockEvent
+
+        """);
+        *///?}
         source.insert("before Block/dropResources(BlockState, Level, BlockPos, BlockEntity, Entity, ItemStack)", """
             // Paper start - Properly handle xp dropping
             public static void dropResources(final BlockState state, final Level level, final BlockPos pos, final @Nullable BlockEntity blockEntity, final @Nullable Entity breaker, final ItemStack tool) {
@@ -112,15 +112,15 @@ public final class Block implements SourceMixin {
         source.insert("after Block/dropResources(BlockState, Level, BlockPos, BlockEntity, Entity, ItemStack)/tool", """
                 , final boolean dropExperience // Paper - Properly handle xp dropping
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Block/dropResources(BlockState, Level, BlockPos, BlockEntity, Entity, ItemStack)/call spawnAfterBreak", """
-                        state.spawnAfterBreak(serverLevel, pos, tool, dropExperience); // Paper - Properly handle xp dropping
-            """);
-        } else {
-            source.replace("Block/dropResources(BlockState, Level, BlockPos, BlockEntity, Entity, ItemStack)/call spawnAfterBreak", """
-                        state.spawnAfterBreak(serverLevel, pos, tool, dropExperience, breaker); // Paper - Properly handle xp dropping
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Block/dropResources(BlockState, Level, BlockPos, BlockEntity, Entity, ItemStack)/call spawnAfterBreak", """
+                    state.spawnAfterBreak(serverLevel, pos, tool, dropExperience, breaker); // Paper - Properly handle xp dropping
+        """);
+        //?} else {
+        /*source.replace("Block/dropResources(BlockState, Level, BlockPos, BlockEntity, Entity, ItemStack)/call spawnAfterBreak", """
+                    state.spawnAfterBreak(serverLevel, pos, tool, dropExperience); // Paper - Properly handle xp dropping
+        """);
+        *///?}
         source.replace("Block/popResource(Level, Supplier<ItemEntity>, ItemStack)/call addFreshEntity", """
                     // CraftBukkit start
                     if (level.captureDrops != null) {

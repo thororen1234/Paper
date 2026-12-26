@@ -7,15 +7,15 @@ public final class StemBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("StemBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", """
-                        if (random.nextFloat() < ((this == Blocks.PUMPKIN_STEM ? level.spigotConfig.pumpkinModifier : level.spigotConfig.melonModifier) / (100.0F * (Math.floor((25.0F / growthSpeed) + 1))))) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        } else {
-            source.replace("StemBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", """
-                        if (random.nextFloat() < ((this == Blocks.PUMPKIN_STEM ? level.paperConfig().growthModifiers.pumpkin : level.paperConfig().growthModifiers.melon) / (100.0F * (Math.floor((25.0F / growthSpeed) + 1))))) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("StemBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", """
+                    if (random.nextFloat() < ((this == Blocks.PUMPKIN_STEM ? level.paperConfig().growthModifiers.pumpkin : level.paperConfig().growthModifiers.melon) / (100.0F * (Math.floor((25.0F / growthSpeed) + 1))))) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        //?} else {
+        /*source.replace("StemBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call nextInt", """
+                    if (random.nextFloat() < ((this == Blocks.PUMPKIN_STEM ? level.spigotConfig.pumpkinModifier : level.spigotConfig.melonModifier) / (100.0F * (Math.floor((25.0F / growthSpeed) + 1))))) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        *///?}
         source.replace("StemBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call setBlock", """
                             org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos, state, Block.UPDATE_CLIENTS); // CraftBukkit
         """);

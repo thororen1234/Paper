@@ -48,15 +48,15 @@ public final class ClientboundLevelChunkPacketData implements SourceMixin {
                 }
                 extractChunkData(new FriendlyByteBuf(this.getWriteBuffer()), levelChunk, chunkPacketInfo);
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after ClientboundLevelChunkPacketData/<init>(LevelChunk)/call newArrayList", """
-                    int totalTileEntities = 0; // Paper - Handle oversized block entities in chunks
-            """);
-        } else {
-            source.insert("after ClientboundLevelChunkPacketData/<init>(LevelChunk)/new ArrayList<>", """
-                    int totalTileEntities = 0; // Paper - Handle oversized block entities in chunks
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after ClientboundLevelChunkPacketData/<init>(LevelChunk)/new ArrayList<>", """
+                int totalTileEntities = 0; // Paper - Handle oversized block entities in chunks
+        """);
+        //?} else {
+        /*source.insert("after ClientboundLevelChunkPacketData/<init>(LevelChunk)/call newArrayList", """
+                int totalTileEntities = 0; // Paper - Handle oversized block entities in chunks
+        """);
+        *///?}
         source.insert("before ClientboundLevelChunkPacketData/<init>(LevelChunk)/call add", """
                     // Paper start - Handle oversized block entities in chunks
                     if (++totalTileEntities > BLOCK_ENTITY_LIMIT) {

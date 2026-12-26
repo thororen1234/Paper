@@ -97,98 +97,98 @@ public final class SulfurCube implements SourceMixin {
                             if (player instanceof final ServerPlayer serverPlayer) serverPlayer.containerMenu.forceHeldSlot(hand); // Paper - SulfurCubeSwallowItemEvent
 
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before SulfurCube/equipItem(ItemStack)", """
-                // Paper start - move out equip item checks
-                public boolean canEquipItem(final ItemStack heldItem) {
-                    if (this.isBaby()) return false;
+        //? if >= 26.4.1 {
+        source.insert("before SulfurCube/equipItem(ItemStack)", """
+            // Paper start - move out equip item checks
+            public boolean canEquipItem(final ItemStack heldItem) {
+                if (this.isBaby() || this.isPrimed()) return false;
 
-                    final Item swallowedItem = this.getItemBySlot(EquipmentSlot.BODY).getItem();
-                    if (heldItem.is(swallowedItem)) return false;
+                final Item swallowedItem = this.getItemBySlot(EquipmentSlot.BODY).getItem();
+                if (heldItem.is(swallowedItem)) return false;
 
-                    return true;
-                }
-                // Paper end - move out equip item checks
+                return true;
+            }
+            // Paper end - move out equip item checks
 
-            """);
-            source.replace("SulfurCube/equipItem(ItemStack)/if [1/6]", "        if (!canEquipItem(heldItem)) return false; // Paper - move out equip item checks\n");
-            source.replace("before SulfurCube/equipItem(ItemStack)/call getItem", "after SulfurCube/equipItem(ItemStack)/if [3/6]", """
+        """);
+        source.replace("SulfurCube/equipItem(ItemStack)/call isBaby", "        if (this.canEquipItem(heldItem)) { // Paper - move out equip item checks\n");
+        source.replace("before SulfurCube/equipItem(ItemStack)/call getItem", "after SulfurCube/equipItem(ItemStack)/if [3/6]", """
                         // Paper - move out equip item checks
-            """);
-        } else {
-            source.insert("before SulfurCube/equipItem(ItemStack)", """
-                // Paper start - move out equip item checks
-                public boolean canEquipItem(final ItemStack heldItem) {
-                    if (this.isBaby() || this.isPrimed()) return false;
+        """);
+        //?} else {
+        /*source.insert("before SulfurCube/equipItem(ItemStack)", """
+            // Paper start - move out equip item checks
+            public boolean canEquipItem(final ItemStack heldItem) {
+                if (this.isBaby()) return false;
 
-                    final Item swallowedItem = this.getItemBySlot(EquipmentSlot.BODY).getItem();
-                    if (heldItem.is(swallowedItem)) return false;
+                final Item swallowedItem = this.getItemBySlot(EquipmentSlot.BODY).getItem();
+                if (heldItem.is(swallowedItem)) return false;
 
-                    return true;
-                }
-                // Paper end - move out equip item checks
+                return true;
+            }
+            // Paper end - move out equip item checks
 
-            """);
-            source.replace("SulfurCube/equipItem(ItemStack)/call isBaby", "        if (this.canEquipItem(heldItem)) { // Paper - move out equip item checks\n");
-            source.replace("before SulfurCube/equipItem(ItemStack)/call getItem", "after SulfurCube/equipItem(ItemStack)/if [3/6]", """
-                            // Paper - move out equip item checks
-            """);
-        }
+        """);
+        source.replace("SulfurCube/equipItem(ItemStack)/if [1/6]", "        if (!canEquipItem(heldItem)) return false; // Paper - move out equip item checks\n");
+        source.replace("before SulfurCube/equipItem(ItemStack)/call getItem", "after SulfurCube/equipItem(ItemStack)/if [3/6]", """
+                    // Paper - move out equip item checks
+        """);
+        *///?}
         source.replace("SulfurCube/applyContactDamage(Entity)/call sample", """
                         entity.hurtServer(serverLevel, new DamageSource(damage.damageType(), damageSource).eventEntityDamager(this).knownCause(org.bukkit.event.entity.EntityDamageEvent.DamageCause.CONTACT), damage.amount().sample(this.getRandom())); // Paper - add damager for EntityDamageEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/call getAverage", """
-                    // Paper start - custom shear drops
-                    this.shear(level, soundSource, tool, this.generateDefaultDrops(level, tool));
-                }
+        //? if >= 26.4.1 {
+        source.replace("before SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/call getAverage", "after SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/call spawnAtLocation", """
+                // Paper start - custom shear drops
+                this.shear(level, soundSource, tool, this.generateDefaultDrops(level, tool));
+            }
 
-                @Override
-                public java.util.List<ItemStack> generateDefaultDrops(final ServerLevel level, final ItemStack tool) {
-            """);
-            source.insert("before SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/call setItemSlot", """
-                    final java.util.List<ItemStack> drops = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(1);
-                    drops.add(itemStackToShear);
-                    return drops;
-                }
+            private void shearDrop(final ServerLevel level, final ItemStack drop, final Vec3 equipmentSpawnOffset) {
+                if (this.spawnAtLocation(level, drop, equipmentSpawnOffset) != null) {
+        """);
+        source.replace("SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/access pickupTimer", "            this.pickupTimer = PICKUP_TIMER_DURATION;\n");
+        source.insert("before SulfurCube/readyForShearing()", """
+            @Override
+            public java.util.List<ItemStack> generateDefaultDrops(final ServerLevel level, final ItemStack tool) {
+                ItemStack itemStackToShear = this.getItemBySlot(EquipmentSlot.BODY);
+                final java.util.List<ItemStack> drops = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(1);
+                drops.add(itemStackToShear);
+                return drops;
+            }
 
-                @Override
-                public void shear(final ServerLevel level, final SoundSource soundSource, final ItemStack tool, final java.util.List<ItemStack> drops) {
-                    // Paper end - custom shear drops
-                    Vec3 equipmentSpawnOffset = this.getAttachments().getAverage(EntityAttachment.PASSENGER);
-            """);
-            source.replace("SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/call spawnAtLocation", """
-                    drops.forEach(drop -> this.spawnAtLocation(level, drop, equipmentSpawnOffset)); // Paper - custom shear drops
-            """);
-        } else {
-            source.replace("before SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/call getAverage", "after SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/call spawnAtLocation", """
-                    // Paper start - custom shear drops
-                    this.shear(level, soundSource, tool, this.generateDefaultDrops(level, tool));
-                }
+            @Override
+            public void shear(final ServerLevel level, final SoundSource soundSource, final ItemStack tool, final java.util.List<ItemStack> drops) {
+                // Paper end - custom shear drops
+                Vec3 equipmentSpawnOffset = this.getAttachments().getAverage(EntityAttachment.PASSENGER);
+                this.setItemSlot(EquipmentSlot.BODY, ItemStack.EMPTY);
+                drops.forEach(drop -> this.shearDrop(level, drop, equipmentSpawnOffset)); // Paper - custom shear drops (see shearDrop for the logic used)
+            }
 
-                private void shearDrop(final ServerLevel level, final ItemStack drop, final Vec3 equipmentSpawnOffset) {
-                    if (this.spawnAtLocation(level, drop, equipmentSpawnOffset) != null) {
-            """);
-            source.replace("SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/access pickupTimer", "            this.pickupTimer = PICKUP_TIMER_DURATION;\n");
-            source.insert("before SulfurCube/readyForShearing()", """
-                @Override
-                public java.util.List<ItemStack> generateDefaultDrops(final ServerLevel level, final ItemStack tool) {
-                    ItemStack itemStackToShear = this.getItemBySlot(EquipmentSlot.BODY);
-                    final java.util.List<ItemStack> drops = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(1);
-                    drops.add(itemStackToShear);
-                    return drops;
-                }
+        """);
+        //?} else {
+        /*source.replace("SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/call getAverage", """
+                // Paper start - custom shear drops
+                this.shear(level, soundSource, tool, this.generateDefaultDrops(level, tool));
+            }
 
-                @Override
-                public void shear(final ServerLevel level, final SoundSource soundSource, final ItemStack tool, final java.util.List<ItemStack> drops) {
-                    // Paper end - custom shear drops
-                    Vec3 equipmentSpawnOffset = this.getAttachments().getAverage(EntityAttachment.PASSENGER);
-                    this.setItemSlot(EquipmentSlot.BODY, ItemStack.EMPTY);
-                    drops.forEach(drop -> this.shearDrop(level, drop, equipmentSpawnOffset)); // Paper - custom shear drops (see shearDrop for the logic used)
-                }
+            @Override
+            public java.util.List<ItemStack> generateDefaultDrops(final ServerLevel level, final ItemStack tool) {
+        """);
+        source.insert("before SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/call setItemSlot", """
+                final java.util.List<ItemStack> drops = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(1);
+                drops.add(itemStackToShear);
+                return drops;
+            }
 
-            """);
-        }
+            @Override
+            public void shear(final ServerLevel level, final SoundSource soundSource, final ItemStack tool, final java.util.List<ItemStack> drops) {
+                // Paper end - custom shear drops
+                Vec3 equipmentSpawnOffset = this.getAttachments().getAverage(EntityAttachment.PASSENGER);
+        """);
+        source.replace("SulfurCube/shear(ServerLevel, SoundSource, ItemStack)/call spawnAtLocation", """
+                drops.forEach(drop -> this.spawnAtLocation(level, drop, equipmentSpawnOffset)); // Paper - custom shear drops
+        """);
+        *///?}
         source.insert("before SulfurCube/playerPush(Player)/call max", """
                         // Paper start - Add EntityCollideWithEntity Event
                         if (io.papermc.paper.event.entity.EntityCollideWithEntityEvent.getHandlerList().getRegisteredListeners().length != 0 &&
@@ -201,34 +201,34 @@ public final class SulfurCube implements SourceMixin {
         source.replace("SulfurCube/knockback(double, double, double, DamageSource, float, boolean)/access needsSync", """
                     // this.needsSync = true; // Paper - moved down
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("SulfurCube/knockback(double, double, double, DamageSource, float, boolean)/call setDeltaMovement", """
-                        // Paper start - knockback events
-                        Vec3 targetMovement = new Vec3(
-                            deltaMovement.x - horizontalKnockback.x, deltaMovement.y + verticalPower * 1.2, deltaMovement.z - horizontalKnockback.z
-                        );
-                        Vec3 knockback = targetMovement.subtract(deltaMovement);
-                        io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(this.getBukkitEntity(), attacker, attacker, eventCause, power, knockback);
-                        if (!event.isCancelled()) {
-                            this.needsSync = true;
-                            this.setDeltaMovement(deltaMovement.add(event.getKnockback().getX(), event.getKnockback().getY(), event.getKnockback().getZ()));
-                        }
-                        // Paper end - knockback events
-            """);
-        } else {
-            source.replace("SulfurCube/knockback(double, double, double, DamageSource, float, boolean)/call addDeltaMovement", """
-                        // Paper start - knockback events
-                        Vec3 targetMovement = new Vec3(
-                            -horizontalKnockback.x, verticalPower * 1.2, -horizontalKnockback.z
-                        );
-                        io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(this.getBukkitEntity(), attacker, attacker, eventCause, power, targetMovement);
-                        if (!event.isCancelled()) {
-                            this.needsSync = true;
-                            this.addDeltaMovement(event.getKnockback().getX(), event.getKnockback().getY(), event.getKnockback().getZ());
-                        }
-                        // Paper end - knockback events
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("SulfurCube/knockback(double, double, double, DamageSource, float, boolean)/call addDeltaMovement", """
+                    // Paper start - knockback events
+                    Vec3 targetMovement = new Vec3(
+                        -horizontalKnockback.x, verticalPower * 1.2, -horizontalKnockback.z
+                    );
+                    io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(this.getBukkitEntity(), attacker, attacker, eventCause, power, targetMovement);
+                    if (!event.isCancelled()) {
+                        this.needsSync = true;
+                        this.addDeltaMovement(event.getKnockback().getX(), event.getKnockback().getY(), event.getKnockback().getZ());
+                    }
+                    // Paper end - knockback events
+        """);
+        //?} else {
+        /*source.replace("SulfurCube/knockback(double, double, double, DamageSource, float, boolean)/call setDeltaMovement", """
+                    // Paper start - knockback events
+                    Vec3 targetMovement = new Vec3(
+                        deltaMovement.x - horizontalKnockback.x, deltaMovement.y + verticalPower * 1.2, deltaMovement.z - horizontalKnockback.z
+                    );
+                    Vec3 knockback = targetMovement.subtract(deltaMovement);
+                    io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(this.getBukkitEntity(), attacker, attacker, eventCause, power, knockback);
+                    if (!event.isCancelled()) {
+                        this.needsSync = true;
+                        this.setDeltaMovement(deltaMovement.add(event.getKnockback().getX(), event.getKnockback().getY(), event.getKnockback().getZ()));
+                    }
+                    // Paper end - knockback events
+        """);
+        *///?}
         source.replace("SulfurCube/knockback(double, double, double, DamageSource, float, boolean)/call knockback", """
                     super.knockback(power, xd, zd, source, damage, comesFromEffect, attacker, eventCause); // Paper - knockback events
         """);

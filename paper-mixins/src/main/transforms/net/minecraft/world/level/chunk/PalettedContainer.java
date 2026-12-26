@@ -87,37 +87,37 @@ public final class PalettedContainer implements SourceMixin {
                 this.presetValues = presetValues; // Paper - Anti-Xray - Add preset values
         """);
         source.insert("before PalettedContainer/<init>(T, Strategy<T>)", "    @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper - Anti-Xray\n");
-        if (source.version().equals("26.3")) {
-            source.insert("before PalettedContainer/<init>(T, Strategy<T>)/use strategy", """
-                    // Paper start - Anti-Xray - Add preset values
-                    this(initialValue, strategy, null);
-                }
-                public PalettedContainer(final T initialValue, final Strategy<T> strategy, final T @Nullable [] presetValues) {
-                    this.presetValues = presetValues;
-                    // Paper end - Anti-Xray
-            """);
-        } else {
-            source.replace("PalettedContainer/<init>(T, Strategy<T>)/call this", """
-                    // Paper start - Anti-Xray - Add preset values
-                    this(initialValue, strategy, null);
-                }
-                public PalettedContainer(final T initialValue, final Strategy<T> strategy, final T @Nullable [] presetValues) {
-                    this(initialValue, strategy, 0, presetValues);
-                    // Paper end - Anti-Xray - Add preset values
-            """);
-            source.insert("before PalettedContainer/<init>(T, Strategy<T>, int)", "    @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper - Anti-Xray\n");
-            source.insert("before PalettedContainer/<init>(T, Strategy<T>, int)/use strategy", """
-                    // Paper start - Anti-Xray - Add preset values
-                    this(initialValue, strategy, dataBits, null);
-                }
-                public PalettedContainer(final T initialValue, final Strategy<T> strategy, final int dataBits, final T @Nullable [] presetValues) {
-                    this.presetValues = presetValues;
-                    // Paper end - Anti-Xray - Add preset values
-            """);
-            source.insert("before PalettedContainer/<init>(Strategy<T>, int)/use strategy", """
-                    this.presetValues = null; // Paper - Anti-Xray - Add preset values
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("PalettedContainer/<init>(T, Strategy<T>)/call this", """
+                // Paper start - Anti-Xray - Add preset values
+                this(initialValue, strategy, null);
+            }
+            public PalettedContainer(final T initialValue, final Strategy<T> strategy, final T @Nullable [] presetValues) {
+                this(initialValue, strategy, 0, presetValues);
+                // Paper end - Anti-Xray - Add preset values
+        """);
+        source.insert("before PalettedContainer/<init>(T, Strategy<T>, int)", "    @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper - Anti-Xray\n");
+        source.insert("before PalettedContainer/<init>(T, Strategy<T>, int)/use strategy", """
+                // Paper start - Anti-Xray - Add preset values
+                this(initialValue, strategy, dataBits, null);
+            }
+            public PalettedContainer(final T initialValue, final Strategy<T> strategy, final int dataBits, final T @Nullable [] presetValues) {
+                this.presetValues = presetValues;
+                // Paper end - Anti-Xray - Add preset values
+        """);
+        source.insert("before PalettedContainer/<init>(Strategy<T>, int)/use strategy", """
+                this.presetValues = null; // Paper - Anti-Xray - Add preset values
+        """);
+        //?} else {
+        /*source.insert("before PalettedContainer/<init>(T, Strategy<T>)/use strategy", """
+                // Paper start - Anti-Xray - Add preset values
+                this(initialValue, strategy, null);
+            }
+            public PalettedContainer(final T initialValue, final Strategy<T> strategy, final T @Nullable [] presetValues) {
+                this.presetValues = presetValues;
+                // Paper end - Anti-Xray
+        """);
+        *///?}
         source.insert("before PalettedContainer/onResize(int, T)", """
             // Paper start - Anti-Xray
             private void addPresetValues() {
@@ -200,59 +200,59 @@ public final class PalettedContainer implements SourceMixin {
         source.replace("PalettedContainer/unpack(Strategy<T>, PalettedContainerRO.PackedData<T>)/strategy", """
             public static <T> DataResult<PalettedContainer<T>> unpack(final Strategy<T> strategy, final PalettedContainerRO.PackedData<T> discData, final T defaultValue, final T @Nullable [] presetValues) { // Paper - Anti-Xray
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("PalettedContainer/unpack(Strategy<T>, PalettedContainerRO.PackedData<T>)/call success", """
-                    return DataResult.success(new PalettedContainer<>(strategy, storedConfiguration, storage, palette, paletteEntries, defaultValue, presetValues)); // Paper - Anti-Xray - Add preset values
-                }
+        //? if >= 26.4.1 {
+        source.replace("PalettedContainer/unpack(Strategy<T>, PalettedContainerRO.PackedData<T>)/call success", """
+                return DataResult.success(new PalettedContainer<>(strategy, storedConfiguration, storage, palette, paletteEntries, defaultValue, presetValues)); // Paper - Anti-Xray - Add preset values
+        """);
+        source.insert("before PalettedContainer/pack(Strategy<T>)", """
+            // Paper start - optimise PalettedContainer packing
+            private static final ThreadLocal<ca.spottedleaf.moonrise.patches.bitstorage.PaletteReadoutCache> READOUT_CACHE = ThreadLocal.withInitial(() -> {
+                return new ca.spottedleaf.moonrise.patches.bitstorage.PaletteReadoutCache();
+            });
+            private static final boolean DEBUG_PACKING = false;
+            private static <T> void validate(List<T> palette, long[] data, int bits,
+                                             BitStorage againstStorage, Palette<T> againstPalette) {
+                BitStorage storage = data == null ? new ZeroBitStorage(againstStorage.getSize()) :
+                    new SimpleBitStorage(bits, againstStorage.getSize(), data);
 
-                // Paper start - optimise PalettedContainer packing
-                private static final ThreadLocal<ca.spottedleaf.moonrise.patches.bitstorage.PaletteReadoutCache> READOUT_CACHE = ThreadLocal.withInitial(() -> {
-                    return new ca.spottedleaf.moonrise.patches.bitstorage.PaletteReadoutCache();
-                });
-                private static final boolean DEBUG_PACKING = false;
-                private static <T> void validate(List<T> palette, long[] data, int bits,
-                                                 BitStorage againstStorage, Palette<T> againstPalette) {
-                    BitStorage storage = data == null ? new ZeroBitStorage(againstStorage.getSize()) :
-                        new SimpleBitStorage(bits, againstStorage.getSize(), data);
+                for (int i = 0; i < storage.getSize(); ++i) {
+                    T expect = againstPalette.valueFor(againstStorage.get(i));
+                    T got = palette.get(storage.get(i));
 
-                    for (int i = 0; i < storage.getSize(); ++i) {
-                        T expect = againstPalette.valueFor(againstStorage.get(i));
-                        T got = palette.get(storage.get(i));
-
-                        if (expect != got) {
-                            throw new IllegalStateException();
-                        }
-                    }
-            """);
-            source.insert("after PalettedContainer/unpack(Strategy<T>, PalettedContainerRO.PackedData<T>)", "    // Paper end - optimise PalettedContainer packing\n");
-        } else {
-            source.replace("PalettedContainer/unpack(Strategy<T>, PalettedContainerRO.PackedData<T>)/call success", """
-                    return DataResult.success(new PalettedContainer<>(strategy, storedConfiguration, storage, palette, paletteEntries, defaultValue, presetValues)); // Paper - Anti-Xray - Add preset values
-            """);
-            source.insert("before PalettedContainer/pack(Strategy<T>)", """
-                // Paper start - optimise PalettedContainer packing
-                private static final ThreadLocal<ca.spottedleaf.moonrise.patches.bitstorage.PaletteReadoutCache> READOUT_CACHE = ThreadLocal.withInitial(() -> {
-                    return new ca.spottedleaf.moonrise.patches.bitstorage.PaletteReadoutCache();
-                });
-                private static final boolean DEBUG_PACKING = false;
-                private static <T> void validate(List<T> palette, long[] data, int bits,
-                                                 BitStorage againstStorage, Palette<T> againstPalette) {
-                    BitStorage storage = data == null ? new ZeroBitStorage(againstStorage.getSize()) :
-                        new SimpleBitStorage(bits, againstStorage.getSize(), data);
-
-                    for (int i = 0; i < storage.getSize(); ++i) {
-                        T expect = againstPalette.valueFor(againstStorage.get(i));
-                        T got = palette.get(storage.get(i));
-
-                        if (expect != got) {
-                            throw new IllegalStateException();
-                        }
+                    if (expect != got) {
+                        throw new IllegalStateException();
                     }
                 }
-                // Paper end - optimise PalettedContainer packing
+            }
+            // Paper end - optimise PalettedContainer packing
 
-            """);
-        }
+        """);
+        //?} else {
+        /*source.replace("PalettedContainer/unpack(Strategy<T>, PalettedContainerRO.PackedData<T>)/call success", """
+                return DataResult.success(new PalettedContainer<>(strategy, storedConfiguration, storage, palette, paletteEntries, defaultValue, presetValues)); // Paper - Anti-Xray - Add preset values
+            }
+
+            // Paper start - optimise PalettedContainer packing
+            private static final ThreadLocal<ca.spottedleaf.moonrise.patches.bitstorage.PaletteReadoutCache> READOUT_CACHE = ThreadLocal.withInitial(() -> {
+                return new ca.spottedleaf.moonrise.patches.bitstorage.PaletteReadoutCache();
+            });
+            private static final boolean DEBUG_PACKING = false;
+            private static <T> void validate(List<T> palette, long[] data, int bits,
+                                             BitStorage againstStorage, Palette<T> againstPalette) {
+                BitStorage storage = data == null ? new ZeroBitStorage(againstStorage.getSize()) :
+                    new SimpleBitStorage(bits, againstStorage.getSize(), data);
+
+                for (int i = 0; i < storage.getSize(); ++i) {
+                    T expect = againstPalette.valueFor(againstStorage.get(i));
+                    T got = palette.get(storage.get(i));
+
+                    if (expect != got) {
+                        throw new IllegalStateException();
+                    }
+                }
+        """);
+        source.insert("after PalettedContainer/unpack(Strategy<T>, PalettedContainerRO.PackedData<T>)", "    // Paper end - optimise PalettedContainer packing\n");
+        *///?}
         source.replace("PalettedContainer/pack(Strategy<T>)/strategy", """
             public synchronized PalettedContainerRO.PackedData<T> pack(final Strategy<T> strategy) { // Paper - synchronize
                 // Paper start - optimise PalettedContainer packing
@@ -334,11 +334,11 @@ public final class PalettedContainer implements SourceMixin {
         source.replace("PalettedContainer/recreate()/call valueFor", """
                 return new PalettedContainer<>(this.data.palette.valueFor(0), this.strategy, this.presetValues); // Paper - Anti-Xray - Add preset values
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("PalettedContainer/recreate(T, int)/new PalettedContainer<>", """
-                    return new PalettedContainer<>(initialValue, this.strategy, dataBits, this.presetValues); // Paper - Anti-Xray - Add preset values
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("PalettedContainer/recreate(T, int)/new PalettedContainer<>", """
+                return new PalettedContainer<>(initialValue, this.strategy, dataBits, this.presetValues); // Paper - Anti-Xray - Add preset values
+        """);
+        //?}
         source.replace("PalettedContainer/Data/storage", """
             public record Data<T>(Configuration configuration, BitStorage storage, Palette<T> palette) { // Paper - public
         """);

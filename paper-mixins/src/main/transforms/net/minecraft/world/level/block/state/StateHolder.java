@@ -63,53 +63,53 @@ public final class StateHolder implements SourceMixin {
                 throw new IllegalArgumentException("Cannot get property " + property + " as it does not exist in " + this.owner);
                 // Paper end - optimise blockstate property access
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before StateHolder/setValue(Property<T>, V)/call valueIndex", "after StateHolder/setValue(Property<T>, V)/call setValueInternal", """
-                    // Paper start - optimise blockstate property access
-                    final S ret = this.optimisedTable.set(this.tableIndex, property, value);
-                    if (ret != null) {
-                        return ret;
-            """);
-            source.insert("after StateHolder/setValue(Property<T>, V)/if", """
-                    throw new IllegalArgumentException("Cannot set property " + property + " to " + value + " on " + this.owner);
-                    // Paper end - optimise blockstate property access
-            """);
-            source.replace("before StateHolder/trySetValue(Property<T>, V)/call valueIndex", "after StateHolder/trySetValue(Property<T>, V)/call setValueInternal", """
-                    // Paper start - optimise blockstate property access
-                    if (property == null) {
-                        return (S)(StateHolder<O, S>)(Object)this;
-                    }
-                    final S ret = this.optimisedTable.trySet(this.tableIndex, property, value, (S)(StateHolder<O, S>)(Object)this);
-                    if (ret != null) {
-                        return ret;
-                    }
-                    throw new IllegalArgumentException("Cannot set property " + property + " to " + value + " on " + this.owner);
-                    // Paper end - optimise blockstate property access
-            """);
-        } else {
-            source.replace("before StateHolder/setValue(Property<T>, T)/call valueIndex", "after StateHolder/setValue(Property<T>, T)/call setValueInternal", """
-                    // Paper start - optimise blockstate property access
-                    final S ret = this.optimisedTable.set(this.tableIndex, property, value);
-                    if (ret != null) {
-                        return ret;
-            """);
-            source.insert("after StateHolder/setValue(Property<T>, T)/if", """
-                    throw new IllegalArgumentException("Cannot set property " + property + " to " + value + " on " + this.owner);
-                    // Paper end - optimise blockstate property access
-            """);
-            source.replace("before StateHolder/trySetValue(Property<T>, T)/call valueIndex", "after StateHolder/trySetValue(Property<T>, T)/call setValueInternal", """
-                    // Paper start - optimise blockstate property access
-                    if (property == null) {
-                        return (S)(StateHolder<O, S>)(Object)this;
-                    }
-                    final S ret = this.optimisedTable.trySet(this.tableIndex, property, value, (S)(StateHolder<O, S>)(Object)this);
-                    if (ret != null) {
-                        return ret;
-                    }
-                    throw new IllegalArgumentException("Cannot set property " + property + " to " + value + " on " + this.owner);
-                    // Paper end - optimise blockstate property access
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before StateHolder/setValue(Property<T>, T)/call valueIndex", "after StateHolder/setValue(Property<T>, T)/call setValueInternal", """
+                // Paper start - optimise blockstate property access
+                final S ret = this.optimisedTable.set(this.tableIndex, property, value);
+                if (ret != null) {
+                    return ret;
+        """);
+        source.insert("after StateHolder/setValue(Property<T>, T)/if", """
+                throw new IllegalArgumentException("Cannot set property " + property + " to " + value + " on " + this.owner);
+                // Paper end - optimise blockstate property access
+        """);
+        source.replace("before StateHolder/trySetValue(Property<T>, T)/call valueIndex", "after StateHolder/trySetValue(Property<T>, T)/call setValueInternal", """
+                // Paper start - optimise blockstate property access
+                if (property == null) {
+                    return (S)(StateHolder<O, S>)(Object)this;
+                }
+                final S ret = this.optimisedTable.trySet(this.tableIndex, property, value, (S)(StateHolder<O, S>)(Object)this);
+                if (ret != null) {
+                    return ret;
+                }
+                throw new IllegalArgumentException("Cannot set property " + property + " to " + value + " on " + this.owner);
+                // Paper end - optimise blockstate property access
+        """);
+        //?} else {
+        /*source.replace("before StateHolder/setValue(Property<T>, V)/call valueIndex", "after StateHolder/setValue(Property<T>, V)/call setValueInternal", """
+                // Paper start - optimise blockstate property access
+                final S ret = this.optimisedTable.set(this.tableIndex, property, value);
+                if (ret != null) {
+                    return ret;
+        """);
+        source.insert("after StateHolder/setValue(Property<T>, V)/if", """
+                throw new IllegalArgumentException("Cannot set property " + property + " to " + value + " on " + this.owner);
+                // Paper end - optimise blockstate property access
+        """);
+        source.replace("before StateHolder/trySetValue(Property<T>, V)/call valueIndex", "after StateHolder/trySetValue(Property<T>, V)/call setValueInternal", """
+                // Paper start - optimise blockstate property access
+                if (property == null) {
+                    return (S)(StateHolder<O, S>)(Object)this;
+                }
+                final S ret = this.optimisedTable.trySet(this.tableIndex, property, value, (S)(StateHolder<O, S>)(Object)this);
+                if (ret != null) {
+                    return ret;
+                }
+                throw new IllegalArgumentException("Cannot set property " + property + " to " + value + " on " + this.owner);
+                // Paper end - optimise blockstate property access
+        """);
+        *///?}
         source.replace("StateHolder/isSingletonState()/equal_to", """
                 return this.optimisedTable.isSingletonState(); // Paper - optimise blockstate property access
         """);

@@ -7,22 +7,22 @@ public final class BlockAttachedEntity implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("BlockAttachedEntity/ticksSinceLastCheck", """
-                private int ticksSinceLastCheck; { this.ticksSinceLastCheck = this.getId() % this.level().spigotConfig.hangingTickFrequency; } // Paper - Perf: offset item frame ticking
-            """);
-            source.insert("after BlockAttachedEntity/pos", "    protected @Nullable DamageSource lastDamageSource; // Paper - Backport MC-311924 fix\n");
-            source.replace("BlockAttachedEntity/tick()/postfix_increment", """
-                        if (this.ticksSinceLastCheck++ >= this.level().spigotConfig.hangingTickFrequency) { // Spigot
-            """);
-        } else {
-            source.replace("BlockAttachedEntity/ticksSinceLastCheck", """
-                private int ticksSinceLastCheck; { this.ticksSinceLastCheck = this.getId() % this.level().paperConfig().tickRates.hangingEntityCheck; } // Paper - Perf: offset item frame ticking
-            """);
-            source.replace("BlockAttachedEntity/tick()/postfix_increment", """
-                        if (this.ticksSinceLastCheck++ >= this.level().paperConfig().tickRates.hangingEntityCheck) { // Spigot
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("BlockAttachedEntity/ticksSinceLastCheck", """
+            private int ticksSinceLastCheck; { this.ticksSinceLastCheck = this.getId() % this.level().paperConfig().tickRates.hangingEntityCheck; } // Paper - Perf: offset item frame ticking
+        """);
+        source.replace("BlockAttachedEntity/tick()/postfix_increment", """
+                    if (this.ticksSinceLastCheck++ >= this.level().paperConfig().tickRates.hangingEntityCheck) { // Spigot
+        """);
+        //?} else {
+        /*source.replace("BlockAttachedEntity/ticksSinceLastCheck", """
+            private int ticksSinceLastCheck; { this.ticksSinceLastCheck = this.getId() % this.level().spigotConfig.hangingTickFrequency; } // Paper - Perf: offset item frame ticking
+        """);
+        source.insert("after BlockAttachedEntity/pos", "    protected @Nullable DamageSource lastDamageSource; // Paper - Backport MC-311924 fix\n");
+        source.replace("BlockAttachedEntity/tick()/postfix_increment", """
+                    if (this.ticksSinceLastCheck++ >= this.level().spigotConfig.hangingTickFrequency) { // Spigot
+        """);
+        *///?}
         source.replace("BlockAttachedEntity/tick()/call discard", """
                             // CraftBukkit start - fire break events
                             final io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause cause;
@@ -49,85 +49,85 @@ public final class BlockAttachedEntity implements SourceMixin {
                             // CraftBukkit end
                             this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DROP); // CraftBukkit - add Bukkit remove cause
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before BlockAttachedEntity/kill(ServerLevel)", """
-                // Paper start - Backport MC-311924 fix
-                /*
-            """);
-            source.insert("after BlockAttachedEntity/onKilled()", """
-                */
-
-                public @Nullable DamageSource getLastDamageSource() {
-                    return this.lastDamageSource;
-                }
-
-                protected void kill(final ServerLevel level, final DamageSource source) {
-                    this.lastDamageSource = source;
-                    this.kill(level);
-                }
-                // Paper end - Backport MC-311924 fix
-            """);
-            source.replace("BlockAttachedEntity/hurtServer(ServerLevel, DamageSource, float)/call kill", """
-                        // CraftBukkit start - fire break events
-                        boolean cancelled = false;
-                        Entity damager = source.getDirectEntity();
-                        org.bukkit.damage.DamageSource craftDamageSource = new org.bukkit.craftbukkit.damage.CraftDamageSource(source);
-                        if (this.getBukkitEntity() instanceof org.bukkit.entity.Hanging hanging) {
-                            final org.bukkit.event.hanging.HangingBreakEvent bukkitEvent;
-                            if (damager != null) {
-                                bukkitEvent = new org.bukkit.event.hanging.HangingBreakByEntityEvent(hanging, damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY);
-                            } else {
-                                bukkitEvent = new org.bukkit.event.hanging.HangingBreakEvent(hanging, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT);
-                            }
-                            cancelled = !bukkitEvent.callEvent();
-                        }
-
-                        final io.papermc.paper.event.entity.EntityBreakEvent event;
+        //? if >= 26.4.1 {
+        source.insert("before BlockAttachedEntity/hurtServer(ServerLevel, DamageSource, float)/call kill", """
+                    // CraftBukkit start - fire break events
+                    boolean cancelled = false;
+                    Entity damager = source.getDirectEntity();
+                    org.bukkit.damage.DamageSource craftDamageSource = new org.bukkit.craftbukkit.damage.CraftDamageSource(source);
+                    if (this.getBukkitEntity() instanceof org.bukkit.entity.Hanging hanging) {
+                        final org.bukkit.event.hanging.HangingBreakEvent bukkitEvent;
                         if (damager != null) {
-                            event = new io.papermc.paper.event.entity.EntityBreakByEntityEvent(this.getBukkitEntity(), damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.ENTITY);
+                            bukkitEvent = new org.bukkit.event.hanging.HangingBreakByEntityEvent(hanging, damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY);
                         } else {
-                            event = new io.papermc.paper.event.entity.EntityBreakEvent(this.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.DEFAULT);
+                            bukkitEvent = new org.bukkit.event.hanging.HangingBreakEvent(hanging, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT);
                         }
-                        event.setCancelled(cancelled);
-                        cancelled = !event.callEvent();
+                        cancelled = !bukkitEvent.callEvent();
+                    }
 
-                        if (this.isRemoved() || cancelled) {
-                            return true;
-                        }
-                        // CraftBukkit end
-                        this.kill(level, source); // Paper - Backport MC-311924 fix
-            """);
-        } else {
-            source.insert("before BlockAttachedEntity/hurtServer(ServerLevel, DamageSource, float)/call kill", """
-                        // CraftBukkit start - fire break events
-                        boolean cancelled = false;
-                        Entity damager = source.getDirectEntity();
-                        org.bukkit.damage.DamageSource craftDamageSource = new org.bukkit.craftbukkit.damage.CraftDamageSource(source);
-                        if (this.getBukkitEntity() instanceof org.bukkit.entity.Hanging hanging) {
-                            final org.bukkit.event.hanging.HangingBreakEvent bukkitEvent;
-                            if (damager != null) {
-                                bukkitEvent = new org.bukkit.event.hanging.HangingBreakByEntityEvent(hanging, damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY);
-                            } else {
-                                bukkitEvent = new org.bukkit.event.hanging.HangingBreakEvent(hanging, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT);
-                            }
-                            cancelled = !bukkitEvent.callEvent();
-                        }
+                    final io.papermc.paper.event.entity.EntityBreakEvent event;
+                    if (damager != null) {
+                        event = new io.papermc.paper.event.entity.EntityBreakByEntityEvent(this.getBukkitEntity(), damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.ENTITY);
+                    } else {
+                        event = new io.papermc.paper.event.entity.EntityBreakEvent(this.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.DEFAULT);
+                    }
+                    event.setCancelled(cancelled);
+                    cancelled = !event.callEvent();
 
-                        final io.papermc.paper.event.entity.EntityBreakEvent event;
+                    if (this.isRemoved() || cancelled) {
+                        return true;
+                    }
+                    // CraftBukkit end
+        """);
+        //?} else {
+        /*source.insert("before BlockAttachedEntity/kill(ServerLevel)", """
+            // Paper start - Backport MC-311924 fix
+            /^
+        """);
+        source.insert("after BlockAttachedEntity/onKilled()", """
+            ^/
+
+            public @Nullable DamageSource getLastDamageSource() {
+                return this.lastDamageSource;
+            }
+
+            protected void kill(final ServerLevel level, final DamageSource source) {
+                this.lastDamageSource = source;
+                this.kill(level);
+            }
+            // Paper end - Backport MC-311924 fix
+        """);
+        source.replace("BlockAttachedEntity/hurtServer(ServerLevel, DamageSource, float)/call kill", """
+                    // CraftBukkit start - fire break events
+                    boolean cancelled = false;
+                    Entity damager = source.getDirectEntity();
+                    org.bukkit.damage.DamageSource craftDamageSource = new org.bukkit.craftbukkit.damage.CraftDamageSource(source);
+                    if (this.getBukkitEntity() instanceof org.bukkit.entity.Hanging hanging) {
+                        final org.bukkit.event.hanging.HangingBreakEvent bukkitEvent;
                         if (damager != null) {
-                            event = new io.papermc.paper.event.entity.EntityBreakByEntityEvent(this.getBukkitEntity(), damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.ENTITY);
+                            bukkitEvent = new org.bukkit.event.hanging.HangingBreakByEntityEvent(hanging, damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.ENTITY);
                         } else {
-                            event = new io.papermc.paper.event.entity.EntityBreakEvent(this.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.DEFAULT);
+                            bukkitEvent = new org.bukkit.event.hanging.HangingBreakEvent(hanging, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.EXPLOSION : org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.DEFAULT);
                         }
-                        event.setCancelled(cancelled);
-                        cancelled = !event.callEvent();
+                        cancelled = !bukkitEvent.callEvent();
+                    }
 
-                        if (this.isRemoved() || cancelled) {
-                            return true;
-                        }
-                        // CraftBukkit end
-            """);
-        }
+                    final io.papermc.paper.event.entity.EntityBreakEvent event;
+                    if (damager != null) {
+                        event = new io.papermc.paper.event.entity.EntityBreakByEntityEvent(this.getBukkitEntity(), damager.getBukkitEntity(), craftDamageSource, source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.ENTITY);
+                    } else {
+                        event = new io.papermc.paper.event.entity.EntityBreakEvent(this.getBukkitEntity(), source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.EXPLOSION : io.papermc.paper.event.entity.EntityBreakEvent.RemoveCause.DEFAULT);
+                    }
+                    event.setCancelled(cancelled);
+                    cancelled = !event.callEvent();
+
+                    if (this.isRemoved() || cancelled) {
+                        return true;
+                    }
+                    // CraftBukkit end
+                    this.kill(level, source); // Paper - Backport MC-311924 fix
+        """);
+        *///?}
         source.insert("before BlockAttachedEntity/move(MoverType, Vec3)/call kill", """
                     // CraftBukkit start - fire break events
                     // TODO - Does this need its own cause? Seems to only be triggered by pistons

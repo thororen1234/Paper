@@ -12,998 +12,998 @@ public final class ServerLevel implements SourceMixin {
         """);
         source.replace("ServerLevel/serverLevelData", "    public final io.papermc.paper.world.saveddata.PaperLevelOverrides serverLevelData; // Paper - type\n");
         source.replace("ServerLevel/entityManager", "    // Paper - rewrite chunk system\n");
-        if (source.version().equals("26.3")) {
-            source.insert("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)", """
+        //? if >= 26.4.1 {
+        source.insert("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)", """
+            // CraftBukkit start
+            private final ResourceKey<LevelStem> typeKey;
+            public final String bukkitName;
+            public final UUID uuid;
+            public final net.minecraft.server.level.progress.LevelLoadListener levelLoadListener;
+            private final net.minecraft.world.level.gamerules.GameRules gameRules;
+            private final WeatherData weatherData;
+            public final net.minecraft.world.level.timers.TimerQueue<net.minecraft.server.MinecraftServer> scheduledEvents;
+            public final WorldGenSettings worldGenSettings;
+            private @Nullable ServerClockManager clockManager;
+            public boolean hasPhysicsEvent = true; // Paper - BlockPhysicsEvent
+            public boolean hasEntityMoveEvent; // Paper - Add EntityMoveEvent
+            private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();
+            public final org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer persistentDataContainer = new org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer(DATA_TYPE_REGISTRY);
+            private final alternate.current.wire.WireHandler wireHandler = new alternate.current.wire.WireHandler(this); // Paper - optimize redstone (Alternate Current)
+
+            @Override
+            public @Nullable LevelChunk getChunkIfLoaded(int x, int z) {
+                return this.chunkSource.getChunkAtIfLoadedImmediately(x, z); // Paper - Use getChunkAtIfLoadedImmediately
+            }
+
+            @Override
+            public ResourceKey<LevelStem> getTypeKey() {
+                return this.typeKey;
+            }
+
+            // Paper start
+            public final boolean areChunksLoadedForMove(AABB box) {
+                // copied code from collision methods, so that we can guarantee that they won't load chunks (we don't override
+                // CollisionGetter methods for VoxelShapes)
+                // be more strict too, add a block (dumb plugins in move events?)
+                int minBlockX = Mth.floor(box.minX - 1.0E-7) - 3;
+                int maxBlockX = Mth.floor(box.maxX + 1.0E-7) + 3;
+
+                int minBlockZ = Mth.floor(box.minZ - 1.0E-7) - 3;
+                int maxBlockZ = Mth.floor(box.maxZ + 1.0E-7) + 3;
+
+                int minChunkX = minBlockX >> 4;
+                int maxChunkX = maxBlockX >> 4;
+
+                int minChunkZ = minBlockZ >> 4;
+                int maxChunkZ = maxBlockZ >> 4;
+
+                ServerChunkCache chunkProvider = this.getChunkSource();
+
+                for (int cx = minChunkX; cx <= maxChunkX; ++cx) {
+                    for (int cz = minChunkZ; cz <= maxChunkZ; ++cz) {
+                        if (chunkProvider.getChunkAtIfLoadedImmediately(cx, cz) == null) {
+                            return false;
+                        }
+                    }
+                }
+
+                return true;
+            }
+
+            public final void loadChunksForMoveAsync(AABB box, ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                     java.util.function.Consumer<List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                // Paper - rewrite chunk system
+                int minBlockX = Mth.floor(box.minX - 1.0E-7) - 3;
+                int minBlockZ = Mth.floor(box.minZ - 1.0E-7) - 3;
+
+                int maxBlockX = Mth.floor(box.maxX + 1.0E-7) + 3;
+                int maxBlockZ = Mth.floor(box.maxZ + 1.0E-7) + 3;
+
+                int minChunkX = minBlockX >> 4;
+                int minChunkZ = minBlockZ >> 4;
+
+                int maxChunkX = maxBlockX >> 4;
+                int maxChunkZ = maxBlockZ >> 4;
+
+                this.loadChunks(minChunkX, minChunkZ, maxChunkX, maxChunkZ, priority, onLoad);
+            }
+
+            public final void loadChunks(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ,
+                                         ca.spottedleaf.concurrentutil.util.Priority priority,
+                                         java.util.function.Consumer<List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, priority, onLoad); // Paper - rewrite chunk system
+            }
+            // Paper end
+
+            // Paper start - optimise getPlayerByUUID
+            @Nullable
+            @Override
+            public Player getPlayerByUUID(java.util.UUID uuid) {
+                final Player player = this.getServer().getPlayerList().getPlayer(uuid);
+                return player != null && player.level() == this ? player : null;
+            }
+            // Paper end - optimise getPlayerByUUID
+            // Paper start - rewrite chunk system
+            private final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder viewDistanceHolder = new ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder();
+            private final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader chunkLoader = new ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader((ServerLevel)(Object)this);
+            private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController entityDataController;
+            private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.PoiDataController poiDataController;
+            private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.ChunkDataController chunkDataController;
+            private final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler;
+            private long lastMidTickFailure;
+            private long tickedBlocksOrFluids;
+            private final ca.spottedleaf.moonrise.common.misc.NearbyPlayers nearbyPlayers = new ca.spottedleaf.moonrise.common.misc.NearbyPlayers((ServerLevel)(Object)this);
+            private static final LevelChunk[] EMPTY_LEVEL_CHUNKS = new LevelChunk[0];
+            private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> loadedChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
+            private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> tickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
+            private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> entityTickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
+
+            @Override
+            public final LevelChunk moonrise$getFullChunkIfLoaded(final int chunkX, final int chunkZ) {
+                return this.chunkSource.getChunkNow(chunkX, chunkZ);
+            }
+
+            @Override
+            public final ChunkAccess moonrise$getAnyChunkIfLoaded(final int chunkX, final int chunkZ) {
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder newChunkHolder = this.moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolder(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ));
+                if (newChunkHolder == null) {
+                    return null;
+                }
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder.ChunkCompletion lastCompletion = newChunkHolder.getLastChunkCompletion();
+                return lastCompletion == null ? null : lastCompletion.chunk();
+            }
+
+            @Override
+            public final ChunkAccess moonrise$getSpecificChunkIfLoaded(final int chunkX, final int chunkZ, final net.minecraft.world.level.chunk.status.ChunkStatus leastStatus) {
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder newChunkHolder = this.moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolder(chunkX, chunkZ);
+                if (newChunkHolder == null) {
+                    return null;
+                }
+                return newChunkHolder.getChunkIfPresentUnchecked(leastStatus);
+            }
+
+            @Override
+            public final void moonrise$midTickTasks() {
+                ((ca.spottedleaf.moonrise.patches.chunk_system.server.ChunkSystemMinecraftServer)this.server).moonrise$executeMidTickTasks();
+            }
+
+            @Override
+            public final ChunkAccess moonrise$syncLoadNonFull(final int chunkX, final int chunkZ, final net.minecraft.world.level.chunk.status.ChunkStatus status) {
+                return this.moonrise$getChunkTaskScheduler().syncLoadNonFull(chunkX, chunkZ, status);
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler moonrise$getChunkTaskScheduler() {
+                return this.chunkTaskScheduler;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController  moonrise$getChunkDataController() {
+                return this.chunkDataController;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController moonrise$getPoiChunkDataController() {
+                return this.poiDataController;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController moonrise$getEntityChunkDataController() {
+                return this.entityDataController;
+            }
+
+            @Override
+            public final int moonrise$getRegionChunkShift() {
+                return io.papermc.paper.threadedregions.TickRegions.getRegionChunkShift();
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader moonrise$getPlayerChunkLoader() {
+                return this.chunkLoader;
+            }
+
+            @Override
+            public final void moonrise$loadChunksAsync(final BlockPos pos, final int radiusBlocks,
+                                                       final ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                       final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                this.moonrise$loadChunksAsync(
+                    (pos.getX() - radiusBlocks) >> 4,
+                    (pos.getX() + radiusBlocks) >> 4,
+                    (pos.getZ() - radiusBlocks) >> 4,
+                    (pos.getZ() + radiusBlocks) >> 4,
+                    priority, onLoad
+                );
+            }
+
+            @Override
+            public final void moonrise$loadChunksAsync(final BlockPos pos, final int radiusBlocks,
+                                                       final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                       final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                this.moonrise$loadChunksAsync(
+                    (pos.getX() - radiusBlocks) >> 4,
+                    (pos.getX() + radiusBlocks) >> 4,
+                    (pos.getZ() - radiusBlocks) >> 4,
+                    (pos.getZ() + radiusBlocks) >> 4,
+                    chunkStatus, priority, onLoad
+                );
+            }
+
+            @Override
+            public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
+                                                       final ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                       final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, priority, onLoad);
+            }
+
+            @Override
+            public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
+                                                       final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                       final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, chunkStatus, priority, onLoad, null);
+            }
+
+            @Override
+            public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
+                                                       final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                       final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad, final java.util.function.Consumer<net.minecraft.world.level.chunk.ChunkAccess> onEachLoad) {
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler = this.moonrise$getChunkTaskScheduler();
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager chunkHolderManager = chunkTaskScheduler.chunkHolderManager;
+
+                final int requiredChunks = (maxChunkX - minChunkX + 1) * (maxChunkZ - minChunkZ + 1);
+                final java.util.concurrent.atomic.AtomicInteger loadedChunks = new java.util.concurrent.atomic.AtomicInteger();
+                final Long holderIdentifier = ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.getNextChunkLoadId();
+                final int ticketLevel = ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.getTicketLevel(chunkStatus);
+
+                final List<ChunkAccess> ret = new ArrayList<>(requiredChunks);
+
+                final java.util.function.Consumer<net.minecraft.world.level.chunk.ChunkAccess> consumer = (final ChunkAccess chunk) -> {
+                    if (chunk != null) {
+                        synchronized (ret) {
+                            ret.add(chunk);
+                        }
+                        chunkHolderManager.addTicketAtLevel(ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.CHUNK_LOAD, chunk.getPos(), ticketLevel, holderIdentifier);
+                    }
+                    if (onEachLoad != null) {
+                        onEachLoad.accept(chunk);
+                    }
+                    if (loadedChunks.incrementAndGet() == requiredChunks) {
+                        try {
+                            if (onLoad != null) {
+                                onLoad.accept(java.util.Collections.unmodifiableList(ret));
+                            }
+                        } finally {
+                            for (int i = 0, len = ret.size(); i < len; ++i) {
+                                final ChunkPos chunkPos = ret.get(i).getPos();
+
+                                chunkHolderManager.removeTicketAtLevel(ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.CHUNK_LOAD, chunkPos, ticketLevel, holderIdentifier);
+                            }
+                        }
+                    }
+                };
+
+                for (int cx = minChunkX; cx <= maxChunkX; ++cx) {
+                    for (int cz = minChunkZ; cz <= maxChunkZ; ++cz) {
+                        ca.spottedleaf.moonrise.common.PlatformHooks.get().scheduleChunkLoad(
+                            this, cx, cz, chunkStatus, true, priority, consumer
+                        );
+                    }
+                }
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder moonrise$getViewDistanceHolder() {
+                return this.viewDistanceHolder;
+            }
+
+            @Override
+            public final long moonrise$getLastMidTickFailure() {
+                return this.lastMidTickFailure;
+            }
+
+            @Override
+            public final void moonrise$setLastMidTickFailure(final long time) {
+                this.lastMidTickFailure = time;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.common.misc.NearbyPlayers moonrise$getNearbyPlayers() {
+                return this.nearbyPlayers;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getLoadedChunks() {
+                return this.loadedChunks;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getTickingChunks() {
+                return this.tickingChunks;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getEntityTickingChunks() {
+                return this.entityTickingChunks;
+            }
+
+            @Override
+            public final boolean moonrise$areChunksLoaded(final int fromX, final int fromZ, final int toX, final int toZ) {
+                final ServerChunkCache chunkSource = this.chunkSource;
+
+                for (int currZ = fromZ; currZ <= toZ; ++currZ) {
+                    for (int currX = fromX; currX <= toX; ++currX) {
+                        if (!chunkSource.hasChunk(currX, currZ)) {
+                            return false;
+                        }
+                    }
+                }
+
+                return true;
+            }
+
+           @Override
+           public final void moonrise$issueEmergencySave() {
+               this.moonrise$getChunkTaskScheduler().chunkHolderManager.saveAllChunks(
+                   true, true, true, true
+               );
+           }
+            // Paper end - rewrite chunk system
+            // Paper start - chunk tick iteration
+            private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> playerTickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
+            private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap playerTickingRequests = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+
+            @Override
+            public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getPlayerTickingChunks() {
+                return this.playerTickingChunks;
+            }
+
+            @Override
+            public final void moonrise$markChunkForPlayerTicking(final LevelChunk chunk) {
+                final ChunkPos pos = chunk.getPos();
+                if (!this.playerTickingRequests.containsKey(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(pos))) {
+                    return;
+                }
+
+                this.playerTickingChunks.add(chunk);
+            }
+
+            @Override
+            public final void moonrise$removeChunkForPlayerTicking(final LevelChunk chunk) {
+                this.playerTickingChunks.remove(chunk);
+            }
+
+            @Override
+            public final void moonrise$addPlayerTickingRequest(final int chunkX, final int chunkZ) {
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread((ServerLevel)(Object)this, chunkX, chunkZ, "Cannot add ticking request async");
+
+                final long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ);
+
+                if (this.playerTickingRequests.addTo(chunkKey, 1) != 0) {
+                    // already added
+                    return;
+                }
+
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkHolder = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)(ServerLevel)(Object)this).moonrise$getChunkTaskScheduler()
+                    .chunkHolderManager.getChunkHolder(chunkKey);
+
+                if (chunkHolder == null || !chunkHolder.isEntityTickingReady()) {
+                    return;
+                }
+
+                this.playerTickingChunks.add((LevelChunk)chunkHolder.getCurrentChunk());
+            }
+
+            @Override
+            public final void moonrise$removePlayerTickingRequest(final int chunkX, final int chunkZ) {
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread((ServerLevel)(Object)this, chunkX, chunkZ, "Cannot remove ticking request async");
+
+                final long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ);
+                final int val = this.playerTickingRequests.addTo(chunkKey, -1);
+
+                if (val <= 0) {
+                    throw new IllegalStateException("Negative counter");
+                }
+
+                if (val != 1) {
+                    // still has at least one request
+                    return;
+                }
+
+                this.playerTickingRequests.remove(chunkKey);
+
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkHolder = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)(ServerLevel)(Object)this).moonrise$getChunkTaskScheduler()
+                    .chunkHolderManager.getChunkHolder(chunkKey);
+
+                if (chunkHolder == null || !chunkHolder.isEntityTickingReady()) {
+                    return;
+                }
+
+                this.playerTickingChunks.remove((LevelChunk)chunkHolder.getCurrentChunk());
+            }
+            // Paper end - chunk tick iteration
+
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/levelData", """
+                final WorldGenSettings worldGenSettings, // CraftBukkit
+        """);
+        source.insert("after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/tickTime", """
+                // Paper start - add parameters
+                , ResourceKey<LevelStem> typeKey,
+                org.bukkit.World.Environment env,
+                org.bukkit.generator.ChunkGenerator gen,
+                org.bukkit.generator.BiomeProvider biomeProvider,
+                SavedDataStorage savedDataStorage,
+                io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData
+                // Paper end - add parameters
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call type", """
                 // CraftBukkit start
-                private final ResourceKey<LevelStem> typeKey;
-                public final String bukkitName;
-                public final UUID uuid;
-                public final net.minecraft.server.level.progress.LevelLoadListener levelLoadListener;
-                private final net.minecraft.world.level.gamerules.GameRules gameRules;
-                private final WeatherData weatherData;
-                public final net.minecraft.world.level.timers.TimerQueue<net.minecraft.server.MinecraftServer> scheduledEvents;
-                public final WorldGenSettings worldGenSettings;
-                private @Nullable ServerClockManager clockManager;
-                public boolean hasPhysicsEvent = true; // Paper - BlockPhysicsEvent
-                public boolean hasEntityMoveEvent; // Paper - Add EntityMoveEvent
-                private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();
-                public final org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer persistentDataContainer = new org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer(DATA_TYPE_REGISTRY);
-                private final alternate.current.wire.WireHandler wireHandler = new alternate.current.wire.WireHandler(this); // Paper - optimize redstone (Alternate Current)
-
-                @Override
-                public @Nullable LevelChunk getChunkIfLoaded(int x, int z) {
-                    return this.chunkSource.getChunkAtIfLoadedImmediately(x, z); // Paper - Use getChunkAtIfLoadedImmediately
-                }
-
-                @Override
-                public ResourceKey<LevelStem> getTypeKey() {
-                    return this.typeKey;
-                }
-
-                // Paper start
-                public final boolean areChunksLoadedForMove(AABB box) {
-                    // copied code from collision methods, so that we can guarantee that they won't load chunks (we don't override
-                    // CollisionGetter methods for VoxelShapes)
-                    // be more strict too, add a block (dumb plugins in move events?)
-                    int minBlockX = Mth.floor(box.minX - 1.0E-7) - 3;
-                    int maxBlockX = Mth.floor(box.maxX + 1.0E-7) + 3;
-
-                    int minBlockZ = Mth.floor(box.minZ - 1.0E-7) - 3;
-                    int maxBlockZ = Mth.floor(box.maxZ + 1.0E-7) + 3;
-
-                    int minChunkX = minBlockX >> 4;
-                    int maxChunkX = maxBlockX >> 4;
-
-                    int minChunkZ = minBlockZ >> 4;
-                    int maxChunkZ = maxBlockZ >> 4;
-
-                    ServerChunkCache chunkProvider = this.getChunkSource();
-
-                    for (int cx = minChunkX; cx <= maxChunkX; ++cx) {
-                        for (int cz = minChunkZ; cz <= maxChunkZ; ++cz) {
-                            if (chunkProvider.getChunkAtIfLoadedImmediately(cx, cz) == null) {
-                                return false;
-                            }
-                        }
-                    }
-
-                    return true;
-                }
-
-                public final void loadChunksForMoveAsync(AABB box, ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                         java.util.function.Consumer<List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    // Paper - rewrite chunk system
-                    int minBlockX = Mth.floor(box.minX - 1.0E-7) - 3;
-                    int minBlockZ = Mth.floor(box.minZ - 1.0E-7) - 3;
-
-                    int maxBlockX = Mth.floor(box.maxX + 1.0E-7) + 3;
-                    int maxBlockZ = Mth.floor(box.maxZ + 1.0E-7) + 3;
-
-                    int minChunkX = minBlockX >> 4;
-                    int minChunkZ = minBlockZ >> 4;
-
-                    int maxChunkX = maxBlockX >> 4;
-                    int maxChunkZ = maxBlockZ >> 4;
-
-                    this.loadChunks(minChunkX, minChunkZ, maxChunkX, maxChunkZ, priority, onLoad);
-                }
-
-                public final void loadChunks(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ,
-                                             ca.spottedleaf.concurrentutil.util.Priority priority,
-                                             java.util.function.Consumer<List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, priority, onLoad); // Paper - rewrite chunk system
-                }
-                // Paper end
-
-                // Paper start - optimise getPlayerByUUID
-                @Nullable
-                @Override
-                public Player getPlayerByUUID(java.util.UUID uuid) {
-                    final Player player = this.getServer().getPlayerList().getPlayer(uuid);
-                    return player != null && player.level() == this ? player : null;
-                }
-                // Paper end - optimise getPlayerByUUID
-                // Paper start - rewrite chunk system
-                private final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder viewDistanceHolder = new ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder();
-                private final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader chunkLoader = new ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader((ServerLevel)(Object)this);
-                private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController entityDataController;
-                private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.PoiDataController poiDataController;
-                private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.ChunkDataController chunkDataController;
-                private final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler;
-                private long lastMidTickFailure;
-                private long tickedBlocksOrFluids;
-                private final ca.spottedleaf.moonrise.common.misc.NearbyPlayers nearbyPlayers = new ca.spottedleaf.moonrise.common.misc.NearbyPlayers((ServerLevel)(Object)this);
-                private static final LevelChunk[] EMPTY_LEVEL_CHUNKS = new LevelChunk[0];
-                private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> loadedChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
-                private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> tickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
-                private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> entityTickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
-
-                @Override
-                public final LevelChunk moonrise$getFullChunkIfLoaded(final int chunkX, final int chunkZ) {
-                    return this.chunkSource.getChunkNow(chunkX, chunkZ);
-                }
-
-                @Override
-                public final ChunkAccess moonrise$getAnyChunkIfLoaded(final int chunkX, final int chunkZ) {
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder newChunkHolder = this.moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolder(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ));
-                    if (newChunkHolder == null) {
-                        return null;
-                    }
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder.ChunkCompletion lastCompletion = newChunkHolder.getLastChunkCompletion();
-                    return lastCompletion == null ? null : lastCompletion.chunk();
-                }
-
-                @Override
-                public final ChunkAccess moonrise$getSpecificChunkIfLoaded(final int chunkX, final int chunkZ, final net.minecraft.world.level.chunk.status.ChunkStatus leastStatus) {
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder newChunkHolder = this.moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolder(chunkX, chunkZ);
-                    if (newChunkHolder == null) {
-                        return null;
-                    }
-                    return newChunkHolder.getChunkIfPresentUnchecked(leastStatus);
-                }
-
-                @Override
-                public final void moonrise$midTickTasks() {
-                    ((ca.spottedleaf.moonrise.patches.chunk_system.server.ChunkSystemMinecraftServer)this.server).moonrise$executeMidTickTasks();
-                }
-
-                @Override
-                public final ChunkAccess moonrise$syncLoadNonFull(final int chunkX, final int chunkZ, final net.minecraft.world.level.chunk.status.ChunkStatus status) {
-                    return this.moonrise$getChunkTaskScheduler().syncLoadNonFull(chunkX, chunkZ, status);
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler moonrise$getChunkTaskScheduler() {
-                    return this.chunkTaskScheduler;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController  moonrise$getChunkDataController() {
-                    return this.chunkDataController;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController moonrise$getPoiChunkDataController() {
-                    return this.poiDataController;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController moonrise$getEntityChunkDataController() {
-                    return this.entityDataController;
-                }
-
-                @Override
-                public final int moonrise$getRegionChunkShift() {
-                    return io.papermc.paper.threadedregions.TickRegions.getRegionChunkShift();
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader moonrise$getPlayerChunkLoader() {
-                    return this.chunkLoader;
-                }
-
-                @Override
-                public final void moonrise$loadChunksAsync(final BlockPos pos, final int radiusBlocks,
-                                                           final ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                           final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    this.moonrise$loadChunksAsync(
-                        (pos.getX() - radiusBlocks) >> 4,
-                        (pos.getX() + radiusBlocks) >> 4,
-                        (pos.getZ() - radiusBlocks) >> 4,
-                        (pos.getZ() + radiusBlocks) >> 4,
-                        priority, onLoad
-                    );
-                }
-
-                @Override
-                public final void moonrise$loadChunksAsync(final BlockPos pos, final int radiusBlocks,
-                                                           final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                           final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    this.moonrise$loadChunksAsync(
-                        (pos.getX() - radiusBlocks) >> 4,
-                        (pos.getX() + radiusBlocks) >> 4,
-                        (pos.getZ() - radiusBlocks) >> 4,
-                        (pos.getZ() + radiusBlocks) >> 4,
-                        chunkStatus, priority, onLoad
-                    );
-                }
-
-                @Override
-                public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
-                                                           final ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                           final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, priority, onLoad);
-                }
-
-                @Override
-                public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
-                                                           final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                           final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, chunkStatus, priority, onLoad, null);
-                }
-
-                @Override
-                public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
-                                                           final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                           final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad, final java.util.function.Consumer<net.minecraft.world.level.chunk.ChunkAccess> onEachLoad) {
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler = this.moonrise$getChunkTaskScheduler();
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager chunkHolderManager = chunkTaskScheduler.chunkHolderManager;
-
-                    final int requiredChunks = (maxChunkX - minChunkX + 1) * (maxChunkZ - minChunkZ + 1);
-                    final java.util.concurrent.atomic.AtomicInteger loadedChunks = new java.util.concurrent.atomic.AtomicInteger();
-                    final Long holderIdentifier = ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.getNextChunkLoadId();
-                    final int ticketLevel = ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.getTicketLevel(chunkStatus);
-
-                    final List<ChunkAccess> ret = new ArrayList<>(requiredChunks);
-
-                    final java.util.function.Consumer<net.minecraft.world.level.chunk.ChunkAccess> consumer = (final ChunkAccess chunk) -> {
-                        if (chunk != null) {
-                            synchronized (ret) {
-                                ret.add(chunk);
-                            }
-                            chunkHolderManager.addTicketAtLevel(ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.CHUNK_LOAD, chunk.getPos(), ticketLevel, holderIdentifier);
-                        }
-                        if (onEachLoad != null) {
-                            onEachLoad.accept(chunk);
-                        }
-                        if (loadedChunks.incrementAndGet() == requiredChunks) {
-                            try {
-                                if (onLoad != null) {
-                                    onLoad.accept(java.util.Collections.unmodifiableList(ret));
-                                }
-                            } finally {
-                                for (int i = 0, len = ret.size(); i < len; ++i) {
-                                    final ChunkPos chunkPos = ret.get(i).getPos();
-
-                                    chunkHolderManager.removeTicketAtLevel(ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.CHUNK_LOAD, chunkPos, ticketLevel, holderIdentifier);
-                                }
-                            }
-                        }
-                    };
-
-                    for (int cx = minChunkX; cx <= maxChunkX; ++cx) {
-                        for (int cz = minChunkZ; cz <= maxChunkZ; ++cz) {
-                            ca.spottedleaf.moonrise.common.PlatformHooks.get().scheduleChunkLoad(
-                                this, cx, cz, chunkStatus, true, priority, consumer
-                            );
-                        }
-                    }
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder moonrise$getViewDistanceHolder() {
-                    return this.viewDistanceHolder;
-                }
-
-                @Override
-                public final long moonrise$getLastMidTickFailure() {
-                    return this.lastMidTickFailure;
-                }
-
-                @Override
-                public final void moonrise$setLastMidTickFailure(final long time) {
-                    this.lastMidTickFailure = time;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.common.misc.NearbyPlayers moonrise$getNearbyPlayers() {
-                    return this.nearbyPlayers;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getLoadedChunks() {
-                    return this.loadedChunks;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getTickingChunks() {
-                    return this.tickingChunks;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getEntityTickingChunks() {
-                    return this.entityTickingChunks;
-                }
-
-                @Override
-                public final boolean moonrise$areChunksLoaded(final int fromX, final int fromZ, final int toX, final int toZ) {
-                    final ServerChunkCache chunkSource = this.chunkSource;
-
-                    for (int currZ = fromZ; currZ <= toZ; ++currZ) {
-                        for (int currX = fromX; currX <= toX; ++currX) {
-                            if (!chunkSource.hasChunk(currX, currZ)) {
-                                return false;
-                            }
-                        }
-                    }
-
-                    return true;
-                }
-
-               @Override
-               public final void moonrise$issueEmergencySave() {
-                   this.moonrise$getChunkTaskScheduler().chunkHolderManager.saveAllChunks(
-                       true, true, true, true
-                   );
-               }
-                // Paper end - rewrite chunk system
-                // Paper start - chunk tick iteration
-                private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> playerTickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
-                private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap playerTickingRequests = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
-
-                @Override
-                public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getPlayerTickingChunks() {
-                    return this.playerTickingChunks;
-                }
-
-                @Override
-                public final void moonrise$markChunkForPlayerTicking(final LevelChunk chunk) {
-                    final ChunkPos pos = chunk.getPos();
-                    if (!this.playerTickingRequests.containsKey(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(pos))) {
-                        return;
-                    }
-
-                    this.playerTickingChunks.add(chunk);
-                }
-
-                @Override
-                public final void moonrise$removeChunkForPlayerTicking(final LevelChunk chunk) {
-                    this.playerTickingChunks.remove(chunk);
-                }
-
-                @Override
-                public final void moonrise$addPlayerTickingRequest(final int chunkX, final int chunkZ) {
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread((ServerLevel)(Object)this, chunkX, chunkZ, "Cannot add ticking request async");
-
-                    final long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ);
-
-                    if (this.playerTickingRequests.addTo(chunkKey, 1) != 0) {
-                        // already added
-                        return;
-                    }
-
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkHolder = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)(ServerLevel)(Object)this).moonrise$getChunkTaskScheduler()
-                        .chunkHolderManager.getChunkHolder(chunkKey);
-
-                    if (chunkHolder == null || !chunkHolder.isEntityTickingReady()) {
-                        return;
-                    }
-
-                    this.playerTickingChunks.add((LevelChunk)chunkHolder.getCurrentChunk());
-                }
-
-                @Override
-                public final void moonrise$removePlayerTickingRequest(final int chunkX, final int chunkZ) {
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread((ServerLevel)(Object)this, chunkX, chunkZ, "Cannot remove ticking request async");
-
-                    final long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ);
-                    final int val = this.playerTickingRequests.addTo(chunkKey, -1);
-
-                    if (val <= 0) {
-                        throw new IllegalStateException("Negative counter");
-                    }
-
-                    if (val != 1) {
-                        // still has at least one request
-                        return;
-                    }
-
-                    this.playerTickingRequests.remove(chunkKey);
-
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkHolder = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)(ServerLevel)(Object)this).moonrise$getChunkTaskScheduler()
-                        .chunkHolderManager.getChunkHolder(chunkKey);
-
-                    if (chunkHolder == null || !chunkHolder.isEntityTickingReady()) {
-                        return;
-                    }
-
-                    this.playerTickingChunks.remove((LevelChunk)chunkHolder.getCurrentChunk());
-                }
-                // Paper end - chunk tick iteration
-
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/levelData", """
-                    final WorldGenSettings worldGenSettings, // CraftBukkit
-            """);
-            source.insert("after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/tickTime", """
-                    // Paper start - add parameters
-                    , ResourceKey<LevelStem> typeKey,
-                    org.bukkit.World.Environment env,
-                    org.bukkit.generator.ChunkGenerator gen,
-                    org.bukkit.generator.BiomeProvider biomeProvider,
-                    SavedDataStorage savedDataStorage,
-                    io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData
-                    // Paper end - add parameters
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call type", """
-                    // CraftBukkit start
-                    final io.papermc.paper.world.saveddata.PaperLevelOverrides levelData = loadedWorldData.levelOverrides();
-                    savedDataStorage.set(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE, levelData);
-                    savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldMetadata.TYPE, new io.papermc.paper.world.saveddata.PaperWorldMetadata(loadedWorldData.uuid()));
-                    savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE, loadedWorldData.pdc() == null ? io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE.constructor().get() : loadedWorldData.pdc());
-                    final GameRules gameRules = new GameRules(server.getWorldData().enabledFeatures(), savedDataStorage.computeIfAbsent(net.minecraft.world.level.gamerules.GameRuleMap.TYPE));
-                    this.gameRules = gameRules;
-                    super(levelData, dimension, server.registryAccess(), levelStem.type(), false, isDebug, biomeZoomSeed, server.getMaxChainedNeighborUpdates(), loadedWorldData.bukkitName(), gen, biomeProvider, env, spigotConfig -> server.paperConfigurations.createWorldConfig(io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(server.storageSource.getDimensionPath(dimension), dimension.identifier(), spigotConfig, server.registryAccess(), gameRules)), executor); // Paper - create paper world configs // Paper - Anti-Xray - Pass executor
-                    this.weatherData = savedDataStorage.computeIfAbsent(WeatherData.TYPE);
-                    this.weatherData.setLevel(this);
-                    this.typeKey = typeKey;
-                    this.bukkitName = loadedWorldData.bukkitName();
-                    this.uuid = loadedWorldData.uuid();
-                    this.levelLoadListener = new net.minecraft.server.level.progress.LoggingLevelLoadListener(false, this);
-                    this.worldGenSettings = worldGenSettings;
-                    this.scheduledEvents = savedDataStorage.computeIfAbsent(net.minecraft.world.level.timers.TimerQueue.TYPE);
-                    // CraftBukkit end
-            """);
-            source.insert("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call forceSynchronousWrites", """
-                    // CraftBukkit start
-                    // Paper start - per-world time
-                    if (!io.papermc.paper.configuration.GlobalConfiguration.get().time.affectsAllWorlds) {
-                        this.clockManager = savedDataStorage.computeIfAbsent(net.minecraft.world.clock.ServerClockManager.TYPE); // Paper - per-world time
-                        this.clockManager.init(server, this); // Paper - per-world time
-                    }
-                    // Paper end - per-world time
-                    if (loadedWorldData.pdc() != null) {
-                        this.persistentDataContainer.putAll(loadedWorldData.pdc().persistentData().toTagCompound());
-                    }
-
-                    if (biomeProvider != null) {
-                        net.minecraft.world.level.biome.BiomeSource biomeSource = new org.bukkit.craftbukkit.generator.CustomWorldChunkManager(this.getWorld(), biomeProvider, generator.getBiomeSource()); // Paper - add vanillaBiomeProvider
-                        if (generator instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noiseBased) {
-                            generator = new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(biomeSource, noiseBased.generatorSettings());
-                        } else if (generator instanceof net.minecraft.world.level.levelgen.FlatLevelSource flatLevel) {
-                            generator = new net.minecraft.world.level.levelgen.FlatLevelSource(flatLevel.settings(), biomeSource);
-                        }
-                    }
-
-                    if (gen != null) {
-                        generator = new org.bukkit.craftbukkit.generator.CustomChunkGenerator(this, generator, gen);
-                    }
-                    // CraftBukkit end
-            """);
-            source.replace("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/entityStorage", "after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/new ServerLevel.EntityCallbacks", """
-                    // Paper - rewrite chunk system
-            """);
-            source.replace("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call getViewDistance", "after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call getSimulationDistance", """
-                        this.spigotConfig.viewDistance, // Spigot
-                        this.spigotConfig.simulationDistance, // Spigot
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/member_reference", """
-                        null // Paper - rewrite chunk system
-                        , savedDataStorage // Paper - initialize SavedDataStorage earlier
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call prepareWeather", """
-                        this.prepareWeather(this.weatherData); // Paper - per-level WeatherData
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call getWorldGenSettings", "");
-            source.insert("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call chunkScanner", """
-                        getTypeKey(), // Paper - pass level stem
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/new ServerWaypointManager", """
-                    this.waypointManager = new ServerWaypointManager(this); // Paper - optimize ServerWaypointManager with locator bar disabled
-            """);
-            source.insert("after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call updateSkyBrightness", """
-                    // Paper start - rewrite chunk system
-                    this.moonrise$setEntityLookup(new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.server.ServerEntityLookup((ServerLevel)(Object)this, ((ServerLevel)(Object)this).new EntityCallbacks()));
-                    this.chunkTaskScheduler = new ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler((ServerLevel)(Object)this);
-                    this.entityDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController(
-                        new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController.EntityRegionFileStorage(
-                            new RegionStorageInfo(levelStorage.getLevelId(), dimension, "entities"),
-                            levelStorage.getDimensionPath(dimension).resolve("entities"),
-                            server.forceSynchronousWrites()
-                        ),
-                        this.chunkTaskScheduler
-                    );
-                    this.poiDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.PoiDataController((ServerLevel)(Object)this, this.chunkTaskScheduler);
-                    this.chunkDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.ChunkDataController((ServerLevel)(Object)this, this.chunkTaskScheduler);
-                    // Paper end - rewrite chunk system
-                    this.getCraftServer().addWorld(this.getWorld()); // CraftBukkit
-            """);
-            source.insert("before ServerLevel/getNextEntityId()", """
-                // Paper start
-                @Override
-                public boolean hasChunk(int chunkX, int chunkZ) {
-                    return this.getChunkSource().getChunkAtIfLoadedImmediately(chunkX, chunkZ) != null;
-                }
-                // Paper end
-
-            """);
-        } else {
-            source.insert("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)", """
+                final io.papermc.paper.world.saveddata.PaperLevelOverrides levelData = loadedWorldData.levelOverrides();
+                savedDataStorage.set(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE, levelData);
+                savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldMetadata.TYPE, new io.papermc.paper.world.saveddata.PaperWorldMetadata(loadedWorldData.uuid()));
+                savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE, loadedWorldData.pdc() == null ? io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE.constructor().get() : loadedWorldData.pdc());
+                final GameRules gameRules = new GameRules(server.getWorldData().enabledFeatures(), savedDataStorage.computeIfAbsent(net.minecraft.world.level.gamerules.GameRuleMap.TYPE));
+                this.gameRules = gameRules;
+                super(levelData, dimension, server.registryAccess(), levelStem.type(), false, server.getMaxChainedNeighborUpdates(), loadedWorldData.bukkitName(), gen, biomeProvider, env, () -> server.paperConfigurations.createWorldConfig(io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(server, dimension, gameRules)), executor); // Paper - create paper world configs // Paper - Anti-Xray - Pass executor
+                this.weatherData = savedDataStorage.computeIfAbsent(WeatherData.TYPE);
+                this.weatherData.setLevel(this);
+                this.typeKey = typeKey;
+                this.bukkitName = loadedWorldData.bukkitName();
+                this.uuid = loadedWorldData.uuid();
+                this.levelLoadListener = new net.minecraft.server.level.progress.LoggingLevelLoadListener(false, this);
+                this.worldGenSettings = worldGenSettings;
+                this.scheduledEvents = savedDataStorage.computeIfAbsent(net.minecraft.world.level.timers.TimerQueue.TYPE);
+                // CraftBukkit end
+        """);
+        source.insert("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call forceSynchronousWrites", """
                 // CraftBukkit start
-                private final ResourceKey<LevelStem> typeKey;
-                public final String bukkitName;
-                public final UUID uuid;
-                public final net.minecraft.server.level.progress.LevelLoadListener levelLoadListener;
-                private final net.minecraft.world.level.gamerules.GameRules gameRules;
-                private final WeatherData weatherData;
-                public final net.minecraft.world.level.timers.TimerQueue<net.minecraft.server.MinecraftServer> scheduledEvents;
-                public final WorldGenSettings worldGenSettings;
-                private @Nullable ServerClockManager clockManager;
-                public boolean hasPhysicsEvent = true; // Paper - BlockPhysicsEvent
-                public boolean hasEntityMoveEvent; // Paper - Add EntityMoveEvent
-                private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();
-                public final org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer persistentDataContainer = new org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer(DATA_TYPE_REGISTRY);
-                private final alternate.current.wire.WireHandler wireHandler = new alternate.current.wire.WireHandler(this); // Paper - optimize redstone (Alternate Current)
-
-                @Override
-                public @Nullable LevelChunk getChunkIfLoaded(int x, int z) {
-                    return this.chunkSource.getChunkAtIfLoadedImmediately(x, z); // Paper - Use getChunkAtIfLoadedImmediately
+                // Paper start - per-world time
+                if (!io.papermc.paper.configuration.GlobalConfiguration.get().time.affectsAllWorlds) {
+                    this.clockManager = savedDataStorage.computeIfAbsent(net.minecraft.world.clock.ServerClockManager.TYPE); // Paper - per-world time
+                    this.clockManager.init(server, this); // Paper - per-world time
+                }
+                // Paper end - per-world time
+                if (loadedWorldData.pdc() != null) {
+                    this.persistentDataContainer.putAll(loadedWorldData.pdc().persistentData().toTagCompound());
                 }
 
-                @Override
-                public ResourceKey<LevelStem> getTypeKey() {
-                    return this.typeKey;
-                }
-
-                // Paper start
-                public final boolean areChunksLoadedForMove(AABB box) {
-                    // copied code from collision methods, so that we can guarantee that they won't load chunks (we don't override
-                    // CollisionGetter methods for VoxelShapes)
-                    // be more strict too, add a block (dumb plugins in move events?)
-                    int minBlockX = Mth.floor(box.minX - 1.0E-7) - 3;
-                    int maxBlockX = Mth.floor(box.maxX + 1.0E-7) + 3;
-
-                    int minBlockZ = Mth.floor(box.minZ - 1.0E-7) - 3;
-                    int maxBlockZ = Mth.floor(box.maxZ + 1.0E-7) + 3;
-
-                    int minChunkX = minBlockX >> 4;
-                    int maxChunkX = maxBlockX >> 4;
-
-                    int minChunkZ = minBlockZ >> 4;
-                    int maxChunkZ = maxBlockZ >> 4;
-
-                    ServerChunkCache chunkProvider = this.getChunkSource();
-
-                    for (int cx = minChunkX; cx <= maxChunkX; ++cx) {
-                        for (int cz = minChunkZ; cz <= maxChunkZ; ++cz) {
-                            if (chunkProvider.getChunkAtIfLoadedImmediately(cx, cz) == null) {
-                                return false;
-                            }
-                        }
+                if (biomeProvider != null) {
+                    net.minecraft.world.level.biome.BiomeSource biomeSource = new org.bukkit.craftbukkit.generator.CustomWorldChunkManager(this.getWorld(), biomeProvider, generator.getBiomeSource()); // Paper - add vanillaBiomeProvider
+                    if (generator instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noiseBased) {
+                        generator = new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(biomeSource, noiseBased.generatorSettings());
+                    } else if (generator instanceof net.minecraft.world.level.levelgen.FlatLevelSource flatLevel) {
+                        generator = new net.minecraft.world.level.levelgen.FlatLevelSource(flatLevel.settings(), biomeSource);
                     }
-
-                    return true;
                 }
 
-                public final void loadChunksForMoveAsync(AABB box, ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                         java.util.function.Consumer<List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    // Paper - rewrite chunk system
-                    int minBlockX = Mth.floor(box.minX - 1.0E-7) - 3;
-                    int minBlockZ = Mth.floor(box.minZ - 1.0E-7) - 3;
-
-                    int maxBlockX = Mth.floor(box.maxX + 1.0E-7) + 3;
-                    int maxBlockZ = Mth.floor(box.maxZ + 1.0E-7) + 3;
-
-                    int minChunkX = minBlockX >> 4;
-                    int minChunkZ = minBlockZ >> 4;
-
-                    int maxChunkX = maxBlockX >> 4;
-                    int maxChunkZ = maxBlockZ >> 4;
-
-                    this.loadChunks(minChunkX, minChunkZ, maxChunkX, maxChunkZ, priority, onLoad);
+                if (gen != null) {
+                    generator = new org.bukkit.craftbukkit.generator.CustomChunkGenerator(this, generator, gen);
                 }
-
-                public final void loadChunks(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ,
-                                             ca.spottedleaf.concurrentutil.util.Priority priority,
-                                             java.util.function.Consumer<List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, priority, onLoad); // Paper - rewrite chunk system
-                }
-                // Paper end
-
-                // Paper start - optimise getPlayerByUUID
-                @Nullable
-                @Override
-                public Player getPlayerByUUID(java.util.UUID uuid) {
-                    final Player player = this.getServer().getPlayerList().getPlayer(uuid);
-                    return player != null && player.level() == this ? player : null;
-                }
-                // Paper end - optimise getPlayerByUUID
+                // CraftBukkit end
+        """);
+        source.replace("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/entityStorage", "after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/new ServerLevel.EntityCallbacks", """
+                // Paper - rewrite chunk system
+        """);
+        source.replace("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call getViewDistance", "after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call getSimulationDistance", """
+                    this.paperConfig().chunks.viewDistance.or(server.getPlayerList().getViewDistance()), // Paper - per world view distance
+                    this.paperConfig().chunks.simulationDistance.or(server.getPlayerList().getSimulationDistance()), // Paper - per world simulation distance
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/member_reference", """
+                    null // Paper - rewrite chunk system
+                    , savedDataStorage // Paper - initialize SavedDataStorage earlier
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call prepareWeather", """
+                    this.prepareWeather(this.weatherData); // Paper - per-level WeatherData
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call getWorldGenSettings", "");
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call chunkScanner", """
+                    getTypeKey(), // Paper - pass level stem
+                    this.chunkSource.chunkScanner() instanceof ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkMapChunkScanAccess chunkMapScanAccess ? chunkMapScanAccess.withPriority(ca.spottedleaf.concurrentutil.util.Priority.BLOCKING) : this.chunkSource.chunkScanner(), // Paper - rewrite chunk system - StructureCheck joins on its scans from the main thread, so schedule them at blocking priority
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/new ServerWaypointManager", """
+                this.waypointManager = new ServerWaypointManager(this); // Paper - optimize ServerWaypointManager with locator bar disabled
+        """);
+        source.insert("after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call updateSkyBrightness", """
                 // Paper start - rewrite chunk system
-                private final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder viewDistanceHolder = new ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder();
-                private final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader chunkLoader = new ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader((ServerLevel)(Object)this);
-                private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController entityDataController;
-                private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.PoiDataController poiDataController;
-                private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.ChunkDataController chunkDataController;
-                private final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler;
-                private long lastMidTickFailure;
-                private long tickedBlocksOrFluids;
-                private final ca.spottedleaf.moonrise.common.misc.NearbyPlayers nearbyPlayers = new ca.spottedleaf.moonrise.common.misc.NearbyPlayers((ServerLevel)(Object)this);
-                private static final LevelChunk[] EMPTY_LEVEL_CHUNKS = new LevelChunk[0];
-                private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> loadedChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
-                private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> tickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
-                private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> entityTickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
-
-                @Override
-                public final LevelChunk moonrise$getFullChunkIfLoaded(final int chunkX, final int chunkZ) {
-                    return this.chunkSource.getChunkNow(chunkX, chunkZ);
-                }
-
-                @Override
-                public final ChunkAccess moonrise$getAnyChunkIfLoaded(final int chunkX, final int chunkZ) {
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder newChunkHolder = this.moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolder(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ));
-                    if (newChunkHolder == null) {
-                        return null;
-                    }
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder.ChunkCompletion lastCompletion = newChunkHolder.getLastChunkCompletion();
-                    return lastCompletion == null ? null : lastCompletion.chunk();
-                }
-
-                @Override
-                public final ChunkAccess moonrise$getSpecificChunkIfLoaded(final int chunkX, final int chunkZ, final net.minecraft.world.level.chunk.status.ChunkStatus leastStatus) {
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder newChunkHolder = this.moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolder(chunkX, chunkZ);
-                    if (newChunkHolder == null) {
-                        return null;
-                    }
-                    return newChunkHolder.getChunkIfPresentUnchecked(leastStatus);
-                }
-
-                @Override
-                public final void moonrise$midTickTasks() {
-                    ((ca.spottedleaf.moonrise.patches.chunk_system.server.ChunkSystemMinecraftServer)this.server).moonrise$executeMidTickTasks();
-                }
-
-                @Override
-                public final ChunkAccess moonrise$syncLoadNonFull(final int chunkX, final int chunkZ, final net.minecraft.world.level.chunk.status.ChunkStatus status) {
-                    return this.moonrise$getChunkTaskScheduler().syncLoadNonFull(chunkX, chunkZ, status);
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler moonrise$getChunkTaskScheduler() {
-                    return this.chunkTaskScheduler;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController  moonrise$getChunkDataController() {
-                    return this.chunkDataController;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController moonrise$getPoiChunkDataController() {
-                    return this.poiDataController;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController moonrise$getEntityChunkDataController() {
-                    return this.entityDataController;
-                }
-
-                @Override
-                public final int moonrise$getRegionChunkShift() {
-                    return io.papermc.paper.threadedregions.TickRegions.getRegionChunkShift();
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader moonrise$getPlayerChunkLoader() {
-                    return this.chunkLoader;
-                }
-
-                @Override
-                public final void moonrise$loadChunksAsync(final BlockPos pos, final int radiusBlocks,
-                                                           final ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                           final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    this.moonrise$loadChunksAsync(
-                        (pos.getX() - radiusBlocks) >> 4,
-                        (pos.getX() + radiusBlocks) >> 4,
-                        (pos.getZ() - radiusBlocks) >> 4,
-                        (pos.getZ() + radiusBlocks) >> 4,
-                        priority, onLoad
-                    );
-                }
-
-                @Override
-                public final void moonrise$loadChunksAsync(final BlockPos pos, final int radiusBlocks,
-                                                           final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                           final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    this.moonrise$loadChunksAsync(
-                        (pos.getX() - radiusBlocks) >> 4,
-                        (pos.getX() + radiusBlocks) >> 4,
-                        (pos.getZ() - radiusBlocks) >> 4,
-                        (pos.getZ() + radiusBlocks) >> 4,
-                        chunkStatus, priority, onLoad
-                    );
-                }
-
-                @Override
-                public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
-                                                           final ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                           final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, priority, onLoad);
-                }
-
-                @Override
-                public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
-                                                           final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                           final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
-                    this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, chunkStatus, priority, onLoad, null);
-                }
-
-                @Override
-                public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
-                                                           final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
-                                                           final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad, final java.util.function.Consumer<net.minecraft.world.level.chunk.ChunkAccess> onEachLoad) {
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler = this.moonrise$getChunkTaskScheduler();
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager chunkHolderManager = chunkTaskScheduler.chunkHolderManager;
-
-                    final int requiredChunks = (maxChunkX - minChunkX + 1) * (maxChunkZ - minChunkZ + 1);
-                    final java.util.concurrent.atomic.AtomicInteger loadedChunks = new java.util.concurrent.atomic.AtomicInteger();
-                    final Long holderIdentifier = ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.getNextChunkLoadId();
-                    final int ticketLevel = ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.getTicketLevel(chunkStatus);
-
-                    final List<ChunkAccess> ret = new ArrayList<>(requiredChunks);
-
-                    final java.util.function.Consumer<net.minecraft.world.level.chunk.ChunkAccess> consumer = (final ChunkAccess chunk) -> {
-                        if (chunk != null) {
-                            synchronized (ret) {
-                                ret.add(chunk);
-                            }
-                            chunkHolderManager.addTicketAtLevel(ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.CHUNK_LOAD, chunk.getPos(), ticketLevel, holderIdentifier);
-                        }
-                        if (onEachLoad != null) {
-                            onEachLoad.accept(chunk);
-                        }
-                        if (loadedChunks.incrementAndGet() == requiredChunks) {
-                            try {
-                                if (onLoad != null) {
-                                    onLoad.accept(java.util.Collections.unmodifiableList(ret));
-                                }
-                            } finally {
-                                for (int i = 0, len = ret.size(); i < len; ++i) {
-                                    final ChunkPos chunkPos = ret.get(i).getPos();
-
-                                    chunkHolderManager.removeTicketAtLevel(ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.CHUNK_LOAD, chunkPos, ticketLevel, holderIdentifier);
-                                }
-                            }
-                        }
-                    };
-
-                    for (int cx = minChunkX; cx <= maxChunkX; ++cx) {
-                        for (int cz = minChunkZ; cz <= maxChunkZ; ++cz) {
-                            ca.spottedleaf.moonrise.common.PlatformHooks.get().scheduleChunkLoad(
-                                this, cx, cz, chunkStatus, true, priority, consumer
-                            );
-                        }
-                    }
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder moonrise$getViewDistanceHolder() {
-                    return this.viewDistanceHolder;
-                }
-
-                @Override
-                public final long moonrise$getLastMidTickFailure() {
-                    return this.lastMidTickFailure;
-                }
-
-                @Override
-                public final void moonrise$setLastMidTickFailure(final long time) {
-                    this.lastMidTickFailure = time;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.common.misc.NearbyPlayers moonrise$getNearbyPlayers() {
-                    return this.nearbyPlayers;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getLoadedChunks() {
-                    return this.loadedChunks;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getTickingChunks() {
-                    return this.tickingChunks;
-                }
-
-                @Override
-                public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getEntityTickingChunks() {
-                    return this.entityTickingChunks;
-                }
-
-                @Override
-                public final boolean moonrise$areChunksLoaded(final int fromX, final int fromZ, final int toX, final int toZ) {
-                    final ServerChunkCache chunkSource = this.chunkSource;
-
-                    for (int currZ = fromZ; currZ <= toZ; ++currZ) {
-                        for (int currX = fromX; currX <= toX; ++currX) {
-                            if (!chunkSource.hasChunk(currX, currZ)) {
-                                return false;
-                            }
-                        }
-                    }
-
-                    return true;
-                }
-
-               @Override
-               public final void moonrise$issueEmergencySave() {
-                   this.moonrise$getChunkTaskScheduler().chunkHolderManager.saveAllChunks(
-                       true, true, true, true
-                   );
-               }
+                this.moonrise$setEntityLookup(new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.server.ServerEntityLookup((ServerLevel)(Object)this, ((ServerLevel)(Object)this).new EntityCallbacks()));
+                this.chunkTaskScheduler = new ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler((ServerLevel)(Object)this);
+                this.entityDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController(
+                    new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController.EntityRegionFileStorage(
+                        new RegionStorageInfo(levelStorage.getLevelId(), dimension, "entities"),
+                        levelStorage.getDimensionPath(dimension).resolve("entities"),
+                        server.forceSynchronousWrites()
+                    ),
+                    this.chunkTaskScheduler
+                );
+                this.poiDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.PoiDataController((ServerLevel)(Object)this, this.chunkTaskScheduler);
+                this.chunkDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.ChunkDataController((ServerLevel)(Object)this, this.chunkTaskScheduler);
                 // Paper end - rewrite chunk system
-                // Paper start - chunk tick iteration
-                private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> playerTickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
-                private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap playerTickingRequests = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+                this.getCraftServer().addWorld(this.getWorld()); // CraftBukkit
+            }
 
-                @Override
-                public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getPlayerTickingChunks() {
-                    return this.playerTickingChunks;
-                }
+            // Paper start
+            @Override
+            public boolean hasChunk(int chunkX, int chunkZ) {
+                return this.getChunkSource().getChunkAtIfLoadedImmediately(chunkX, chunkZ) != null;
+        """);
+        source.insert("after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)", """
+            // Paper end
+        """);
+        //?} else {
+        /*source.insert("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)", """
+            // CraftBukkit start
+            private final ResourceKey<LevelStem> typeKey;
+            public final String bukkitName;
+            public final UUID uuid;
+            public final net.minecraft.server.level.progress.LevelLoadListener levelLoadListener;
+            private final net.minecraft.world.level.gamerules.GameRules gameRules;
+            private final WeatherData weatherData;
+            public final net.minecraft.world.level.timers.TimerQueue<net.minecraft.server.MinecraftServer> scheduledEvents;
+            public final WorldGenSettings worldGenSettings;
+            private @Nullable ServerClockManager clockManager;
+            public boolean hasPhysicsEvent = true; // Paper - BlockPhysicsEvent
+            public boolean hasEntityMoveEvent; // Paper - Add EntityMoveEvent
+            private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();
+            public final org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer persistentDataContainer = new org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer(DATA_TYPE_REGISTRY);
+            private final alternate.current.wire.WireHandler wireHandler = new alternate.current.wire.WireHandler(this); // Paper - optimize redstone (Alternate Current)
 
-                @Override
-                public final void moonrise$markChunkForPlayerTicking(final LevelChunk chunk) {
-                    final ChunkPos pos = chunk.getPos();
-                    if (!this.playerTickingRequests.containsKey(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(pos))) {
-                        return;
-                    }
+            @Override
+            public @Nullable LevelChunk getChunkIfLoaded(int x, int z) {
+                return this.chunkSource.getChunkAtIfLoadedImmediately(x, z); // Paper - Use getChunkAtIfLoadedImmediately
+            }
 
-                    this.playerTickingChunks.add(chunk);
-                }
+            @Override
+            public ResourceKey<LevelStem> getTypeKey() {
+                return this.typeKey;
+            }
 
-                @Override
-                public final void moonrise$removeChunkForPlayerTicking(final LevelChunk chunk) {
-                    this.playerTickingChunks.remove(chunk);
-                }
+            // Paper start
+            public final boolean areChunksLoadedForMove(AABB box) {
+                // copied code from collision methods, so that we can guarantee that they won't load chunks (we don't override
+                // CollisionGetter methods for VoxelShapes)
+                // be more strict too, add a block (dumb plugins in move events?)
+                int minBlockX = Mth.floor(box.minX - 1.0E-7) - 3;
+                int maxBlockX = Mth.floor(box.maxX + 1.0E-7) + 3;
 
-                @Override
-                public final void moonrise$addPlayerTickingRequest(final int chunkX, final int chunkZ) {
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread((ServerLevel)(Object)this, chunkX, chunkZ, "Cannot add ticking request async");
+                int minBlockZ = Mth.floor(box.minZ - 1.0E-7) - 3;
+                int maxBlockZ = Mth.floor(box.maxZ + 1.0E-7) + 3;
 
-                    final long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ);
+                int minChunkX = minBlockX >> 4;
+                int maxChunkX = maxBlockX >> 4;
 
-                    if (this.playerTickingRequests.addTo(chunkKey, 1) != 0) {
-                        // already added
-                        return;
-                    }
+                int minChunkZ = minBlockZ >> 4;
+                int maxChunkZ = maxBlockZ >> 4;
 
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkHolder = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)(ServerLevel)(Object)this).moonrise$getChunkTaskScheduler()
-                        .chunkHolderManager.getChunkHolder(chunkKey);
+                ServerChunkCache chunkProvider = this.getChunkSource();
 
-                    if (chunkHolder == null || !chunkHolder.isEntityTickingReady()) {
-                        return;
-                    }
-
-                    this.playerTickingChunks.add((LevelChunk)chunkHolder.getCurrentChunk());
-                }
-
-                @Override
-                public final void moonrise$removePlayerTickingRequest(final int chunkX, final int chunkZ) {
-                    ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread((ServerLevel)(Object)this, chunkX, chunkZ, "Cannot remove ticking request async");
-
-                    final long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ);
-                    final int val = this.playerTickingRequests.addTo(chunkKey, -1);
-
-                    if (val <= 0) {
-                        throw new IllegalStateException("Negative counter");
-                    }
-
-                    if (val != 1) {
-                        // still has at least one request
-                        return;
-                    }
-
-                    this.playerTickingRequests.remove(chunkKey);
-
-                    final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkHolder = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)(ServerLevel)(Object)this).moonrise$getChunkTaskScheduler()
-                        .chunkHolderManager.getChunkHolder(chunkKey);
-
-                    if (chunkHolder == null || !chunkHolder.isEntityTickingReady()) {
-                        return;
-                    }
-
-                    this.playerTickingChunks.remove((LevelChunk)chunkHolder.getCurrentChunk());
-                }
-                // Paper end - chunk tick iteration
-
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/levelData", """
-                    final WorldGenSettings worldGenSettings, // CraftBukkit
-            """);
-            source.insert("after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/tickTime", """
-                    // Paper start - add parameters
-                    , ResourceKey<LevelStem> typeKey,
-                    org.bukkit.World.Environment env,
-                    org.bukkit.generator.ChunkGenerator gen,
-                    org.bukkit.generator.BiomeProvider biomeProvider,
-                    SavedDataStorage savedDataStorage,
-                    io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData
-                    // Paper end - add parameters
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call type", """
-                    // CraftBukkit start
-                    final io.papermc.paper.world.saveddata.PaperLevelOverrides levelData = loadedWorldData.levelOverrides();
-                    savedDataStorage.set(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE, levelData);
-                    savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldMetadata.TYPE, new io.papermc.paper.world.saveddata.PaperWorldMetadata(loadedWorldData.uuid()));
-                    savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE, loadedWorldData.pdc() == null ? io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE.constructor().get() : loadedWorldData.pdc());
-                    final GameRules gameRules = new GameRules(server.getWorldData().enabledFeatures(), savedDataStorage.computeIfAbsent(net.minecraft.world.level.gamerules.GameRuleMap.TYPE));
-                    this.gameRules = gameRules;
-                    super(levelData, dimension, server.registryAccess(), levelStem.type(), false, server.getMaxChainedNeighborUpdates(), loadedWorldData.bukkitName(), gen, biomeProvider, env, () -> server.paperConfigurations.createWorldConfig(io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(server, dimension, gameRules)), executor); // Paper - create paper world configs // Paper - Anti-Xray - Pass executor
-                    this.weatherData = savedDataStorage.computeIfAbsent(WeatherData.TYPE);
-                    this.weatherData.setLevel(this);
-                    this.typeKey = typeKey;
-                    this.bukkitName = loadedWorldData.bukkitName();
-                    this.uuid = loadedWorldData.uuid();
-                    this.levelLoadListener = new net.minecraft.server.level.progress.LoggingLevelLoadListener(false, this);
-                    this.worldGenSettings = worldGenSettings;
-                    this.scheduledEvents = savedDataStorage.computeIfAbsent(net.minecraft.world.level.timers.TimerQueue.TYPE);
-                    // CraftBukkit end
-            """);
-            source.insert("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call forceSynchronousWrites", """
-                    // CraftBukkit start
-                    // Paper start - per-world time
-                    if (!io.papermc.paper.configuration.GlobalConfiguration.get().time.affectsAllWorlds) {
-                        this.clockManager = savedDataStorage.computeIfAbsent(net.minecraft.world.clock.ServerClockManager.TYPE); // Paper - per-world time
-                        this.clockManager.init(server, this); // Paper - per-world time
-                    }
-                    // Paper end - per-world time
-                    if (loadedWorldData.pdc() != null) {
-                        this.persistentDataContainer.putAll(loadedWorldData.pdc().persistentData().toTagCompound());
-                    }
-
-                    if (biomeProvider != null) {
-                        net.minecraft.world.level.biome.BiomeSource biomeSource = new org.bukkit.craftbukkit.generator.CustomWorldChunkManager(this.getWorld(), biomeProvider, generator.getBiomeSource()); // Paper - add vanillaBiomeProvider
-                        if (generator instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noiseBased) {
-                            generator = new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(biomeSource, noiseBased.generatorSettings());
-                        } else if (generator instanceof net.minecraft.world.level.levelgen.FlatLevelSource flatLevel) {
-                            generator = new net.minecraft.world.level.levelgen.FlatLevelSource(flatLevel.settings(), biomeSource);
+                for (int cx = minChunkX; cx <= maxChunkX; ++cx) {
+                    for (int cz = minChunkZ; cz <= maxChunkZ; ++cz) {
+                        if (chunkProvider.getChunkAtIfLoadedImmediately(cx, cz) == null) {
+                            return false;
                         }
                     }
-
-                    if (gen != null) {
-                        generator = new org.bukkit.craftbukkit.generator.CustomChunkGenerator(this, generator, gen);
-                    }
-                    // CraftBukkit end
-            """);
-            source.replace("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/entityStorage", "after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/new ServerLevel.EntityCallbacks", """
-                    // Paper - rewrite chunk system
-            """);
-            source.replace("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call getViewDistance", "after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call getSimulationDistance", """
-                        this.paperConfig().chunks.viewDistance.or(server.getPlayerList().getViewDistance()), // Paper - per world view distance
-                        this.paperConfig().chunks.simulationDistance.or(server.getPlayerList().getSimulationDistance()), // Paper - per world simulation distance
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/member_reference", """
-                        null // Paper - rewrite chunk system
-                        , savedDataStorage // Paper - initialize SavedDataStorage earlier
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call prepareWeather", """
-                        this.prepareWeather(this.weatherData); // Paper - per-level WeatherData
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call getWorldGenSettings", "");
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call chunkScanner", """
-                        getTypeKey(), // Paper - pass level stem
-                        this.chunkSource.chunkScanner() instanceof ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkMapChunkScanAccess chunkMapScanAccess ? chunkMapScanAccess.withPriority(ca.spottedleaf.concurrentutil.util.Priority.BLOCKING) : this.chunkSource.chunkScanner(), // Paper - rewrite chunk system - StructureCheck joins on its scans from the main thread, so schedule them at blocking priority
-            """);
-            source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/new ServerWaypointManager", """
-                    this.waypointManager = new ServerWaypointManager(this); // Paper - optimize ServerWaypointManager with locator bar disabled
-            """);
-            source.insert("after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)/call updateSkyBrightness", """
-                    // Paper start - rewrite chunk system
-                    this.moonrise$setEntityLookup(new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.server.ServerEntityLookup((ServerLevel)(Object)this, ((ServerLevel)(Object)this).new EntityCallbacks()));
-                    this.chunkTaskScheduler = new ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler((ServerLevel)(Object)this);
-                    this.entityDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController(
-                        new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController.EntityRegionFileStorage(
-                            new RegionStorageInfo(levelStorage.getLevelId(), dimension, "entities"),
-                            levelStorage.getDimensionPath(dimension).resolve("entities"),
-                            server.forceSynchronousWrites()
-                        ),
-                        this.chunkTaskScheduler
-                    );
-                    this.poiDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.PoiDataController((ServerLevel)(Object)this, this.chunkTaskScheduler);
-                    this.chunkDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.ChunkDataController((ServerLevel)(Object)this, this.chunkTaskScheduler);
-                    // Paper end - rewrite chunk system
-                    this.getCraftServer().addWorld(this.getWorld()); // CraftBukkit
                 }
 
-                // Paper start
-                @Override
-                public boolean hasChunk(int chunkX, int chunkZ) {
-                    return this.getChunkSource().getChunkAtIfLoadedImmediately(chunkX, chunkZ) != null;
-            """);
-            source.insert("after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, List<CustomSpawner>, boolean)", """
-                // Paper end
-            """);
-        }
+                return true;
+            }
+
+            public final void loadChunksForMoveAsync(AABB box, ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                     java.util.function.Consumer<List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                // Paper - rewrite chunk system
+                int minBlockX = Mth.floor(box.minX - 1.0E-7) - 3;
+                int minBlockZ = Mth.floor(box.minZ - 1.0E-7) - 3;
+
+                int maxBlockX = Mth.floor(box.maxX + 1.0E-7) + 3;
+                int maxBlockZ = Mth.floor(box.maxZ + 1.0E-7) + 3;
+
+                int minChunkX = minBlockX >> 4;
+                int minChunkZ = minBlockZ >> 4;
+
+                int maxChunkX = maxBlockX >> 4;
+                int maxChunkZ = maxBlockZ >> 4;
+
+                this.loadChunks(minChunkX, minChunkZ, maxChunkX, maxChunkZ, priority, onLoad);
+            }
+
+            public final void loadChunks(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ,
+                                         ca.spottedleaf.concurrentutil.util.Priority priority,
+                                         java.util.function.Consumer<List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, priority, onLoad); // Paper - rewrite chunk system
+            }
+            // Paper end
+
+            // Paper start - optimise getPlayerByUUID
+            @Nullable
+            @Override
+            public Player getPlayerByUUID(java.util.UUID uuid) {
+                final Player player = this.getServer().getPlayerList().getPlayer(uuid);
+                return player != null && player.level() == this ? player : null;
+            }
+            // Paper end - optimise getPlayerByUUID
+            // Paper start - rewrite chunk system
+            private final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder viewDistanceHolder = new ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder();
+            private final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader chunkLoader = new ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader((ServerLevel)(Object)this);
+            private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController entityDataController;
+            private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.PoiDataController poiDataController;
+            private final ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.ChunkDataController chunkDataController;
+            private final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler;
+            private long lastMidTickFailure;
+            private long tickedBlocksOrFluids;
+            private final ca.spottedleaf.moonrise.common.misc.NearbyPlayers nearbyPlayers = new ca.spottedleaf.moonrise.common.misc.NearbyPlayers((ServerLevel)(Object)this);
+            private static final LevelChunk[] EMPTY_LEVEL_CHUNKS = new LevelChunk[0];
+            private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> loadedChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
+            private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> tickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
+            private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> entityTickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
+
+            @Override
+            public final LevelChunk moonrise$getFullChunkIfLoaded(final int chunkX, final int chunkZ) {
+                return this.chunkSource.getChunkNow(chunkX, chunkZ);
+            }
+
+            @Override
+            public final ChunkAccess moonrise$getAnyChunkIfLoaded(final int chunkX, final int chunkZ) {
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder newChunkHolder = this.moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolder(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ));
+                if (newChunkHolder == null) {
+                    return null;
+                }
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder.ChunkCompletion lastCompletion = newChunkHolder.getLastChunkCompletion();
+                return lastCompletion == null ? null : lastCompletion.chunk();
+            }
+
+            @Override
+            public final ChunkAccess moonrise$getSpecificChunkIfLoaded(final int chunkX, final int chunkZ, final net.minecraft.world.level.chunk.status.ChunkStatus leastStatus) {
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder newChunkHolder = this.moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolder(chunkX, chunkZ);
+                if (newChunkHolder == null) {
+                    return null;
+                }
+                return newChunkHolder.getChunkIfPresentUnchecked(leastStatus);
+            }
+
+            @Override
+            public final void moonrise$midTickTasks() {
+                ((ca.spottedleaf.moonrise.patches.chunk_system.server.ChunkSystemMinecraftServer)this.server).moonrise$executeMidTickTasks();
+            }
+
+            @Override
+            public final ChunkAccess moonrise$syncLoadNonFull(final int chunkX, final int chunkZ, final net.minecraft.world.level.chunk.status.ChunkStatus status) {
+                return this.moonrise$getChunkTaskScheduler().syncLoadNonFull(chunkX, chunkZ, status);
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler moonrise$getChunkTaskScheduler() {
+                return this.chunkTaskScheduler;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController  moonrise$getChunkDataController() {
+                return this.chunkDataController;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController moonrise$getPoiChunkDataController() {
+                return this.poiDataController;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController moonrise$getEntityChunkDataController() {
+                return this.entityDataController;
+            }
+
+            @Override
+            public final int moonrise$getRegionChunkShift() {
+                return io.papermc.paper.threadedregions.TickRegions.getRegionChunkShift();
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader moonrise$getPlayerChunkLoader() {
+                return this.chunkLoader;
+            }
+
+            @Override
+            public final void moonrise$loadChunksAsync(final BlockPos pos, final int radiusBlocks,
+                                                       final ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                       final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                this.moonrise$loadChunksAsync(
+                    (pos.getX() - radiusBlocks) >> 4,
+                    (pos.getX() + radiusBlocks) >> 4,
+                    (pos.getZ() - radiusBlocks) >> 4,
+                    (pos.getZ() + radiusBlocks) >> 4,
+                    priority, onLoad
+                );
+            }
+
+            @Override
+            public final void moonrise$loadChunksAsync(final BlockPos pos, final int radiusBlocks,
+                                                       final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                       final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                this.moonrise$loadChunksAsync(
+                    (pos.getX() - radiusBlocks) >> 4,
+                    (pos.getX() + radiusBlocks) >> 4,
+                    (pos.getZ() - radiusBlocks) >> 4,
+                    (pos.getZ() + radiusBlocks) >> 4,
+                    chunkStatus, priority, onLoad
+                );
+            }
+
+            @Override
+            public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
+                                                       final ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                       final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, priority, onLoad);
+            }
+
+            @Override
+            public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
+                                                       final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                       final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+                this.moonrise$loadChunksAsync(minChunkX, maxChunkX, minChunkZ, maxChunkZ, chunkStatus, priority, onLoad, null);
+            }
+
+            @Override
+            public final void moonrise$loadChunksAsync(final int minChunkX, final int maxChunkX, final int minChunkZ, final int maxChunkZ,
+                                                       final net.minecraft.world.level.chunk.status.ChunkStatus chunkStatus, final ca.spottedleaf.concurrentutil.util.Priority priority,
+                                                       final java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad, final java.util.function.Consumer<net.minecraft.world.level.chunk.ChunkAccess> onEachLoad) {
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler = this.moonrise$getChunkTaskScheduler();
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager chunkHolderManager = chunkTaskScheduler.chunkHolderManager;
+
+                final int requiredChunks = (maxChunkX - minChunkX + 1) * (maxChunkZ - minChunkZ + 1);
+                final java.util.concurrent.atomic.AtomicInteger loadedChunks = new java.util.concurrent.atomic.AtomicInteger();
+                final Long holderIdentifier = ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.getNextChunkLoadId();
+                final int ticketLevel = ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.getTicketLevel(chunkStatus);
+
+                final List<ChunkAccess> ret = new ArrayList<>(requiredChunks);
+
+                final java.util.function.Consumer<net.minecraft.world.level.chunk.ChunkAccess> consumer = (final ChunkAccess chunk) -> {
+                    if (chunk != null) {
+                        synchronized (ret) {
+                            ret.add(chunk);
+                        }
+                        chunkHolderManager.addTicketAtLevel(ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.CHUNK_LOAD, chunk.getPos(), ticketLevel, holderIdentifier);
+                    }
+                    if (onEachLoad != null) {
+                        onEachLoad.accept(chunk);
+                    }
+                    if (loadedChunks.incrementAndGet() == requiredChunks) {
+                        try {
+                            if (onLoad != null) {
+                                onLoad.accept(java.util.Collections.unmodifiableList(ret));
+                            }
+                        } finally {
+                            for (int i = 0, len = ret.size(); i < len; ++i) {
+                                final ChunkPos chunkPos = ret.get(i).getPos();
+
+                                chunkHolderManager.removeTicketAtLevel(ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.CHUNK_LOAD, chunkPos, ticketLevel, holderIdentifier);
+                            }
+                        }
+                    }
+                };
+
+                for (int cx = minChunkX; cx <= maxChunkX; ++cx) {
+                    for (int cz = minChunkZ; cz <= maxChunkZ; ++cz) {
+                        ca.spottedleaf.moonrise.common.PlatformHooks.get().scheduleChunkLoad(
+                            this, cx, cz, chunkStatus, true, priority, consumer
+                        );
+                    }
+                }
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder moonrise$getViewDistanceHolder() {
+                return this.viewDistanceHolder;
+            }
+
+            @Override
+            public final long moonrise$getLastMidTickFailure() {
+                return this.lastMidTickFailure;
+            }
+
+            @Override
+            public final void moonrise$setLastMidTickFailure(final long time) {
+                this.lastMidTickFailure = time;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.common.misc.NearbyPlayers moonrise$getNearbyPlayers() {
+                return this.nearbyPlayers;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getLoadedChunks() {
+                return this.loadedChunks;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getTickingChunks() {
+                return this.tickingChunks;
+            }
+
+            @Override
+            public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getEntityTickingChunks() {
+                return this.entityTickingChunks;
+            }
+
+            @Override
+            public final boolean moonrise$areChunksLoaded(final int fromX, final int fromZ, final int toX, final int toZ) {
+                final ServerChunkCache chunkSource = this.chunkSource;
+
+                for (int currZ = fromZ; currZ <= toZ; ++currZ) {
+                    for (int currX = fromX; currX <= toX; ++currX) {
+                        if (!chunkSource.hasChunk(currX, currZ)) {
+                            return false;
+                        }
+                    }
+                }
+
+                return true;
+            }
+
+           @Override
+           public final void moonrise$issueEmergencySave() {
+               this.moonrise$getChunkTaskScheduler().chunkHolderManager.saveAllChunks(
+                   true, true, true, true
+               );
+           }
+            // Paper end - rewrite chunk system
+            // Paper start - chunk tick iteration
+            private final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> playerTickingChunks = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_LEVEL_CHUNKS);
+            private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap playerTickingRequests = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+
+            @Override
+            public final ca.spottedleaf.moonrise.common.list.ReferenceList<LevelChunk> moonrise$getPlayerTickingChunks() {
+                return this.playerTickingChunks;
+            }
+
+            @Override
+            public final void moonrise$markChunkForPlayerTicking(final LevelChunk chunk) {
+                final ChunkPos pos = chunk.getPos();
+                if (!this.playerTickingRequests.containsKey(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(pos))) {
+                    return;
+                }
+
+                this.playerTickingChunks.add(chunk);
+            }
+
+            @Override
+            public final void moonrise$removeChunkForPlayerTicking(final LevelChunk chunk) {
+                this.playerTickingChunks.remove(chunk);
+            }
+
+            @Override
+            public final void moonrise$addPlayerTickingRequest(final int chunkX, final int chunkZ) {
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread((ServerLevel)(Object)this, chunkX, chunkZ, "Cannot add ticking request async");
+
+                final long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ);
+
+                if (this.playerTickingRequests.addTo(chunkKey, 1) != 0) {
+                    // already added
+                    return;
+                }
+
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkHolder = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)(ServerLevel)(Object)this).moonrise$getChunkTaskScheduler()
+                    .chunkHolderManager.getChunkHolder(chunkKey);
+
+                if (chunkHolder == null || !chunkHolder.isEntityTickingReady()) {
+                    return;
+                }
+
+                this.playerTickingChunks.add((LevelChunk)chunkHolder.getCurrentChunk());
+            }
+
+            @Override
+            public final void moonrise$removePlayerTickingRequest(final int chunkX, final int chunkZ) {
+                ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread((ServerLevel)(Object)this, chunkX, chunkZ, "Cannot remove ticking request async");
+
+                final long chunkKey = ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkKey(chunkX, chunkZ);
+                final int val = this.playerTickingRequests.addTo(chunkKey, -1);
+
+                if (val <= 0) {
+                    throw new IllegalStateException("Negative counter");
+                }
+
+                if (val != 1) {
+                    // still has at least one request
+                    return;
+                }
+
+                this.playerTickingRequests.remove(chunkKey);
+
+                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkHolder = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)(ServerLevel)(Object)this).moonrise$getChunkTaskScheduler()
+                    .chunkHolderManager.getChunkHolder(chunkKey);
+
+                if (chunkHolder == null || !chunkHolder.isEntityTickingReady()) {
+                    return;
+                }
+
+                this.playerTickingChunks.remove((LevelChunk)chunkHolder.getCurrentChunk());
+            }
+            // Paper end - chunk tick iteration
+
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/levelData", """
+                final WorldGenSettings worldGenSettings, // CraftBukkit
+        """);
+        source.insert("after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/tickTime", """
+                // Paper start - add parameters
+                , ResourceKey<LevelStem> typeKey,
+                org.bukkit.World.Environment env,
+                org.bukkit.generator.ChunkGenerator gen,
+                org.bukkit.generator.BiomeProvider biomeProvider,
+                SavedDataStorage savedDataStorage,
+                io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData
+                // Paper end - add parameters
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call type", """
+                // CraftBukkit start
+                final io.papermc.paper.world.saveddata.PaperLevelOverrides levelData = loadedWorldData.levelOverrides();
+                savedDataStorage.set(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE, levelData);
+                savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldMetadata.TYPE, new io.papermc.paper.world.saveddata.PaperWorldMetadata(loadedWorldData.uuid()));
+                savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE, loadedWorldData.pdc() == null ? io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE.constructor().get() : loadedWorldData.pdc());
+                final GameRules gameRules = new GameRules(server.getWorldData().enabledFeatures(), savedDataStorage.computeIfAbsent(net.minecraft.world.level.gamerules.GameRuleMap.TYPE));
+                this.gameRules = gameRules;
+                super(levelData, dimension, server.registryAccess(), levelStem.type(), false, isDebug, biomeZoomSeed, server.getMaxChainedNeighborUpdates(), loadedWorldData.bukkitName(), gen, biomeProvider, env, spigotConfig -> server.paperConfigurations.createWorldConfig(io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(server.storageSource.getDimensionPath(dimension), dimension.identifier(), spigotConfig, server.registryAccess(), gameRules)), executor); // Paper - create paper world configs // Paper - Anti-Xray - Pass executor
+                this.weatherData = savedDataStorage.computeIfAbsent(WeatherData.TYPE);
+                this.weatherData.setLevel(this);
+                this.typeKey = typeKey;
+                this.bukkitName = loadedWorldData.bukkitName();
+                this.uuid = loadedWorldData.uuid();
+                this.levelLoadListener = new net.minecraft.server.level.progress.LoggingLevelLoadListener(false, this);
+                this.worldGenSettings = worldGenSettings;
+                this.scheduledEvents = savedDataStorage.computeIfAbsent(net.minecraft.world.level.timers.TimerQueue.TYPE);
+                // CraftBukkit end
+        """);
+        source.insert("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call forceSynchronousWrites", """
+                // CraftBukkit start
+                // Paper start - per-world time
+                if (!io.papermc.paper.configuration.GlobalConfiguration.get().time.affectsAllWorlds) {
+                    this.clockManager = savedDataStorage.computeIfAbsent(net.minecraft.world.clock.ServerClockManager.TYPE); // Paper - per-world time
+                    this.clockManager.init(server, this); // Paper - per-world time
+                }
+                // Paper end - per-world time
+                if (loadedWorldData.pdc() != null) {
+                    this.persistentDataContainer.putAll(loadedWorldData.pdc().persistentData().toTagCompound());
+                }
+
+                if (biomeProvider != null) {
+                    net.minecraft.world.level.biome.BiomeSource biomeSource = new org.bukkit.craftbukkit.generator.CustomWorldChunkManager(this.getWorld(), biomeProvider, generator.getBiomeSource()); // Paper - add vanillaBiomeProvider
+                    if (generator instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noiseBased) {
+                        generator = new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(biomeSource, noiseBased.generatorSettings());
+                    } else if (generator instanceof net.minecraft.world.level.levelgen.FlatLevelSource flatLevel) {
+                        generator = new net.minecraft.world.level.levelgen.FlatLevelSource(flatLevel.settings(), biomeSource);
+                    }
+                }
+
+                if (gen != null) {
+                    generator = new org.bukkit.craftbukkit.generator.CustomChunkGenerator(this, generator, gen);
+                }
+                // CraftBukkit end
+        """);
+        source.replace("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/entityStorage", "after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/new ServerLevel.EntityCallbacks", """
+                // Paper - rewrite chunk system
+        """);
+        source.replace("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call getViewDistance", "after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call getSimulationDistance", """
+                    this.spigotConfig.viewDistance, // Spigot
+                    this.spigotConfig.simulationDistance, // Spigot
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/member_reference", """
+                    null // Paper - rewrite chunk system
+                    , savedDataStorage // Paper - initialize SavedDataStorage earlier
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call prepareWeather", """
+                    this.prepareWeather(this.weatherData); // Paper - per-level WeatherData
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call getWorldGenSettings", "");
+        source.insert("before ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call chunkScanner", """
+                    getTypeKey(), // Paper - pass level stem
+        """);
+        source.replace("ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/new ServerWaypointManager", """
+                this.waypointManager = new ServerWaypointManager(this); // Paper - optimize ServerWaypointManager with locator bar disabled
+        """);
+        source.insert("after ServerLevel/<init>(MinecraftServer, Executor, LevelStorageSource.LevelStorageAccess, ServerLevelData, ResourceKey<Level>, LevelStem, boolean, long, List<CustomSpawner>, boolean)/call updateSkyBrightness", """
+                // Paper start - rewrite chunk system
+                this.moonrise$setEntityLookup(new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.server.ServerEntityLookup((ServerLevel)(Object)this, ((ServerLevel)(Object)this).new EntityCallbacks()));
+                this.chunkTaskScheduler = new ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler((ServerLevel)(Object)this);
+                this.entityDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController(
+                    new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.EntityDataController.EntityRegionFileStorage(
+                        new RegionStorageInfo(levelStorage.getLevelId(), dimension, "entities"),
+                        levelStorage.getDimensionPath(dimension).resolve("entities"),
+                        server.forceSynchronousWrites()
+                    ),
+                    this.chunkTaskScheduler
+                );
+                this.poiDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.PoiDataController((ServerLevel)(Object)this, this.chunkTaskScheduler);
+                this.chunkDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.ChunkDataController((ServerLevel)(Object)this, this.chunkTaskScheduler);
+                // Paper end - rewrite chunk system
+                this.getCraftServer().addWorld(this.getWorld()); // CraftBukkit
+        """);
+        source.insert("before ServerLevel/getNextEntityId()", """
+            // Paper start
+            @Override
+            public boolean hasChunk(int chunkX, int chunkZ) {
+                return this.getChunkSource().getChunkAtIfLoadedImmediately(chunkX, chunkZ) != null;
+            }
+            // Paper end
+
+        """);
+        *///?}
         source.replace("ServerLevel/clockManager()/call clockManager", """
                 return io.papermc.paper.configuration.GlobalConfiguration.get().time.affectsAllWorlds ? this.server.clockManager() : this.clockManager; // Paper - per-world time
         """);
@@ -1030,21 +1030,21 @@ public final class ServerLevel implements SourceMixin {
         source.replace("ServerLevel/tick(BooleanSupplier)/call wakeUpAllPlayers", """
                     if (event == null || !event.isCancelled()) this.wakeUpAllPlayers(); // Paper - per-world time - only wake up players if time skip event is not cancelled
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerLevel/tick(BooleanSupplier)/access blockTicks", """
-                        this.blockTicks.tick(tick, paperConfig().environment.maxBlockTicks, this::tickBlock); // Paper - configurable max block ticks
-            """);
-            source.replace("ServerLevel/tick(BooleanSupplier)/access fluidTicks", """
-                        this.fluidTicks.tick(tick, paperConfig().environment.maxFluidTicks, this::tickFluid); // Paper - configurable max fluid ticks
-            """);
-        } else {
-            source.replace("ServerLevel/tick(BooleanSupplier)/access blockTicks", """
-                        this.blockTicks.tick(gameTime, paperConfig().environment.maxBlockTicks, this::tickBlock); // Paper - configurable max block ticks
-            """);
-            source.replace("ServerLevel/tick(BooleanSupplier)/access fluidTicks", """
-                        this.fluidTicks.tick(gameTime, paperConfig().environment.maxFluidTicks, this::tickFluid); // Paper - configurable max fluid ticks
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ServerLevel/tick(BooleanSupplier)/access blockTicks", """
+                    this.blockTicks.tick(gameTime, paperConfig().environment.maxBlockTicks, this::tickBlock); // Paper - configurable max block ticks
+        """);
+        source.replace("ServerLevel/tick(BooleanSupplier)/access fluidTicks", """
+                    this.fluidTicks.tick(gameTime, paperConfig().environment.maxFluidTicks, this::tickFluid); // Paper - configurable max fluid ticks
+        """);
+        //?} else {
+        /*source.replace("ServerLevel/tick(BooleanSupplier)/access blockTicks", """
+                    this.blockTicks.tick(tick, paperConfig().environment.maxBlockTicks, this::tickBlock); // Paper - configurable max block ticks
+        """);
+        source.replace("ServerLevel/tick(BooleanSupplier)/access fluidTicks", """
+                    this.fluidTicks.tick(tick, paperConfig().environment.maxFluidTicks, this::tickFluid); // Paper - configurable max fluid ticks
+        """);
+        *///?}
         source.replace("ServerLevel/tick(BooleanSupplier)/call hasActiveTickets", """
                 boolean isActive = !paperConfig().unsupportedSettings.disableWorldTickingWhenEmpty || this.chunkSource.hasActiveTickets(); // CraftBukkit - this prevents entity cleanup, other issues on servers with no players // Paper - restore this
         """);
@@ -1055,17 +1055,17 @@ public final class ServerLevel implements SourceMixin {
         source.insert("after ServerLevel/tick(BooleanSupplier)/call forEach", """
                     if (this.paperConfig().unsupportedSettings.ticking.blockEntities) { // Paper - option to disable ticking
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after ServerLevel/tick(BooleanSupplier)/call pop [7/9]", """
-                        } // Paper - option to disable ticking
-                        this.spigotConfig.currentPrimedTnt = 0; // Spigot
-            """);
-        } else {
-            source.insert("after ServerLevel/tick(BooleanSupplier)/call pop [7/9]", """
-                        } // Paper - option to disable ticking
-                        this.currentPrimedTnt = 0; // Paper - max TNT per tick
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after ServerLevel/tick(BooleanSupplier)/call pop [7/9]", """
+                    } // Paper - option to disable ticking
+                    this.currentPrimedTnt = 0; // Paper - max TNT per tick
+        """);
+        //?} else {
+        /*source.insert("after ServerLevel/tick(BooleanSupplier)/call pop [7/9]", """
+                    } // Paper - option to disable ticking
+                    this.spigotConfig.currentPrimedTnt = 0; // Spigot
+        """);
+        *///?}
         source.replace("ServerLevel/tick(BooleanSupplier)/access entityManager", "        // Paper - rewrite chunk system\n");
         source.replace("ServerLevel/shouldTickBlocksAt(long)/call getDistanceManager", """
                 // Paper start - rewrite chunk system
@@ -1139,15 +1139,15 @@ public final class ServerLevel implements SourceMixin {
         source.replace("before ServerLevel/tickChunk(LevelChunk, int)/call getSections", "after ServerLevel/tickChunk(LevelChunk, int)/for_loop [2/3]", """
                     this.optimiseRandomTick(chunk, tickSpeed); // Paper - optimise random ticking
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerLevel/tickThunder(LevelChunk)/call nextInt", """
-                    if (!this.paperConfig().environment.disableThunder && raining && this.isThundering() && this.spigotConfig.thunderChance > 0 && this.random.nextInt(this.spigotConfig.thunderChance) == 0) { // Spigot // Paper - Option to disable thunder
-            """);
-        } else {
-            source.replace("ServerLevel/tickThunder(LevelChunk)/call nextInt", """
-                    if (!this.paperConfig().environment.disableThunder && raining && this.isThundering() && this.paperConfig().environment.thunderChance > 0 && this.random.nextInt(this.paperConfig().environment.thunderChance) == 0) { // Spigot // Paper - Option to disable thunder
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ServerLevel/tickThunder(LevelChunk)/call nextInt", """
+                if (!this.paperConfig().environment.disableThunder && raining && this.isThundering() && this.paperConfig().environment.thunderChance > 0 && this.random.nextInt(this.paperConfig().environment.thunderChance) == 0) { // Spigot // Paper - Option to disable thunder
+        """);
+        //?} else {
+        /*source.replace("ServerLevel/tickThunder(LevelChunk)/call nextInt", """
+                if (!this.paperConfig().environment.disableThunder && raining && this.isThundering() && this.spigotConfig.thunderChance > 0 && this.random.nextInt(this.spigotConfig.thunderChance) == 0) { // Spigot // Paper - Option to disable thunder
+        """);
+        *///?}
         source.replace("ServerLevel/tickThunder(LevelChunk)/call nextDouble", """
                             && this.random.nextDouble() < difficulty.getEffectiveDifficulty() * this.paperConfig().entities.spawning.skeletonHorseThunderSpawnChance.or(0.01) // Paper - Configurable spawn chances for skeleton horses
         """);
@@ -1272,29 +1272,29 @@ public final class ServerLevel implements SourceMixin {
                 entity.postTick(); // CraftBukkit
                 } else {entity.inactiveTick();} // Paper - EAR 2
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerLevel/tickNonPassenger(Entity)/call tickPassenger", """
-                        this.tickPassenger(entity, passenger, isActive); // Paper - EAR 2
+        //? if >= 26.4.1 {
+        source.replace("ServerLevel/tickNonPassenger(Entity)/call tickPassenger", "            this.tickPassenger(entity, passenger, isActive); // Paper - EAR 2\n");
+        source.insert("after ServerLevel/tickNonPassenger(Entity)/enhanced_for_loop", """
+                // Paper start - log detailed entity tick information
+                } finally {
+                    if (currentlyTickingEntity.get() == entity) {
+                        currentlyTickingEntity.lazySet(null);
                     }
-                    // Paper start - log detailed entity tick information
-                    } finally {
-                        if (currentlyTickingEntity.get() == entity) {
-                            currentlyTickingEntity.lazySet(null);
-                        }
-            """);
-            source.insert("after ServerLevel/tickNonPassenger(Entity)/enhanced_for_loop", "        // Paper end - log detailed entity tick information\n");
-        } else {
-            source.replace("ServerLevel/tickNonPassenger(Entity)/call tickPassenger", "            this.tickPassenger(entity, passenger, isActive); // Paper - EAR 2\n");
-            source.insert("after ServerLevel/tickNonPassenger(Entity)/enhanced_for_loop", """
-                    // Paper start - log detailed entity tick information
-                    } finally {
-                        if (currentlyTickingEntity.get() == entity) {
-                            currentlyTickingEntity.lazySet(null);
-                        }
+                }
+                // Paper end - log detailed entity tick information
+        """);
+        //?} else {
+        /*source.replace("ServerLevel/tickNonPassenger(Entity)/call tickPassenger", """
+                    this.tickPassenger(entity, passenger, isActive); // Paper - EAR 2
+                }
+                // Paper start - log detailed entity tick information
+                } finally {
+                    if (currentlyTickingEntity.get() == entity) {
+                        currentlyTickingEntity.lazySet(null);
                     }
-                    // Paper end - log detailed entity tick information
-            """);
-        }
+        """);
+        source.insert("after ServerLevel/tickNonPassenger(Entity)/enhanced_for_loop", "        // Paper end - log detailed entity tick information\n");
+        *///?}
         source.replace("ServerLevel/tickPassenger(Entity, Entity)/entity", """
             private void tickPassenger(final Entity vehicle, final Entity entity, final boolean isActive) { // Paper - EAR 2
         """);
@@ -1429,115 +1429,115 @@ public final class ServerLevel implements SourceMixin {
         source.replace("ServerLevel/tryAddFreshEntityWithPassengers(Entity)/call addFreshEntityWithPassengers", """
                 this.addFreshEntityWithPassengers(entity, reason); // CraftBukkit
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before ServerLevel/unload(LevelChunk)/call clearAllBlockEntities", """
-                    // Spigot start
-                    for (net.minecraft.world.level.block.entity.BlockEntity blockEntity : levelChunk.getBlockEntities().values()) {
-                        if (blockEntity instanceof net.minecraft.world.Container) {
-                            // Paper start - this area looks like it can load chunks, change the behavior
-                            // chests for example can apply physics to the world
-                            // so instead we just change the active container and call the event
-                            for (org.bukkit.entity.HumanEntity human : Lists.newArrayList(((net.minecraft.world.Container) blockEntity).getViewers())) {
-                                ((org.bukkit.craftbukkit.entity.CraftHumanEntity) human).getHandle().closeUnloadedInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED); // Paper - Inventory close reason
-                            }
-                            // Paper end - this area looks like it can load chunks, change the behavior
+        //? if >= 26.4.1 {
+        source.insert("before ServerLevel/unload(LevelChunk)/call clearAllBlockEntities", """
+                // Spigot start
+                for (net.minecraft.world.level.block.entity.BlockEntity blockEntity : levelChunk.getBlockEntities().values()) {
+                    if (blockEntity instanceof net.minecraft.world.Container) {
+                        // Paper start - this area looks like it can load chunks, change the behavior
+                        // chests for example can apply physics to the world
+                        // so instead we just change the active container and call the event
+                        for (org.bukkit.entity.HumanEntity human : com.google.common.collect.Lists.newArrayList(((net.minecraft.world.Container) blockEntity).getViewers())) {
+                            ((org.bukkit.craftbukkit.entity.CraftHumanEntity) human).getHandle().closeUnloadedInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED); // Paper - Inventory close reason
                         }
+                        // Paper end - this area looks like it can load chunks, change the behavior
                     }
-                    // Spigot end
-            """);
-            source.replace("ServerLevel/removePlayerImmediately(ServerPlayer, Entity.RemovalReason)/call remove", """
-                    player.remove(reason, null); // CraftBukkit - add Bukkit remove cause
+                }
+                // Spigot end
+        """);
+        source.replace("ServerLevel/removePlayerImmediately(ServerPlayer, Entity.RemovalReason)/call remove", """
+                player.remove(reason, null); // CraftBukkit - add Bukkit remove cause
+        """);
+        source.insert("before ServerLevel/destroyBlockProgress(int, BlockPos, int)", """
+            // CraftBukkit start
+            public boolean strikeLightning(Entity entitylightning) {
+                return this.strikeLightning(entitylightning, org.bukkit.event.weather.LightningStrikeEvent.Cause.UNKNOWN);
+            }
+
+            public boolean strikeLightning(Entity entitylightning, org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
+                org.bukkit.event.weather.LightningStrikeEvent lightning = org.bukkit.craftbukkit.event.CraftEventFactory.callLightningStrikeEvent((org.bukkit.entity.LightningStrike) entitylightning.getBukkitEntity(), cause);
+
+                if (lightning.isCancelled()) {
+                    return false;
                 }
 
+                return this.addFreshEntity(entitylightning);
+            }
+            // CraftBukkit end
+
+        """);
+        source.insert("before ServerLevel/destroyBlockProgress(int, BlockPos, int)/call getPlayers", """
                 // CraftBukkit start
-                public boolean strikeLightning(Entity entitylightning) {
-                    return this.strikeLightning(entitylightning, org.bukkit.event.weather.LightningStrikeEvent.Cause.UNKNOWN);
-                }
-
-                public boolean strikeLightning(Entity entitylightning, org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
-                    org.bukkit.event.weather.LightningStrikeEvent lightning = org.bukkit.craftbukkit.event.CraftEventFactory.callLightningStrikeEvent((org.bukkit.entity.LightningStrike) entitylightning.getBukkitEntity(), cause);
-
-                    if (lightning.isCancelled()) {
-                        return false;
-                    }
-
-                    return this.addFreshEntity(entitylightning);
-            """);
-            source.insert("after ServerLevel/removePlayerImmediately(ServerPlayer, Entity.RemovalReason)", "    // CraftBukkit end\n");
-            source.insert("before ServerLevel/destroyBlockProgress(int, BlockPos, int)/call getPlayers", """
-                    // CraftBukkit start
-                    Player breakerPlayer = null;
-                    Entity entity = this.getEntity(id);
-                    if (entity instanceof Player) breakerPlayer = (Player) entity;
-                    // CraftBukkit end
-
-                    // Paper start - Add BlockBreakProgressUpdateEvent
-                    // If a plugin is using this method to send destroy packets for a client-side only entity id, no block progress occurred on the server.
-                    // Hence, do not call the event.
-                    if (entity != null) {
-                        float progressFloat = Mth.clamp(progress, 0, 10) / 10.0f;
-                        org.bukkit.craftbukkit.block.CraftBlock bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this, blockPos);
-                        new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(bukkitBlock, progressFloat, entity.getBukkitEntity())
-                            .callEvent();
-                    }
-                    // Paper end - Add BlockBreakProgressUpdateEvent
-            """);
-        } else {
-            source.insert("before ServerLevel/unload(LevelChunk)/call clearAllBlockEntities", """
-                    // Spigot start
-                    for (net.minecraft.world.level.block.entity.BlockEntity blockEntity : levelChunk.getBlockEntities().values()) {
-                        if (blockEntity instanceof net.minecraft.world.Container) {
-                            // Paper start - this area looks like it can load chunks, change the behavior
-                            // chests for example can apply physics to the world
-                            // so instead we just change the active container and call the event
-                            for (org.bukkit.entity.HumanEntity human : com.google.common.collect.Lists.newArrayList(((net.minecraft.world.Container) blockEntity).getViewers())) {
-                                ((org.bukkit.craftbukkit.entity.CraftHumanEntity) human).getHandle().closeUnloadedInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED); // Paper - Inventory close reason
-                            }
-                            // Paper end - this area looks like it can load chunks, change the behavior
-                        }
-                    }
-                    // Spigot end
-            """);
-            source.replace("ServerLevel/removePlayerImmediately(ServerPlayer, Entity.RemovalReason)/call remove", """
-                    player.remove(reason, null); // CraftBukkit - add Bukkit remove cause
-            """);
-            source.insert("before ServerLevel/destroyBlockProgress(int, BlockPos, int)", """
-                // CraftBukkit start
-                public boolean strikeLightning(Entity entitylightning) {
-                    return this.strikeLightning(entitylightning, org.bukkit.event.weather.LightningStrikeEvent.Cause.UNKNOWN);
-                }
-
-                public boolean strikeLightning(Entity entitylightning, org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
-                    org.bukkit.event.weather.LightningStrikeEvent lightning = org.bukkit.craftbukkit.event.CraftEventFactory.callLightningStrikeEvent((org.bukkit.entity.LightningStrike) entitylightning.getBukkitEntity(), cause);
-
-                    if (lightning.isCancelled()) {
-                        return false;
-                    }
-
-                    return this.addFreshEntity(entitylightning);
-                }
+                Player breakerPlayer = null;
+                Entity entity = this.getEntity(id);
+                if (entity instanceof Player) breakerPlayer = (Player) entity;
                 // CraftBukkit end
 
-            """);
-            source.insert("before ServerLevel/destroyBlockProgress(int, BlockPos, int)/call getPlayers", """
-                    // CraftBukkit start
-                    Player breakerPlayer = null;
-                    Entity entity = this.getEntity(id);
-                    if (entity instanceof Player) breakerPlayer = (Player) entity;
-                    // CraftBukkit end
-
-                    // Paper start - Add BlockBreakProgressUpdateEvent
-                    // If a plugin is using this method to send destroy packets for a client-side only entity id, no block progress occurred on the server.
-                    // Hence, do not call the event.
-                    if (entity != null) {
-                        float progressFloat = Math.clamp(progress, 0, 10) / 10.0f;
-                        org.bukkit.craftbukkit.block.CraftBlock bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this, blockPos);
-                        new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(bukkitBlock, progressFloat, entity.getBukkitEntity())
-                            .callEvent();
+                // Paper start - Add BlockBreakProgressUpdateEvent
+                // If a plugin is using this method to send destroy packets for a client-side only entity id, no block progress occurred on the server.
+                // Hence, do not call the event.
+                if (entity != null) {
+                    float progressFloat = Math.clamp(progress, 0, 10) / 10.0f;
+                    org.bukkit.craftbukkit.block.CraftBlock bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this, blockPos);
+                    new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(bukkitBlock, progressFloat, entity.getBukkitEntity())
+                        .callEvent();
+                }
+                // Paper end - Add BlockBreakProgressUpdateEvent
+        """);
+        //?} else {
+        /*source.insert("before ServerLevel/unload(LevelChunk)/call clearAllBlockEntities", """
+                // Spigot start
+                for (net.minecraft.world.level.block.entity.BlockEntity blockEntity : levelChunk.getBlockEntities().values()) {
+                    if (blockEntity instanceof net.minecraft.world.Container) {
+                        // Paper start - this area looks like it can load chunks, change the behavior
+                        // chests for example can apply physics to the world
+                        // so instead we just change the active container and call the event
+                        for (org.bukkit.entity.HumanEntity human : Lists.newArrayList(((net.minecraft.world.Container) blockEntity).getViewers())) {
+                            ((org.bukkit.craftbukkit.entity.CraftHumanEntity) human).getHandle().closeUnloadedInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED); // Paper - Inventory close reason
+                        }
+                        // Paper end - this area looks like it can load chunks, change the behavior
                     }
-                    // Paper end - Add BlockBreakProgressUpdateEvent
-            """);
-        }
+                }
+                // Spigot end
+        """);
+        source.replace("ServerLevel/removePlayerImmediately(ServerPlayer, Entity.RemovalReason)/call remove", """
+                player.remove(reason, null); // CraftBukkit - add Bukkit remove cause
+            }
+
+            // CraftBukkit start
+            public boolean strikeLightning(Entity entitylightning) {
+                return this.strikeLightning(entitylightning, org.bukkit.event.weather.LightningStrikeEvent.Cause.UNKNOWN);
+            }
+
+            public boolean strikeLightning(Entity entitylightning, org.bukkit.event.weather.LightningStrikeEvent.Cause cause) {
+                org.bukkit.event.weather.LightningStrikeEvent lightning = org.bukkit.craftbukkit.event.CraftEventFactory.callLightningStrikeEvent((org.bukkit.entity.LightningStrike) entitylightning.getBukkitEntity(), cause);
+
+                if (lightning.isCancelled()) {
+                    return false;
+                }
+
+                return this.addFreshEntity(entitylightning);
+        """);
+        source.insert("after ServerLevel/removePlayerImmediately(ServerPlayer, Entity.RemovalReason)", "    // CraftBukkit end\n");
+        source.insert("before ServerLevel/destroyBlockProgress(int, BlockPos, int)/call getPlayers", """
+                // CraftBukkit start
+                Player breakerPlayer = null;
+                Entity entity = this.getEntity(id);
+                if (entity instanceof Player) breakerPlayer = (Player) entity;
+                // CraftBukkit end
+
+                // Paper start - Add BlockBreakProgressUpdateEvent
+                // If a plugin is using this method to send destroy packets for a client-side only entity id, no block progress occurred on the server.
+                // Hence, do not call the event.
+                if (entity != null) {
+                    float progressFloat = Mth.clamp(progress, 0, 10) / 10.0f;
+                    org.bukkit.craftbukkit.block.CraftBlock bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this, blockPos);
+                    new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(bukkitBlock, progressFloat, entity.getBukkitEntity())
+                        .callEvent();
+                }
+                // Paper end - Add BlockBreakProgressUpdateEvent
+        """);
+        *///?}
         source.insert("before ServerLevel/destroyBlockProgress(int, BlockPos, int)/call send", """
                             // CraftBukkit start
                             if (breakerPlayer != null && !player.getBukkitEntity().canSee(breakerPlayer.getBukkitEntity())) {
@@ -1849,43 +1849,43 @@ public final class ServerLevel implements SourceMixin {
         source.replace("ServerLevel/setMapData(MapId, MapItemSavedData)/call set", """
                 this.getServer().mapDataCache.set(id, data); // Paper - Unload unused map data
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerLevel/setRespawnData(LevelData.RespawnData)/call getServer", """
-                    // Paper start
-                    if (!this.serverLevelData.getRespawnData().positionEquals(respawnData)) {
-                        org.bukkit.Location previousLocation = this.getWorld().getSpawnLocation();
-                        this.serverLevelData.setSpawn(respawnData);
-                        this.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket(respawnData), this.dimension());
-                        this.server.updateEffectiveRespawnData();
-                        new org.bukkit.event.world.SpawnChangeEvent(this.getWorld(), previousLocation).callEvent();
-                    }
-                    final net.minecraft.world.level.storage.PrimaryLevelData overworldData = (net.minecraft.world.level.storage.PrimaryLevelData) this.server.getWorldData();
-                    if (overworldData.respawnDimension != this.dimension()) {
-                        overworldData.respawnDimension = this.dimension();
-                        this.server.updateEffectiveRespawnData();
-                    }
-                    // Paper end
-            """);
-        } else {
-            source.replace("ServerLevel/setRespawnData(LevelData.RespawnData)/call getServer", """
-                    // Paper start
-                    if (!this.serverLevelData.getRespawnData().positionEquals(respawnData)) {
-                        org.bukkit.Location previousLocation = this.getWorld().getSpawnLocation();
-                        this.serverLevelData.setSpawn(respawnData);
-                        this.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket(respawnData), this.dimension());
-                        this.server.updateEffectiveRespawnData();
-                        this.server.invalidateConsoleCommandData(); // Paper - Console command view
-                        new org.bukkit.event.world.SpawnChangeEvent(this.getWorld(), previousLocation).callEvent();
-                    }
-                    final net.minecraft.world.level.storage.PrimaryLevelData overworldData = (net.minecraft.world.level.storage.PrimaryLevelData) this.server.getWorldData();
-                    if (overworldData.respawnDimension != this.dimension()) {
-                        overworldData.respawnDimension = this.dimension();
-                        this.server.updateEffectiveRespawnData();
-                        this.server.invalidateConsoleCommandData(); // Paper - Console command view
-                    }
-                    // Paper end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ServerLevel/setRespawnData(LevelData.RespawnData)/call getServer", """
+                // Paper start
+                if (!this.serverLevelData.getRespawnData().positionEquals(respawnData)) {
+                    org.bukkit.Location previousLocation = this.getWorld().getSpawnLocation();
+                    this.serverLevelData.setSpawn(respawnData);
+                    this.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket(respawnData), this.dimension());
+                    this.server.updateEffectiveRespawnData();
+                    this.server.invalidateConsoleCommandData(); // Paper - Console command view
+                    new org.bukkit.event.world.SpawnChangeEvent(this.getWorld(), previousLocation).callEvent();
+                }
+                final net.minecraft.world.level.storage.PrimaryLevelData overworldData = (net.minecraft.world.level.storage.PrimaryLevelData) this.server.getWorldData();
+                if (overworldData.respawnDimension != this.dimension()) {
+                    overworldData.respawnDimension = this.dimension();
+                    this.server.updateEffectiveRespawnData();
+                    this.server.invalidateConsoleCommandData(); // Paper - Console command view
+                }
+                // Paper end
+        """);
+        //?} else {
+        /*source.replace("ServerLevel/setRespawnData(LevelData.RespawnData)/call getServer", """
+                // Paper start
+                if (!this.serverLevelData.getRespawnData().positionEquals(respawnData)) {
+                    org.bukkit.Location previousLocation = this.getWorld().getSpawnLocation();
+                    this.serverLevelData.setSpawn(respawnData);
+                    this.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket(respawnData), this.dimension());
+                    this.server.updateEffectiveRespawnData();
+                    new org.bukkit.event.world.SpawnChangeEvent(this.getWorld(), previousLocation).callEvent();
+                }
+                final net.minecraft.world.level.storage.PrimaryLevelData overworldData = (net.minecraft.world.level.storage.PrimaryLevelData) this.server.getWorldData();
+                if (overworldData.respawnDimension != this.dimension()) {
+                    overworldData.respawnDimension = this.dimension();
+                    this.server.updateEffectiveRespawnData();
+                }
+                // Paper end
+        """);
+        *///?}
         source.insert("before ServerLevel/updatePOIOnBlockStateChange(BlockPos, BlockState, BlockState)/call add", """
                         // Paper start - Remove stale POIs
                         if (oldType.isEmpty() && this.getPoiManager().exists(immutable, _ -> true)) {
@@ -1937,9 +1937,9 @@ public final class ServerLevel implements SourceMixin {
         source.replace("ServerLevel/gatherChunkSourceStats()/call gatherStats", """
                 return "Chunks[S] W: " + this.chunkSource.gatherStats() + " E: " + this.moonrise$getEntityLookup().getDebugInfo(); // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("ServerLevel/getEntityManager()/use this", "        throw new UnsupportedOperationException(); // Paper - rewrite chunk system\n");
-        }
+        //? if >= 26.4.1 {
+        source.replace("ServerLevel/getEntityManager()/use this", "        throw new UnsupportedOperationException(); // Paper - rewrite chunk system\n");
+        //?}
         source.replace("ServerLevel/areEntitiesLoaded(long)/call areEntitiesLoaded", """
                 return this.moonrise$getAnyChunkIfLoaded(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkX(chunkKey), ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkZ(chunkKey)) != null; // Paper - rewrite chunk system
         """);
@@ -1968,59 +1968,59 @@ public final class ServerLevel implements SourceMixin {
                 return chunkHolder != null && chunkHolder.isEntityTickingReady() && this.getWorldBorder().isWithinBounds(pos);
                 // Paper end - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerLevel/getGameRules()/call getGameRules", "        return this.gameRules; // Paper - per-level GameRules\n");
-            source.insert("before ServerLevel/fillReportDetails(CrashReport)", """
-                // Paper start - respect global sound events gamerule
-                public List<net.minecraft.server.level.ServerPlayer> getPlayersForGlobalSoundGamerule() {
-                    return this.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) ? this.getServer().getPlayerList().getPlayers() : this.players();
-                }
+        //? if >= 26.4.1 {
+        source.replace("ServerLevel/getGameRules()/call getGameRules", """
+                return this.gameRules; // Paper - per-level GameRules
+            }
 
-                public double getGlobalSoundRangeSquared(java.util.function.Function<org.spigotmc.SpigotWorldConfig, Integer> rangeFunction) {
-                    final double range = rangeFunction.apply(this.spigotConfig);
-                    return range <= 0 ? 64.0 * 64.0 : range * range; // 64 is taken from default in ServerLevel#levelEvent
-                }
-                // Paper end - respect global sound events gamerule
-                // Paper start - notify observers even if grow failed
-                @Deprecated
-                public void checkCapturedTreeStateForObserverNotify(final BlockPos pos, final org.bukkit.craftbukkit.block.CraftBlockState craftBlockState) {
-                    // notify observers if the block state is the same and the Y level equals the original y level (for mega trees)
-                    // blocks at the same Y level with the same state can be assumed to be saplings which trigger observers regardless of if the
-                    // tree grew or not
-                    if (craftBlockState.getPosition().getY() == pos.getY() && this.getBlockState(craftBlockState.getPosition()) == craftBlockState.getHandle()) {
-                        this.notifyAndUpdatePhysics(craftBlockState.getPosition(), null, craftBlockState.getHandle(), craftBlockState.getHandle(), craftBlockState.getHandle(), craftBlockState.getFlags(), 512);
-                    }
-                }
-                // Paper end - notify observers even if grow failed
+            // Paper start - respect global sound events gamerule
+            public List<net.minecraft.server.level.ServerPlayer> getPlayersForGlobalSoundGamerule() {
+                return this.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) ? this.getServer().getPlayerList().getPlayers() : this.players();
+            }
 
-            """);
-        } else {
-            source.replace("ServerLevel/getGameRules()/call getGameRules", """
-                    return this.gameRules; // Paper - per-level GameRules
+            public double getGlobalSoundRangeSquared(java.util.function.Function<io.papermc.paper.configuration.WorldConfiguration, Integer> rangeFunction) {
+                final double range = rangeFunction.apply(this.paperConfig());
+                return range <= 0 ? 64.0 * 64.0 : range * range; // 64 is taken from default in ServerLevel#levelEvent
+            }
+            // Paper end - respect global sound events gamerule
+            // Paper start - notify observers even if grow failed
+            @Deprecated
+            public void checkCapturedTreeStateForObserverNotify(final BlockPos pos, final org.bukkit.craftbukkit.block.CraftBlockState craftBlockState) {
+                // notify observers if the block state is the same and the Y level equals the original y level (for mega trees)
+                // blocks at the same Y level with the same state can be assumed to be saplings which trigger observers regardless of if the
+                // tree grew or not
+                if (craftBlockState.getPosition().getY() == pos.getY() && this.getBlockState(craftBlockState.getPosition()) == craftBlockState.getHandle()) {
+                    this.notifyAndUpdatePhysics(craftBlockState.getPosition(), null, craftBlockState.getHandle(), craftBlockState.getHandle(), craftBlockState.getHandle(), craftBlockState.getFlags(), 512);
                 }
+        """);
+        source.insert("after ServerLevel/getGameRules()", "    // Paper end - notify observers even if grow failed\n");
+        //?} else {
+        /*source.replace("ServerLevel/getGameRules()/call getGameRules", "        return this.gameRules; // Paper - per-level GameRules\n");
+        source.insert("before ServerLevel/fillReportDetails(CrashReport)", """
+            // Paper start - respect global sound events gamerule
+            public List<net.minecraft.server.level.ServerPlayer> getPlayersForGlobalSoundGamerule() {
+                return this.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) ? this.getServer().getPlayerList().getPlayers() : this.players();
+            }
 
-                // Paper start - respect global sound events gamerule
-                public List<net.minecraft.server.level.ServerPlayer> getPlayersForGlobalSoundGamerule() {
-                    return this.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) ? this.getServer().getPlayerList().getPlayers() : this.players();
+            public double getGlobalSoundRangeSquared(java.util.function.Function<org.spigotmc.SpigotWorldConfig, Integer> rangeFunction) {
+                final double range = rangeFunction.apply(this.spigotConfig);
+                return range <= 0 ? 64.0 * 64.0 : range * range; // 64 is taken from default in ServerLevel#levelEvent
+            }
+            // Paper end - respect global sound events gamerule
+            // Paper start - notify observers even if grow failed
+            @Deprecated
+            public void checkCapturedTreeStateForObserverNotify(final BlockPos pos, final org.bukkit.craftbukkit.block.CraftBlockState craftBlockState) {
+                // notify observers if the block state is the same and the Y level equals the original y level (for mega trees)
+                // blocks at the same Y level with the same state can be assumed to be saplings which trigger observers regardless of if the
+                // tree grew or not
+                if (craftBlockState.getPosition().getY() == pos.getY() && this.getBlockState(craftBlockState.getPosition()) == craftBlockState.getHandle()) {
+                    this.notifyAndUpdatePhysics(craftBlockState.getPosition(), null, craftBlockState.getHandle(), craftBlockState.getHandle(), craftBlockState.getHandle(), craftBlockState.getFlags(), 512);
                 }
+            }
+            // Paper end - notify observers even if grow failed
 
-                public double getGlobalSoundRangeSquared(java.util.function.Function<io.papermc.paper.configuration.WorldConfiguration, Integer> rangeFunction) {
-                    final double range = rangeFunction.apply(this.paperConfig());
-                    return range <= 0 ? 64.0 * 64.0 : range * range; // 64 is taken from default in ServerLevel#levelEvent
-                }
-                // Paper end - respect global sound events gamerule
-                // Paper start - notify observers even if grow failed
-                @Deprecated
-                public void checkCapturedTreeStateForObserverNotify(final BlockPos pos, final org.bukkit.craftbukkit.block.CraftBlockState craftBlockState) {
-                    // notify observers if the block state is the same and the Y level equals the original y level (for mega trees)
-                    // blocks at the same Y level with the same state can be assumed to be saplings which trigger observers regardless of if the
-                    // tree grew or not
-                    if (craftBlockState.getPosition().getY() == pos.getY() && this.getBlockState(craftBlockState.getPosition()) == craftBlockState.getHandle()) {
-                        this.notifyAndUpdatePhysics(craftBlockState.getPosition(), null, craftBlockState.getHandle(), craftBlockState.getHandle(), craftBlockState.getHandle(), craftBlockState.getFlags(), 512);
-                    }
-            """);
-            source.insert("after ServerLevel/getGameRules()", "    // Paper end - notify observers even if grow failed\n");
-        }
+        """);
+        *///?}
         source.replace("ServerLevel/fillReportDetails(CrashReport)/call count", """
                 category.setDetail("Loaded entity count", () -> String.valueOf(this.moonrise$getEntityLookup().getEntityCount())); // Paper - rewrite chunk system
         """);
@@ -2068,53 +2068,53 @@ public final class ServerLevel implements SourceMixin {
                     // Paper end - Entity origin API
                     new com.destroystokyo.paper.event.entity.EntityAddToWorldEvent(entity.getBukkitEntity(), ServerLevel.this.getWorld()).callEvent(); // Paper - fire while valid
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before ServerLevel/EntityCallbacks/onTrackingEnd(Entity)/call removeEntity", """
-                        org.spigotmc.AsyncCatcher.catchOp("entity unregister"); // Spigot
-                        // Paper start - Rework map holder tracking - remove the player from the maps they are subscribed to
-                        if (entity instanceof Player player) {
-                            for (final MapItemSavedData map : new java.util.ArrayList<>(player.subscribedMaps)) {
-                                map.removeHolder(player);
-                            }
+        //? if >= 26.4.1 {
+        source.insert("before ServerLevel/EntityCallbacks/onTrackingEnd(Entity)/call removeEntity", """
+                    org.spigotmc.AsyncCatcher.catchOp("entity unregister"); // Spigot
+                    // Paper start - Rework map holder tracking - remove the player from the maps they are subscribed to
+                    if (entity instanceof Player player) {
+                        for (final MapItemSavedData map : new java.util.ArrayList<>(player.subscribedMaps)) {
+                            map.removeHolder(player);
                         }
-                        // Paper end - Rework map holder tracking
-                        // Spigot start
-                        if (entity.getBukkitEntity() instanceof org.bukkit.inventory.InventoryHolder && (!(entity instanceof ServerPlayer) || entity.getRemovalReason() != Entity.RemovalReason.KILLED)) { // SPIGOT-6876: closeInventory clears death message
-                            // Paper start - Fix merchant inventory not closing on entity removal
-                            if (entity.getBukkitEntity() instanceof org.bukkit.inventory.Merchant merchant && merchant.getTrader() != null) {
-                                merchant.getTrader().closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
-                            }
-                            // Paper end - Fix merchant inventory not closing on entity removal
-                            for (org.bukkit.entity.HumanEntity h : Lists.newArrayList(((org.bukkit.inventory.InventoryHolder) entity.getBukkitEntity()).getInventory().getViewers())) {
-                                h.closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED); // Paper - Inventory close reason
-                            }
+                    }
+                    // Paper end - Rework map holder tracking
+                    // Spigot start
+                    if (entity.getBukkitEntity() instanceof org.bukkit.inventory.InventoryHolder && (!(entity instanceof ServerPlayer) || entity.getRemovalReason() != Entity.RemovalReason.KILLED)) { // SPIGOT-6876: closeInventory clears death message
+                        // Paper start - Fix merchant inventory not closing on entity removal
+                        if (entity.getBukkitEntity() instanceof org.bukkit.inventory.Merchant merchant && merchant.getTrader() != null) {
+                            merchant.getTrader().closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
                         }
-                        // Spigot end
-            """);
-        } else {
-            source.insert("before ServerLevel/EntityCallbacks/onTrackingEnd(Entity)/call removeEntity", """
-                        org.spigotmc.AsyncCatcher.catchOp("entity unregister"); // Spigot
-                        // Paper start - Rework map holder tracking - remove the player from the maps they are subscribed to
-                        if (entity instanceof Player player) {
-                            for (final MapItemSavedData map : new java.util.ArrayList<>(player.subscribedMaps)) {
-                                map.removeHolder(player);
-                            }
+                        // Paper end - Fix merchant inventory not closing on entity removal
+                        for (org.bukkit.entity.HumanEntity h : com.google.common.collect.Lists.newArrayList(((org.bukkit.inventory.InventoryHolder) entity.getBukkitEntity()).getInventory().getViewers())) {
+                            h.closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED); // Paper - Inventory close reason
                         }
-                        // Paper end - Rework map holder tracking
-                        // Spigot start
-                        if (entity.getBukkitEntity() instanceof org.bukkit.inventory.InventoryHolder && (!(entity instanceof ServerPlayer) || entity.getRemovalReason() != Entity.RemovalReason.KILLED)) { // SPIGOT-6876: closeInventory clears death message
-                            // Paper start - Fix merchant inventory not closing on entity removal
-                            if (entity.getBukkitEntity() instanceof org.bukkit.inventory.Merchant merchant && merchant.getTrader() != null) {
-                                merchant.getTrader().closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
-                            }
-                            // Paper end - Fix merchant inventory not closing on entity removal
-                            for (org.bukkit.entity.HumanEntity h : com.google.common.collect.Lists.newArrayList(((org.bukkit.inventory.InventoryHolder) entity.getBukkitEntity()).getInventory().getViewers())) {
-                                h.closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED); // Paper - Inventory close reason
-                            }
+                    }
+                    // Spigot end
+        """);
+        //?} else {
+        /*source.insert("before ServerLevel/EntityCallbacks/onTrackingEnd(Entity)/call removeEntity", """
+                    org.spigotmc.AsyncCatcher.catchOp("entity unregister"); // Spigot
+                    // Paper start - Rework map holder tracking - remove the player from the maps they are subscribed to
+                    if (entity instanceof Player player) {
+                        for (final MapItemSavedData map : new java.util.ArrayList<>(player.subscribedMaps)) {
+                            map.removeHolder(player);
                         }
-                        // Spigot end
-            """);
-        }
+                    }
+                    // Paper end - Rework map holder tracking
+                    // Spigot start
+                    if (entity.getBukkitEntity() instanceof org.bukkit.inventory.InventoryHolder && (!(entity instanceof ServerPlayer) || entity.getRemovalReason() != Entity.RemovalReason.KILLED)) { // SPIGOT-6876: closeInventory clears death message
+                        // Paper start - Fix merchant inventory not closing on entity removal
+                        if (entity.getBukkitEntity() instanceof org.bukkit.inventory.Merchant merchant && merchant.getTrader() != null) {
+                            merchant.getTrader().closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
+                        }
+                        // Paper end - Fix merchant inventory not closing on entity removal
+                        for (org.bukkit.entity.HumanEntity h : Lists.newArrayList(((org.bukkit.inventory.InventoryHolder) entity.getBukkitEntity()).getInventory().getViewers())) {
+                            h.closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED); // Paper - Inventory close reason
+                        }
+                    }
+                    // Spigot end
+        """);
+        *///?}
         source.replace("ServerLevel/EntityCallbacks/onTrackingEnd(Entity)/access isUpdatingNavigations", """
                         if (false && ServerLevel.this.isUpdatingNavigations) { // Paper - Remove unnecessary onTrackingStart during navigation warning
         """);

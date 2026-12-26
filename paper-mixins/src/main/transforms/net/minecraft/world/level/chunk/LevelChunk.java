@@ -11,160 +11,160 @@ public final class LevelChunk implements SourceMixin {
         public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkSystemLevelChunk, ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk, ca.spottedleaf.moonrise.patches.getblock.GetBlockChunk { // Paper - rewrite chunk system // Paper - get block chunk optimisation
         """);
         source.replace("LevelChunk/level", "    private final ServerLevel level; // CraftBukkit - type\n");
-        if (source.version().equals("26.3")) {
-            source.insert("after LevelChunk/chunkPos", """
-                // CraftBukkit start
-                public boolean mustNotSave;
-                public boolean needsDecoration;
-                // CraftBukkit end
+        //? if >= 26.4.1 {
+        source.insert("after LevelChunk/chunkPos", """
+            // CraftBukkit start
+            public boolean mustNotSave;
+            public boolean needsDecoration;
+            // CraftBukkit end
 
-                // Paper start
-                boolean loadedTicketLevel;
-                // Paper end
-                // Paper start - rewrite chunk system
-                private boolean postProcessingDone;
-                private ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkAndHolder;
+            // Paper start
+            boolean loadedTicketLevel;
+            // Paper end
+            // Paper start - rewrite chunk system
+            private boolean postProcessingDone;
+            private ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkAndHolder;
 
-                @Override
-                public final boolean moonrise$isPostProcessingDone() {
-                    return this.postProcessingDone;
-                }
+            @Override
+            public final boolean moonrise$isPostProcessingDone() {
+                return this.postProcessingDone;
+            }
 
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder moonrise$getChunkHolder() {
-                    return this.chunkAndHolder;
-                }
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder moonrise$getChunkHolder() {
+                return this.chunkAndHolder;
+            }
 
-                @Override
-                public final void moonrise$setChunkHolder(final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder holder) {
-                    this.chunkAndHolder = holder;
-                }
-                // Paper end - rewrite chunk system
-                // Paper start - get block chunk optimisation
-                private static final BlockState AIR_BLOCKSTATE = Blocks.AIR.defaultBlockState();
-                private static final FluidState AIR_FLUIDSTATE = Fluids.EMPTY.defaultFluidState();
-                private static final BlockState VOID_AIR_BLOCKSTATE = Blocks.VOID_AIR.defaultBlockState();
-                private final int minSection;
-                private final int maxSection;
-                private final boolean debug;
-                private final BlockState defaultBlockState;
+            @Override
+            public final void moonrise$setChunkHolder(final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder holder) {
+                this.chunkAndHolder = holder;
+            }
+            // Paper end - rewrite chunk system
+            // Paper start - get block chunk optimisation
+            private static final BlockState AIR_BLOCKSTATE = Blocks.AIR.defaultBlockState();
+            private static final FluidState AIR_FLUIDSTATE = Fluids.EMPTY.defaultFluidState();
+            private static final BlockState VOID_AIR_BLOCKSTATE = Blocks.VOID_AIR.defaultBlockState();
+            private final int minSection;
+            private final int maxSection;
+            private final BlockState defaultBlockState;
 
-                @Override
-                public final BlockState moonrise$getBlock(final int x, final int y, final int z) {
-                    return this.getBlockStateFinal(x, y, z);
-                }
+            @Override
+            public final BlockState moonrise$getBlock(final int x, final int y, final int z) {
+                return this.getBlockStateFinal(x, y, z);
+            }
 
-                @Override
-                public FluidState moonrise$getFluid(final int x, final int y, final int z) {
-                    return this.getFluidState(x, y, z);
-                }
-                // Paper end - get block chunk optimisation
-            """);
-        } else {
-            source.insert("after LevelChunk/chunkPos", """
-                // CraftBukkit start
-                public boolean mustNotSave;
-                public boolean needsDecoration;
-                // CraftBukkit end
+            @Override
+            public FluidState moonrise$getFluid(final int x, final int y, final int z) {
+                return this.getFluidState(x, y, z);
+            }
+            // Paper end - get block chunk optimisation
+        """);
+        //?} else {
+        /*source.insert("after LevelChunk/chunkPos", """
+            // CraftBukkit start
+            public boolean mustNotSave;
+            public boolean needsDecoration;
+            // CraftBukkit end
 
-                // Paper start
-                boolean loadedTicketLevel;
-                // Paper end
-                // Paper start - rewrite chunk system
-                private boolean postProcessingDone;
-                private ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkAndHolder;
+            // Paper start
+            boolean loadedTicketLevel;
+            // Paper end
+            // Paper start - rewrite chunk system
+            private boolean postProcessingDone;
+            private ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder chunkAndHolder;
 
-                @Override
-                public final boolean moonrise$isPostProcessingDone() {
-                    return this.postProcessingDone;
-                }
+            @Override
+            public final boolean moonrise$isPostProcessingDone() {
+                return this.postProcessingDone;
+            }
 
-                @Override
-                public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder moonrise$getChunkHolder() {
-                    return this.chunkAndHolder;
-                }
+            @Override
+            public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder moonrise$getChunkHolder() {
+                return this.chunkAndHolder;
+            }
 
-                @Override
-                public final void moonrise$setChunkHolder(final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder holder) {
-                    this.chunkAndHolder = holder;
-                }
-                // Paper end - rewrite chunk system
-                // Paper start - get block chunk optimisation
-                private static final BlockState AIR_BLOCKSTATE = Blocks.AIR.defaultBlockState();
-                private static final FluidState AIR_FLUIDSTATE = Fluids.EMPTY.defaultFluidState();
-                private static final BlockState VOID_AIR_BLOCKSTATE = Blocks.VOID_AIR.defaultBlockState();
-                private final int minSection;
-                private final int maxSection;
-                private final BlockState defaultBlockState;
+            @Override
+            public final void moonrise$setChunkHolder(final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder holder) {
+                this.chunkAndHolder = holder;
+            }
+            // Paper end - rewrite chunk system
+            // Paper start - get block chunk optimisation
+            private static final BlockState AIR_BLOCKSTATE = Blocks.AIR.defaultBlockState();
+            private static final FluidState AIR_FLUIDSTATE = Fluids.EMPTY.defaultFluidState();
+            private static final BlockState VOID_AIR_BLOCKSTATE = Blocks.VOID_AIR.defaultBlockState();
+            private final int minSection;
+            private final int maxSection;
+            private final boolean debug;
+            private final BlockState defaultBlockState;
 
-                @Override
-                public final BlockState moonrise$getBlock(final int x, final int y, final int z) {
-                    return this.getBlockStateFinal(x, y, z);
-                }
+            @Override
+            public final BlockState moonrise$getBlock(final int x, final int y, final int z) {
+                return this.getBlockStateFinal(x, y, z);
+            }
 
-                @Override
-                public FluidState moonrise$getFluid(final int x, final int y, final int z) {
-                    return this.getFluidState(x, y, z);
-                }
-                // Paper end - get block chunk optimisation
-            """);
-        }
+            @Override
+            public FluidState moonrise$getFluid(final int x, final int y, final int z) {
+                return this.getFluidState(x, y, z);
+            }
+            // Paper end - get block chunk optimisation
+        """);
+        *///?}
         source.replace("before LevelChunk/<init>(Level, ChunkPos, UpgradeData, LevelChunkTicks<Block>, LevelChunkTicks<Fluid>, long, LevelChunkSection @Nullable [], LevelChunk.@Nullable PostLoadProcessor, BlendingData)/call super", "after LevelChunk/<init>(Level, ChunkPos, UpgradeData, LevelChunkTicks<Block>, LevelChunkTicks<Fluid>, long, LevelChunkSection @Nullable [], LevelChunk.@Nullable PostLoadProcessor, BlendingData)/access level", """
                 super(pos, upgradeData, level, PalettedContainerFactory.create(net.minecraft.server.MinecraftServer.getServer().registryAccess()), inhabitedTime, sections, blendingData); // Paper - Anti-Xray - The world isn't ready yet, use server singleton for registry
                 this.level = (ServerLevel) level; // CraftBukkit - type
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after LevelChunk/<init>(Level, ChunkPos, UpgradeData, LevelChunkTicks<Block>, LevelChunkTicks<Fluid>, long, LevelChunkSection @Nullable [], LevelChunk.@Nullable PostLoadProcessor, BlendingData)/use this [6/6]", """
-                    // Paper start - get block chunk optimisation
-                    this.minSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(level);
-                    this.maxSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(level);
+        //? if >= 26.4.1 {
+        source.insert("after LevelChunk/<init>(Level, ChunkPos, UpgradeData, LevelChunkTicks<Block>, LevelChunkTicks<Fluid>, long, LevelChunkSection @Nullable [], LevelChunk.@Nullable PostLoadProcessor, BlendingData)/use this [6/6]", """
+                // Paper start - get block chunk optimisation
+                this.minSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(level);
+                this.maxSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(level);
 
-                    final boolean empty = ((Object)this instanceof EmptyLevelChunk);
-                    this.debug = !empty && this.level.isDebug();
-                    this.defaultBlockState = empty ? VOID_AIR_BLOCKSTATE : AIR_BLOCKSTATE;
-                    // Paper end - get block chunk optimisation
-            """);
-        } else {
-            source.insert("after LevelChunk/<init>(Level, ChunkPos, UpgradeData, LevelChunkTicks<Block>, LevelChunkTicks<Fluid>, long, LevelChunkSection @Nullable [], LevelChunk.@Nullable PostLoadProcessor, BlendingData)/use this [6/6]", """
-                    // Paper start - get block chunk optimisation
-                    this.minSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(level);
-                    this.maxSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(level);
+                final boolean empty = ((Object)this instanceof EmptyLevelChunk);
+                this.defaultBlockState = empty ? VOID_AIR_BLOCKSTATE : AIR_BLOCKSTATE;
+                // Paper end - get block chunk optimisation
+        """);
+        //?} else {
+        /*source.insert("after LevelChunk/<init>(Level, ChunkPos, UpgradeData, LevelChunkTicks<Block>, LevelChunkTicks<Fluid>, long, LevelChunkSection @Nullable [], LevelChunk.@Nullable PostLoadProcessor, BlendingData)/use this [6/6]", """
+                // Paper start - get block chunk optimisation
+                this.minSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(level);
+                this.maxSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(level);
 
-                    final boolean empty = ((Object)this instanceof EmptyLevelChunk);
-                    this.defaultBlockState = empty ? VOID_AIR_BLOCKSTATE : AIR_BLOCKSTATE;
-                    // Paper end - get block chunk optimisation
-            """);
-        }
+                final boolean empty = ((Object)this instanceof EmptyLevelChunk);
+                this.debug = !empty && this.level.isDebug();
+                this.defaultBlockState = empty ? VOID_AIR_BLOCKSTATE : AIR_BLOCKSTATE;
+                // Paper end - get block chunk optimisation
+        """);
+        *///?}
         source.replace("LevelChunk/<init>(ServerLevel, ProtoChunk, LevelChunk.@Nullable PostLoadProcessor)/access skyLightSources", """
                 // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after LevelChunk/<init>(ServerLevel, ProtoChunk, LevelChunk.@Nullable PostLoadProcessor)/call markUnsaved", """
-                    this.needsDecoration = true; // CraftBukkit
-                    // CraftBukkit start
-                    this.persistentDataContainer = protoChunk.persistentDataContainer; // SPIGOT-6814: copy PDC to account for 1.17 to 1.18 chunk upgrading.
-                    // CraftBukkit end
-                    // Paper start - rewrite chunk system
-                    this.starlight$setBlockNibbles(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getBlockNibbles());
-                    this.starlight$setSkyNibbles(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getSkyNibbles());
-                    this.starlight$setSkyEmptinessMap(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getSkyEmptinessMap());
-                    this.starlight$setBlockEmptinessMap(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getBlockEmptinessMap());
-                    // Paper end - rewrite chunk system
-            """);
-        } else {
-            source.insert("after LevelChunk/<init>(ServerLevel, ProtoChunk, LevelChunk.@Nullable PostLoadProcessor)/call markUnsaved", """
-                    this.needsDecoration = !protoChunk.upgradedFullChunk; // Paper
-                    // CraftBukkit start
-                    this.persistentDataContainer = protoChunk.persistentDataContainer; // SPIGOT-6814: copy PDC to account for 1.17 to 1.18 chunk upgrading.
-                    // CraftBukkit end
-                    // Paper start - rewrite chunk system
-                    this.starlight$setBlockNibbles(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getBlockNibbles());
-                    this.starlight$setSkyNibbles(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getSkyNibbles());
-                    this.starlight$setSkyEmptinessMap(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getSkyEmptinessMap());
-                    this.starlight$setBlockEmptinessMap(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getBlockEmptinessMap());
-                    // Paper end - rewrite chunk system
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after LevelChunk/<init>(ServerLevel, ProtoChunk, LevelChunk.@Nullable PostLoadProcessor)/call markUnsaved", """
+                this.needsDecoration = !protoChunk.upgradedFullChunk; // Paper
+                // CraftBukkit start
+                this.persistentDataContainer = protoChunk.persistentDataContainer; // SPIGOT-6814: copy PDC to account for 1.17 to 1.18 chunk upgrading.
+                // CraftBukkit end
+                // Paper start - rewrite chunk system
+                this.starlight$setBlockNibbles(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getBlockNibbles());
+                this.starlight$setSkyNibbles(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getSkyNibbles());
+                this.starlight$setSkyEmptinessMap(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getSkyEmptinessMap());
+                this.starlight$setBlockEmptinessMap(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getBlockEmptinessMap());
+                // Paper end - rewrite chunk system
+        """);
+        //?} else {
+        /*source.insert("after LevelChunk/<init>(ServerLevel, ProtoChunk, LevelChunk.@Nullable PostLoadProcessor)/call markUnsaved", """
+                this.needsDecoration = true; // CraftBukkit
+                // CraftBukkit start
+                this.persistentDataContainer = protoChunk.persistentDataContainer; // SPIGOT-6814: copy PDC to account for 1.17 to 1.18 chunk upgrading.
+                // CraftBukkit end
+                // Paper start - rewrite chunk system
+                this.starlight$setBlockNibbles(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getBlockNibbles());
+                this.starlight$setSkyNibbles(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getSkyNibbles());
+                this.starlight$setSkyEmptinessMap(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getSkyEmptinessMap());
+                this.starlight$setBlockEmptinessMap(((ca.spottedleaf.moonrise.patches.starlight.chunk.StarlightChunk)protoChunk).starlight$getBlockEmptinessMap());
+                // Paper end - rewrite chunk system
+        """);
+        *///?}
         source.insert("after LevelChunk/setUnsavedListener(LevelChunk.UnsavedListener)", """
             // Paper start
             @Override

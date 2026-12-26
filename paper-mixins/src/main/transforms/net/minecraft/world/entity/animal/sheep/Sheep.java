@@ -18,21 +18,21 @@ public final class Sheep implements SourceMixin {
                         this.shear(level, SoundSource.PLAYERS, itemStack, drops);
                         // Paper end - call PlayerShearEntityEvent
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("Sheep/mobInteract(Player, InteractionHand)/call setColor", """
-                                // CraftBukkit start
-                                byte bColor = (byte) dyeColor.getId();
-                                org.bukkit.event.entity.SheepDyeWoolEvent event = new org.bukkit.event.entity.SheepDyeWoolEvent((org.bukkit.entity.Sheep) getBukkitEntity(), org.bukkit.DyeColor.getByWoolData(bColor), (org.bukkit.entity.Player) player.getBukkitEntity());
-                                level().getCraftServer().getPluginManager().callEvent(event);
+        //? if >= 26.4.1 {
+        source.replace("Sheep/mobInteract(Player, InteractionHand)/call setColor", """
+                            // CraftBukkit start
+                            byte bColor = (byte) dyeColor.getId();
+                            org.bukkit.event.entity.SheepDyeWoolEvent event = new org.bukkit.event.entity.SheepDyeWoolEvent((org.bukkit.entity.Sheep) getBukkitEntity(), org.bukkit.DyeColor.getByWoolData(bColor), (org.bukkit.entity.Player) player.getBukkitEntity());
+                            level().getCraftServer().getPluginManager().callEvent(event);
 
-                                if (event.isCancelled()) {
-                                    return InteractionResult.PASS;
-                                }
+                            if (event.isCancelled()) {
+                                return InteractionResult.PASS;
+                            }
 
-                                setColor(DyeColor.byId((byte) event.getColor().getWoolData()));
-                                // CraftBukkit end
-            """);
-        }
+                            setColor(DyeColor.byId((byte) event.getColor().getWoolData()));
+                            // CraftBukkit end
+        """);
+        //?}
         source.insert("before Sheep/shear(ServerLevel, SoundSource, ItemStack)/call playSound", """
                 // Paper start - custom shear drops
                 this.shear(level, soundSource, tool, this.generateDefaultDrops(level, tool));

@@ -17,53 +17,53 @@ public final class ServerCommonPacketListenerImpl implements SourceMixin {
             private volatile int latency; // Paper - improve keepalives - make volatile
             private final io.papermc.paper.util.KeepAlive keepAlive; // Paper - improve keepalives
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after ServerCommonPacketListenerImpl/suspendFlushingOnServerThread", """
-                // CraftBukkit start
-                public final org.bukkit.craftbukkit.CraftServer cserver;
-                // CraftBukkit end
-                public final java.util.Map<java.util.UUID, net.kyori.adventure.resource.ResourcePackCallback> packCallbacks = new java.util.concurrent.ConcurrentHashMap<>(); // Paper - adventure resource pack callbacks
-                private static final long KEEPALIVE_LIMIT = Long.getLong("paper.playerconnection.keepalive", 30) * 1000; // Paper - provide property to set keepalive limit
-                protected static final net.minecraft.resources.Identifier MINECRAFT_BRAND = net.minecraft.resources.Identifier.withDefaultNamespace("brand"); // Paper - Brand support
-                // Paper start - retain certain values
-                public @Nullable String clientBrand;
-                public final java.util.Set<String> pluginMessagerChannels;
-                // Paper end - retain certain values
-            """);
-        } else {
-            source.insert("after ServerCommonPacketListenerImpl/debugInfo", """
-                // CraftBukkit start
-                public final org.bukkit.craftbukkit.CraftServer cserver;
-                // CraftBukkit end
-                public final java.util.Map<java.util.UUID, net.kyori.adventure.resource.ResourcePackCallback> packCallbacks = new java.util.concurrent.ConcurrentHashMap<>(); // Paper - adventure resource pack callbacks
-                private static final long KEEPALIVE_LIMIT = Long.getLong("paper.playerconnection.keepalive", 30) * 1000; // Paper - provide property to set keepalive limit
-                protected static final net.minecraft.resources.Identifier MINECRAFT_BRAND = net.minecraft.resources.Identifier.withDefaultNamespace("brand"); // Paper - Brand support
-                // Paper start - retain certain values
-                public final java.util.Set<String> pluginMessagerChannels;
-                // Paper end - retain certain values
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after ServerCommonPacketListenerImpl/debugInfo", """
+            // CraftBukkit start
+            public final org.bukkit.craftbukkit.CraftServer cserver;
+            // CraftBukkit end
+            public final java.util.Map<java.util.UUID, net.kyori.adventure.resource.ResourcePackCallback> packCallbacks = new java.util.concurrent.ConcurrentHashMap<>(); // Paper - adventure resource pack callbacks
+            private static final long KEEPALIVE_LIMIT = Long.getLong("paper.playerconnection.keepalive", 30) * 1000; // Paper - provide property to set keepalive limit
+            protected static final net.minecraft.resources.Identifier MINECRAFT_BRAND = net.minecraft.resources.Identifier.withDefaultNamespace("brand"); // Paper - Brand support
+            // Paper start - retain certain values
+            public final java.util.Set<String> pluginMessagerChannels;
+            // Paper end - retain certain values
+        """);
+        //?} else {
+        /*source.insert("after ServerCommonPacketListenerImpl/suspendFlushingOnServerThread", """
+            // CraftBukkit start
+            public final org.bukkit.craftbukkit.CraftServer cserver;
+            // CraftBukkit end
+            public final java.util.Map<java.util.UUID, net.kyori.adventure.resource.ResourcePackCallback> packCallbacks = new java.util.concurrent.ConcurrentHashMap<>(); // Paper - adventure resource pack callbacks
+            private static final long KEEPALIVE_LIMIT = Long.getLong("paper.playerconnection.keepalive", 30) * 1000; // Paper - provide property to set keepalive limit
+            protected static final net.minecraft.resources.Identifier MINECRAFT_BRAND = net.minecraft.resources.Identifier.withDefaultNamespace("brand"); // Paper - Brand support
+            // Paper start - retain certain values
+            public @Nullable String clientBrand;
+            public final java.util.Set<String> pluginMessagerChannels;
+            // Paper end - retain certain values
+        """);
+        *///?}
         source.replace("ServerCommonPacketListenerImpl/<init>(MinecraftServer, Connection, CommonListenerCookie)/call getMillis", """
                 //this.keepAliveTime = Util.getMillis(); // Paper - improve keepalives
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after ServerCommonPacketListenerImpl/<init>(MinecraftServer, Connection, CommonListenerCookie)/call transferred", """
-                    // Paper start
-                    this.clientBrand = cookie.clientBrand();
-                    this.cserver = server.server;
-                    this.pluginMessagerChannels = cookie.channels();
-                    this.keepAlive = cookie.keepAlive();
-                    // Paper end
-            """);
-        } else {
-            source.insert("after ServerCommonPacketListenerImpl/<init>(MinecraftServer, Connection, CommonListenerCookie)/call debugInfo", """
-                    // Paper start
-                    this.cserver = server.server;
-                    this.pluginMessagerChannels = cookie.channels();
-                    this.keepAlive = cookie.keepAlive();
-                    // Paper end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after ServerCommonPacketListenerImpl/<init>(MinecraftServer, Connection, CommonListenerCookie)/call debugInfo", """
+                // Paper start
+                this.cserver = server.server;
+                this.pluginMessagerChannels = cookie.channels();
+                this.keepAlive = cookie.keepAlive();
+                // Paper end
+        """);
+        //?} else {
+        /*source.insert("after ServerCommonPacketListenerImpl/<init>(MinecraftServer, Connection, CommonListenerCookie)/call transferred", """
+                // Paper start
+                this.clientBrand = cookie.clientBrand();
+                this.cserver = server.server;
+                this.pluginMessagerChannels = cookie.channels();
+                this.keepAlive = cookie.keepAlive();
+                // Paper end
+        """);
+        *///?}
         source.insert("before ServerCommonPacketListenerImpl/close()", """
             // Paper start - configuration phase API
             public abstract io.papermc.paper.connection.PlayerCommonConnection getApiConnection();
@@ -72,83 +72,83 @@ public final class ServerCommonPacketListenerImpl implements SourceMixin {
             // Paper end - configuration phase API
 
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/call getId", "after ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/call disconnect", """
-                    // Paper start - improve keepalives
-                    long now = System.nanoTime();
-                    io.papermc.paper.util.KeepAlive.PendingKeepAlive pending = this.keepAlive.pendingKeepAlives.peek();
-                    if (pending != null && pending.challengeId() == packet.getId()) {
-                        this.keepAlive.pendingKeepAlives.remove(pending);
+        //? if >= 26.4.1 {
+        source.insert("before ServerCommonPacketListenerImpl/onPacketError(Packet<?>, Exception)", """
+            // Paper start - ignore queued packets after a kick
+            @Override
+            public boolean shouldHandleMessage(final Packet<?> packet) {
+                return ServerCommonPacketListener.super.shouldHandleMessage(packet) && !this.connection.handleConnectionDisconnectOnNextTick;
+            }
+            // Paper end - ignore queued packets after a kick
 
-                        io.papermc.paper.util.KeepAlive.KeepAliveResponse response = new io.papermc.paper.util.KeepAlive.KeepAliveResponse(pending.txTimeNS(), now);
+        """);
+        source.replace("ServerCommonPacketListenerImpl/onPacketError(Packet<?>, Exception)/call error", """
+                LOGGER.error("Failed to handle packet {}, suppressing error", packet.type(), e); // Paper
+        """);
+        source.replace("before ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/call getId", "after ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/call disconnect", """
+                // Paper start - improve keepalives
+                long now = System.nanoTime();
+                io.papermc.paper.util.KeepAlive.PendingKeepAlive pending = this.keepAlive.pendingKeepAlives.peek();
+                if (pending != null && pending.challengeId() == packet.getId()) {
+                    this.keepAlive.pendingKeepAlives.remove(pending);
 
-                        this.keepAlive.pingCalculator1m.update(response);
-                        this.keepAlive.pingCalculator5s.update(response);
+                    io.papermc.paper.util.KeepAlive.KeepAliveResponse response = new io.papermc.paper.util.KeepAlive.KeepAliveResponse(pending.txTimeNS(), now);
 
-                        this.latency = this.keepAlive.pingCalculator5s.getAvgLatencyMS();
+                    this.keepAlive.pingCalculator1m.update(response);
+                    this.keepAlive.pingCalculator5s.update(response);
+
+                    this.latency = this.keepAlive.pingCalculator5s.getAvgLatencyMS();
+                    return;
+        """);
+        source.insert("after ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/if", """
+
+                for (java.util.Iterator<io.papermc.paper.util.KeepAlive.PendingKeepAlive> itr = this.keepAlive.pendingKeepAlives.iterator(); itr.hasNext();) {
+                    io.papermc.paper.util.KeepAlive.PendingKeepAlive ka = itr.next();
+                    if (ka.challengeId() == packet.getId()) {
+                        // Clients may reply out of order (vanilla defers replies while frozen); not sampled, older pending challenges keep their deadline
+                        itr.remove();
                         return;
                     }
-
-                    for (java.util.Iterator<io.papermc.paper.util.KeepAlive.PendingKeepAlive> itr = this.keepAlive.pendingKeepAlives.iterator(); itr.hasNext();) {
-                        io.papermc.paper.util.KeepAlive.PendingKeepAlive ka = itr.next();
-                        if (ka.challengeId() == packet.getId()) {
-                            itr.remove();
-
-                            LOGGER.info("Disconnecting {} for sending keepalive response ({}) out-of-order!", this.playerProfile().name(), packet.getId());
-                            this.disconnectAsync(TIMEOUT_DISCONNECTION_MESSAGE, io.papermc.paper.connection.DisconnectionReason.TIMEOUT);
-                            return;
-                        }
-            """);
-            source.insert("after ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/if", """
-
-                    LOGGER.info("Disconnecting {} for sending keepalive response ({}) without matching challenge!", this.playerProfile().name(), packet.getId());
-                    this.disconnectAsync(TIMEOUT_DISCONNECTION_MESSAGE, io.papermc.paper.connection.DisconnectionReason.TIMEOUT);
-                    // Paper end - improve keepalives
-            """);
-        } else {
-            source.insert("before ServerCommonPacketListenerImpl/onPacketError(Packet<?>, Exception)", """
-                // Paper start - ignore queued packets after a kick
-                @Override
-                public boolean shouldHandleMessage(final Packet<?> packet) {
-                    return ServerCommonPacketListener.super.shouldHandleMessage(packet) && !this.connection.handleConnectionDisconnectOnNextTick;
                 }
-                // Paper end - ignore queued packets after a kick
 
-            """);
-            source.replace("ServerCommonPacketListenerImpl/onPacketError(Packet<?>, Exception)/call error", """
-                    LOGGER.error("Failed to handle packet {}, suppressing error", packet.type(), e); // Paper
-            """);
-            source.replace("before ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/call getId", "after ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/call disconnect", """
-                    // Paper start - improve keepalives
-                    long now = System.nanoTime();
-                    io.papermc.paper.util.KeepAlive.PendingKeepAlive pending = this.keepAlive.pendingKeepAlives.peek();
-                    if (pending != null && pending.challengeId() == packet.getId()) {
-                        this.keepAlive.pendingKeepAlives.remove(pending);
+                LOGGER.info("Disconnecting {} for sending keepalive response ({}) without matching challenge!", this.playerProfile().name(), packet.getId());
+                this.disconnectAsync(TIMEOUT_DISCONNECTION_MESSAGE, io.papermc.paper.connection.DisconnectionReason.TIMEOUT);
+                // Paper end - improve keepalives
+        """);
+        //?} else {
+        /*source.replace("before ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/call getId", "after ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/call disconnect", """
+                // Paper start - improve keepalives
+                long now = System.nanoTime();
+                io.papermc.paper.util.KeepAlive.PendingKeepAlive pending = this.keepAlive.pendingKeepAlives.peek();
+                if (pending != null && pending.challengeId() == packet.getId()) {
+                    this.keepAlive.pendingKeepAlives.remove(pending);
 
-                        io.papermc.paper.util.KeepAlive.KeepAliveResponse response = new io.papermc.paper.util.KeepAlive.KeepAliveResponse(pending.txTimeNS(), now);
+                    io.papermc.paper.util.KeepAlive.KeepAliveResponse response = new io.papermc.paper.util.KeepAlive.KeepAliveResponse(pending.txTimeNS(), now);
 
-                        this.keepAlive.pingCalculator1m.update(response);
-                        this.keepAlive.pingCalculator5s.update(response);
+                    this.keepAlive.pingCalculator1m.update(response);
+                    this.keepAlive.pingCalculator5s.update(response);
 
-                        this.latency = this.keepAlive.pingCalculator5s.getAvgLatencyMS();
+                    this.latency = this.keepAlive.pingCalculator5s.getAvgLatencyMS();
+                    return;
+                }
+
+                for (java.util.Iterator<io.papermc.paper.util.KeepAlive.PendingKeepAlive> itr = this.keepAlive.pendingKeepAlives.iterator(); itr.hasNext();) {
+                    io.papermc.paper.util.KeepAlive.PendingKeepAlive ka = itr.next();
+                    if (ka.challengeId() == packet.getId()) {
+                        itr.remove();
+
+                        LOGGER.info("Disconnecting {} for sending keepalive response ({}) out-of-order!", this.playerProfile().name(), packet.getId());
+                        this.disconnectAsync(TIMEOUT_DISCONNECTION_MESSAGE, io.papermc.paper.connection.DisconnectionReason.TIMEOUT);
                         return;
-            """);
-            source.insert("after ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/if", """
-
-                    for (java.util.Iterator<io.papermc.paper.util.KeepAlive.PendingKeepAlive> itr = this.keepAlive.pendingKeepAlives.iterator(); itr.hasNext();) {
-                        io.papermc.paper.util.KeepAlive.PendingKeepAlive ka = itr.next();
-                        if (ka.challengeId() == packet.getId()) {
-                            // Clients may reply out of order (vanilla defers replies while frozen); not sampled, older pending challenges keep their deadline
-                            itr.remove();
-                            return;
-                        }
                     }
+        """);
+        source.insert("after ServerCommonPacketListenerImpl/handleKeepAlive(ServerboundKeepAlivePacket)/if", """
 
-                    LOGGER.info("Disconnecting {} for sending keepalive response ({}) without matching challenge!", this.playerProfile().name(), packet.getId());
-                    this.disconnectAsync(TIMEOUT_DISCONNECTION_MESSAGE, io.papermc.paper.connection.DisconnectionReason.TIMEOUT);
-                    // Paper end - improve keepalives
-            """);
-        }
+                LOGGER.info("Disconnecting {} for sending keepalive response ({}) without matching challenge!", this.playerProfile().name(), packet.getId());
+                this.disconnectAsync(TIMEOUT_DISCONNECTION_MESSAGE, io.papermc.paper.connection.DisconnectionReason.TIMEOUT);
+                // Paper end - improve keepalives
+        """);
+        *///?}
         source.insert("before ServerCommonPacketListenerImpl/handleCustomPayload(ServerboundCustomPayloadPacket)", """
             // Paper start
             public static final net.minecraft.resources.Identifier CUSTOM_REGISTER = net.minecraft.resources.Identifier.withDefaultNamespace("register");
@@ -156,141 +156,141 @@ public final class ServerCommonPacketListenerImpl implements SourceMixin {
             // Paper end
 
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after ServerCommonPacketListenerImpl/handleCustomPayload(ServerboundCustomPayloadPacket)/packet", """
-                    // Paper start
-                    if (!(packet.payload() instanceof final net.minecraft.network.protocol.common.custom.DiscardedPayload discardedPayload)) {
-                        return;
-                    }
+        //? if >= 26.4.1 {
+        source.insert("after ServerCommonPacketListenerImpl/handleCustomPayload(ServerboundCustomPayloadPacket)/switch", """
 
-                    net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
-
-                    final net.minecraft.resources.Identifier identifier = packet.payload().type().id();
-                    final byte[] data = discardedPayload.data();
-                    try {
-                        final boolean registerChannel = CUSTOM_REGISTER.equals(identifier);
-                        if (registerChannel || CUSTOM_UNREGISTER.equals(identifier)) {
-                            // Strings separated by zeros instead of length prefixes
-                            int startIndex = 0;
-                            for (int i = 0; i < data.length; i++) {
-                                final byte b = data[i];
-                                if (b != 0) {
-                                    continue;
-                                }
-
-                                readChannelIdentifier(data, startIndex, i, registerChannel);
-                                startIndex = i + 1;
-                            }
-
-                            // Read the last one
-                            readChannelIdentifier(data, startIndex, data.length, registerChannel);
-                            return;
-                        }
-
-                        if (identifier.equals(MINECRAFT_BRAND)) {
-                            this.clientBrand = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data)).readUtf(256);
-                        }
-
-                        this.cserver.getMessenger().dispatchIncomingMessage(paperConnection(), identifier.toString(), data);
-                    } catch (final Exception e) {
-                        LOGGER.error("Couldn't handle custom payload on channel {}", identifier, e);
-                        this.disconnect(Component.literal("Invalid custom payload payload!"), io.papermc.paper.connection.DisconnectionReason.INVALID_PAYLOAD); // Paper - kick event cause
-                    }
+                // Paper start
+                if (!(packet.payload() instanceof final net.minecraft.network.protocol.common.custom.DiscardedPayload discardedPayload)) {
+                    return;
                 }
 
-                private void readChannelIdentifier(final byte[] data, final int from, final int to, final boolean register) {
-                    io.papermc.paper.connection.PluginMessageBridgeImpl bridge = switch (this) {
-                        case ServerGamePacketListenerImpl gamePacketListener -> gamePacketListener.player.getBukkitEntity();
-                        case ServerConfigurationPacketListenerImpl commonPacketListener -> commonPacketListener.paperConnection;
-                        default -> null;
-                    };
-                    if (bridge == null) {
-                        return;
-                    }
-
-
-                    final int length = to - from;
-                    if (length == 0) {
-                        return;
-                    }
-
-                    final String channel = new String(data, from, length, java.nio.charset.StandardCharsets.US_ASCII);
-                    if (register) {
-                        bridge.addChannel(channel);
-                    } else {
-                        bridge.removeChannel(channel);
-                    }
-                // Paper end
-            """);
-        } else {
-            source.insert("after ServerCommonPacketListenerImpl/handleCustomPayload(ServerboundCustomPayloadPacket)/switch", """
-
-                    // Paper start
-                    if (!(packet.payload() instanceof final net.minecraft.network.protocol.common.custom.DiscardedPayload discardedPayload)) {
-                        return;
-                    }
-
-                    final net.minecraft.resources.Identifier identifier = packet.payload().type().id();
-                    final byte[] data = discardedPayload.data();
-                    try {
-                        final boolean registerChannel = CUSTOM_REGISTER.equals(identifier);
-                        if (registerChannel || CUSTOM_UNREGISTER.equals(identifier)) {
-                            // Strings separated by zeros instead of length prefixes
-                            int startIndex = 0;
-                            for (int i = 0; i < data.length; i++) {
-                                final byte b = data[i];
-                                if (b != 0) {
-                                    continue;
-                                }
-
-                                readChannelIdentifier(data, startIndex, i, registerChannel);
-                                startIndex = i + 1;
+                final net.minecraft.resources.Identifier identifier = packet.payload().type().id();
+                final byte[] data = discardedPayload.data();
+                try {
+                    final boolean registerChannel = CUSTOM_REGISTER.equals(identifier);
+                    if (registerChannel || CUSTOM_UNREGISTER.equals(identifier)) {
+                        // Strings separated by zeros instead of length prefixes
+                        int startIndex = 0;
+                        for (int i = 0; i < data.length; i++) {
+                            final byte b = data[i];
+                            if (b != 0) {
+                                continue;
                             }
 
-                            // Read the last one
-                            readChannelIdentifier(data, startIndex, data.length, registerChannel);
-                            return;
+                            readChannelIdentifier(data, startIndex, i, registerChannel);
+                            startIndex = i + 1;
                         }
 
-                        if (identifier.equals(MINECRAFT_BRAND)) {
-                            this.debugInfo.setBrand(new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data)).readUtf(256));
-                        }
-                        if (identifier.equals(ModListPayload.TYPE.id())) {
-                            this.debugInfo.appendModInfo(ModListPayload.STREAM_CODEC.decode(io.netty.buffer.Unpooled.wrappedBuffer(data)).entries());
-                        }
-
-                        this.cserver.getMessenger().dispatchIncomingMessage(paperConnection(), identifier.toString(), data);
-                    } catch (final Exception e) {
-                        LOGGER.error("Couldn't handle custom payload on channel {}", identifier, e);
-                        this.disconnect(Component.literal("Invalid custom payload payload!"), io.papermc.paper.connection.DisconnectionReason.INVALID_PAYLOAD); // Paper - kick event cause
+                        // Read the last one
+                        readChannelIdentifier(data, startIndex, data.length, registerChannel);
+                        return;
                     }
+
+                    if (identifier.equals(MINECRAFT_BRAND)) {
+                        this.debugInfo.setBrand(new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data)).readUtf(256));
+                    }
+                    if (identifier.equals(ModListPayload.TYPE.id())) {
+                        this.debugInfo.appendModInfo(ModListPayload.STREAM_CODEC.decode(io.netty.buffer.Unpooled.wrappedBuffer(data)).entries());
+                    }
+
+                    this.cserver.getMessenger().dispatchIncomingMessage(paperConnection(), identifier.toString(), data);
+                } catch (final Exception e) {
+                    LOGGER.error("Couldn't handle custom payload on channel {}", identifier, e);
+                    this.disconnect(Component.literal("Invalid custom payload payload!"), io.papermc.paper.connection.DisconnectionReason.INVALID_PAYLOAD); // Paper - kick event cause
+                }
+            }
+
+            private void readChannelIdentifier(final byte[] data, final int from, final int to, final boolean register) {
+                io.papermc.paper.connection.PluginMessageBridgeImpl bridge = switch (this) {
+                    case ServerGamePacketListenerImpl gamePacketListener -> gamePacketListener.player.getBukkitEntity();
+                    case ServerConfigurationPacketListenerImpl commonPacketListener -> commonPacketListener.paperConnection;
+                    default -> null;
+                };
+                if (bridge == null) {
+                    return;
                 }
 
-                private void readChannelIdentifier(final byte[] data, final int from, final int to, final boolean register) {
-                    io.papermc.paper.connection.PluginMessageBridgeImpl bridge = switch (this) {
-                        case ServerGamePacketListenerImpl gamePacketListener -> gamePacketListener.player.getBukkitEntity();
-                        case ServerConfigurationPacketListenerImpl commonPacketListener -> commonPacketListener.paperConnection;
-                        default -> null;
-                    };
-                    if (bridge == null) {
+
+                final int length = to - from;
+                if (length == 0) {
+                    return;
+                }
+
+                final String channel = new String(data, from, length, java.nio.charset.StandardCharsets.US_ASCII);
+                if (register) {
+                    bridge.addChannel(channel);
+                } else {
+                    bridge.removeChannel(channel);
+                }
+            // Paper end
+        """);
+        //?} else {
+        /*source.insert("after ServerCommonPacketListenerImpl/handleCustomPayload(ServerboundCustomPayloadPacket)/packet", """
+                // Paper start
+                if (!(packet.payload() instanceof final net.minecraft.network.protocol.common.custom.DiscardedPayload discardedPayload)) {
+                    return;
+                }
+
+                net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
+
+                final net.minecraft.resources.Identifier identifier = packet.payload().type().id();
+                final byte[] data = discardedPayload.data();
+                try {
+                    final boolean registerChannel = CUSTOM_REGISTER.equals(identifier);
+                    if (registerChannel || CUSTOM_UNREGISTER.equals(identifier)) {
+                        // Strings separated by zeros instead of length prefixes
+                        int startIndex = 0;
+                        for (int i = 0; i < data.length; i++) {
+                            final byte b = data[i];
+                            if (b != 0) {
+                                continue;
+                            }
+
+                            readChannelIdentifier(data, startIndex, i, registerChannel);
+                            startIndex = i + 1;
+                        }
+
+                        // Read the last one
+                        readChannelIdentifier(data, startIndex, data.length, registerChannel);
                         return;
                     }
 
-
-                    final int length = to - from;
-                    if (length == 0) {
-                        return;
+                    if (identifier.equals(MINECRAFT_BRAND)) {
+                        this.clientBrand = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data)).readUtf(256);
                     }
 
-                    final String channel = new String(data, from, length, java.nio.charset.StandardCharsets.US_ASCII);
-                    if (register) {
-                        bridge.addChannel(channel);
-                    } else {
-                        bridge.removeChannel(channel);
-                    }
-                // Paper end
-            """);
-        }
+                    this.cserver.getMessenger().dispatchIncomingMessage(paperConnection(), identifier.toString(), data);
+                } catch (final Exception e) {
+                    LOGGER.error("Couldn't handle custom payload on channel {}", identifier, e);
+                    this.disconnect(Component.literal("Invalid custom payload payload!"), io.papermc.paper.connection.DisconnectionReason.INVALID_PAYLOAD); // Paper - kick event cause
+                }
+            }
+
+            private void readChannelIdentifier(final byte[] data, final int from, final int to, final boolean register) {
+                io.papermc.paper.connection.PluginMessageBridgeImpl bridge = switch (this) {
+                    case ServerGamePacketListenerImpl gamePacketListener -> gamePacketListener.player.getBukkitEntity();
+                    case ServerConfigurationPacketListenerImpl commonPacketListener -> commonPacketListener.paperConnection;
+                    default -> null;
+                };
+                if (bridge == null) {
+                    return;
+                }
+
+
+                final int length = to - from;
+                if (length == 0) {
+                    return;
+                }
+
+                final String channel = new String(data, from, length, java.nio.charset.StandardCharsets.US_ASCII);
+                if (register) {
+                    bridge.addChannel(channel);
+                } else {
+                    bridge.removeChannel(channel);
+                }
+            // Paper end
+        """);
+        *///?}
         source.insert("after ServerCommonPacketListenerImpl/handleCustomClickAction(ServerboundCustomClickActionPacket)/call id", """
                 // Paper start - Implement click callbacks with custom click action
                 final io.papermc.paper.event.player.PaperPlayerCustomClickEvent event = new io.papermc.paper.event.player.PaperPlayerCustomClickEvent(io.papermc.paper.adventure.PaperAdventure.asAdventure(packet.id()), this.getApiConnection(), packet.payload().orElse(null));
@@ -299,61 +299,61 @@ public final class ServerCommonPacketListenerImpl implements SourceMixin {
                 io.papermc.paper.adventure.providers.ClickCallbackProviderImpl.ADVENTURE_CLICK_MANAGER.tryRunCallback(this.getAudience(), packet.id(), packet.payload());
                 // Paper end - Implement click callbacks with custom click action
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerCommonPacketListenerImpl/handleResourcePackResponse(ServerboundResourcePackPacket)/call disconnect", """
-                        this.disconnect(Component.translatable("multiplayer.requiredTexturePrompt.disconnect"), io.papermc.paper.connection.DisconnectionReason.RESOURCE_PACK_REJECTION); // Paper - kick event cause
-                    }
-                    // Paper start - adventure pack callbacks
-                    // call the callbacks before the previously-existing event so the event has final say
-                    final net.kyori.adventure.resource.ResourcePackCallback callback;
-                    if (packet.action().isTerminal()) {
-                        callback = this.packCallbacks.remove(packet.id());
-                    } else {
-                        callback = this.packCallbacks.get(packet.id());
-                    }
-                    if (callback != null) {
-                        net.kyori.adventure.audience.Audience audience = switch (this) {
-                            case ServerGamePacketListenerImpl serverGamePacketListener -> serverGamePacketListener.getCraftPlayer();
-                            case ServerConfigurationPacketListenerImpl configurationPacketListener -> configurationPacketListener.paperConnection.getAudience();
-                            default -> throw new IllegalStateException("Unexpected value: " + this);
-                        };
+        //? if >= 26.4.1 {
+        source.replace("ServerCommonPacketListenerImpl/handleResourcePackResponse(ServerboundResourcePackPacket)/call disconnect", """
+                    this.disconnect(Component.translatable("multiplayer.requiredTexturePrompt.disconnect"), io.papermc.paper.connection.DisconnectionReason.RESOURCE_PACK_REJECTION); // Paper - kick event cause
+                }
+                // Paper start - adventure pack callbacks
+                // call the callbacks before the previously-existing event so the event has final say
+                final net.kyori.adventure.resource.ResourcePackCallback callback;
+                if (packet.action().isTerminal()) {
+                    callback = this.packCallbacks.remove(packet.id());
+                } else {
+                    callback = this.packCallbacks.get(packet.id());
+        """);
+        source.insert("after ServerCommonPacketListenerImpl/handleResourcePackResponse(ServerboundResourcePackPacket)/if", """
+                if (callback != null) {
+                    net.kyori.adventure.audience.Audience audience = switch (this) {
+                        case ServerGamePacketListenerImpl serverGamePacketListener -> serverGamePacketListener.getCraftPlayer();
+                        case ServerConfigurationPacketListenerImpl configurationPacketListener -> configurationPacketListener.paperConnection.getAudience();
+                        default -> throw new IllegalStateException("Unexpected value: " + this);
+                    };
 
-                        callback.packEventReceived(packet.id(), net.kyori.adventure.resource.ResourcePackStatus.valueOf(packet.action().name()), audience);
-            """);
-            source.insert("after ServerCommonPacketListenerImpl/handleResourcePackResponse(ServerboundResourcePackPacket)/if", "        // Paper end\n");
-            source.replace("ServerCommonPacketListenerImpl/handleCookieResponse(ServerboundCookieResponsePacket)/call disconnect", """
-                    if (this.paperConnection().handleCookieResponse(packet)) return; // Paper
-                    this.disconnect(DISCONNECT_UNEXPECTED_QUERY, io.papermc.paper.connection.DisconnectionReason.INVALID_COOKIE); // Paper - kick event cause
-            """);
-        } else {
-            source.replace("ServerCommonPacketListenerImpl/handleResourcePackResponse(ServerboundResourcePackPacket)/call disconnect", """
-                        this.disconnect(Component.translatable("multiplayer.requiredTexturePrompt.disconnect"), io.papermc.paper.connection.DisconnectionReason.RESOURCE_PACK_REJECTION); // Paper - kick event cause
-                    }
-                    // Paper start - adventure pack callbacks
-                    // call the callbacks before the previously-existing event so the event has final say
-                    final net.kyori.adventure.resource.ResourcePackCallback callback;
-                    if (packet.action().isTerminal()) {
-                        callback = this.packCallbacks.remove(packet.id());
-                    } else {
-                        callback = this.packCallbacks.get(packet.id());
-            """);
-            source.insert("after ServerCommonPacketListenerImpl/handleResourcePackResponse(ServerboundResourcePackPacket)/if", """
-                    if (callback != null) {
-                        net.kyori.adventure.audience.Audience audience = switch (this) {
-                            case ServerGamePacketListenerImpl serverGamePacketListener -> serverGamePacketListener.getCraftPlayer();
-                            case ServerConfigurationPacketListenerImpl configurationPacketListener -> configurationPacketListener.paperConnection.getAudience();
-                            default -> throw new IllegalStateException("Unexpected value: " + this);
-                        };
+                    callback.packEventReceived(packet.id(), net.kyori.adventure.resource.ResourcePackStatus.valueOf(packet.action().name()), audience);
+                }
+                // Paper end
+        """);
+        source.replace("ServerCommonPacketListenerImpl/handleCookieResponse(ServerboundCookieResponsePacket)/call disconnect", """
+                if (this.paperConnection().handleCookieResponse(packet)) return; // Paper
+                this.disconnectAsync(DISCONNECT_UNEXPECTED_QUERY, io.papermc.paper.connection.DisconnectionReason.INVALID_COOKIE); // Paper - kick event cause; don't block the event loop on main
+        """);
+        //?} else {
+        /*source.replace("ServerCommonPacketListenerImpl/handleResourcePackResponse(ServerboundResourcePackPacket)/call disconnect", """
+                    this.disconnect(Component.translatable("multiplayer.requiredTexturePrompt.disconnect"), io.papermc.paper.connection.DisconnectionReason.RESOURCE_PACK_REJECTION); // Paper - kick event cause
+                }
+                // Paper start - adventure pack callbacks
+                // call the callbacks before the previously-existing event so the event has final say
+                final net.kyori.adventure.resource.ResourcePackCallback callback;
+                if (packet.action().isTerminal()) {
+                    callback = this.packCallbacks.remove(packet.id());
+                } else {
+                    callback = this.packCallbacks.get(packet.id());
+                }
+                if (callback != null) {
+                    net.kyori.adventure.audience.Audience audience = switch (this) {
+                        case ServerGamePacketListenerImpl serverGamePacketListener -> serverGamePacketListener.getCraftPlayer();
+                        case ServerConfigurationPacketListenerImpl configurationPacketListener -> configurationPacketListener.paperConnection.getAudience();
+                        default -> throw new IllegalStateException("Unexpected value: " + this);
+                    };
 
-                        callback.packEventReceived(packet.id(), net.kyori.adventure.resource.ResourcePackStatus.valueOf(packet.action().name()), audience);
-                    }
-                    // Paper end
-            """);
-            source.replace("ServerCommonPacketListenerImpl/handleCookieResponse(ServerboundCookieResponsePacket)/call disconnect", """
-                    if (this.paperConnection().handleCookieResponse(packet)) return; // Paper
-                    this.disconnectAsync(DISCONNECT_UNEXPECTED_QUERY, io.papermc.paper.connection.DisconnectionReason.INVALID_COOKIE); // Paper - kick event cause; don't block the event loop on main
-            """);
-        }
+                    callback.packEventReceived(packet.id(), net.kyori.adventure.resource.ResourcePackStatus.valueOf(packet.action().name()), audience);
+        """);
+        source.insert("after ServerCommonPacketListenerImpl/handleResourcePackResponse(ServerboundResourcePackPacket)/if", "        // Paper end\n");
+        source.replace("ServerCommonPacketListenerImpl/handleCookieResponse(ServerboundCookieResponsePacket)/call disconnect", """
+                if (this.paperConnection().handleCookieResponse(packet)) return; // Paper
+                this.disconnect(DISCONNECT_UNEXPECTED_QUERY, io.papermc.paper.connection.DisconnectionReason.INVALID_COOKIE); // Paper - kick event cause
+        """);
+        *///?}
         source.replace("before ServerCommonPacketListenerImpl/keepConnectionAlive()/call isSingleplayerOwner", "after ServerCommonPacketListenerImpl/keepConnectionAlive()/call send", """
                 // Paper start - improve keepalives
                 if (this.checkIfClosed(now)) {
@@ -466,24 +466,24 @@ public final class ServerCommonPacketListenerImpl implements SourceMixin {
 
             private void disconnect0(final DisconnectionDetails details) {
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerCommonPacketListenerImpl/disconnect(DisconnectionDetails)/call executeBlocking", """
-                    this.connection.handleConnectionDisconnectOnNextTick = true; // Paper - Force kill connection ticking. Let this close the connection
-            """);
-        } else {
-            source.insert("after ServerCommonPacketListenerImpl/disconnect(DisconnectionDetails)/call setReadOnly", """
-                    this.connection.handleConnectionDisconnectOnNextTick = true; // Paper - Force kill connection ticking. Let this close the connection
-            """);
-            source.replace("before ServerCommonPacketListenerImpl/disconnectForShutdown()/call send", "after ServerCommonPacketListenerImpl/disconnectForShutdown()/call disconnectNonBlocking", """
-                    // Paper start - custom shutdown disconnect message
-                    disconnectForShutdown(SHUTDOWN_DISCONNECTION_DETAILS);
-                }
-                public void disconnectForShutdown(final DisconnectionDetails disconnectionDetails) {
-                    this.connection.send(new ClientboundDisconnectPacket(disconnectionDetails.reason()));
-                    this.connection.disconnectNonBlocking(disconnectionDetails);
-                    // Paper end - custom shutdown disconnect message
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after ServerCommonPacketListenerImpl/disconnect(DisconnectionDetails)/call setReadOnly", """
+                this.connection.handleConnectionDisconnectOnNextTick = true; // Paper - Force kill connection ticking. Let this close the connection
+        """);
+        source.replace("before ServerCommonPacketListenerImpl/disconnectForShutdown()/call send", "after ServerCommonPacketListenerImpl/disconnectForShutdown()/call disconnectNonBlocking", """
+                // Paper start - custom shutdown disconnect message
+                disconnectForShutdown(SHUTDOWN_DISCONNECTION_DETAILS);
+            }
+            public void disconnectForShutdown(final DisconnectionDetails disconnectionDetails) {
+                this.connection.send(new ClientboundDisconnectPacket(disconnectionDetails.reason()));
+                this.connection.disconnectNonBlocking(disconnectionDetails);
+                // Paper end - custom shutdown disconnect message
+        """);
+        //?} else {
+        /*source.replace("ServerCommonPacketListenerImpl/disconnect(DisconnectionDetails)/call executeBlocking", """
+                this.connection.handleConnectionDisconnectOnNextTick = true; // Paper - Force kill connection ticking. Let this close the connection
+        """);
+        *///?}
         source.insert("before ServerCommonPacketListenerImpl/isSingleplayerOwner()", """
             // Paper start - add proper async disconnect
             public final void disconnectAsync(Component component, io.papermc.paper.connection.DisconnectionReason reason) {
@@ -505,34 +505,34 @@ public final class ServerCommonPacketListenerImpl implements SourceMixin {
             // Paper end - add proper async disconnect
 
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerCommonPacketListenerImpl/createCookie(ClientInformation)/call playerProfile", """
-                    // Paper start - listener handoff should reset pending keepalive expectations
-                    return new CommonListenerCookie(
-                        this.playerProfile(),
-                        this.latency,
-                        clientInformation,
-                        this.transferred,
-                        this.clientBrand,
-                        this.pluginMessagerChannels,
-                        this.keepAlive.copyForListenerHandoff()
-                    );
-                    // Paper end - listener handoff should reset pending keepalive expectations
-            """);
-        } else {
-            source.replace("ServerCommonPacketListenerImpl/createCookie(ClientInformation)/call playerProfile", """
-                    // Paper start - listener handoff should reset pending keepalive expectations
-                    return new CommonListenerCookie(
-                        this.playerProfile(),
-                        this.latency,
-                        clientInformation,
-                        this.transferred,
-                        this.debugInfo,
-                        this.pluginMessagerChannels,
-                        this.keepAlive.copyForListenerHandoff()
-                    );
-                    // Paper end - listener handoff should reset pending keepalive expectations
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("ServerCommonPacketListenerImpl/createCookie(ClientInformation)/call playerProfile", """
+                // Paper start - listener handoff should reset pending keepalive expectations
+                return new CommonListenerCookie(
+                    this.playerProfile(),
+                    this.latency,
+                    clientInformation,
+                    this.transferred,
+                    this.debugInfo,
+                    this.pluginMessagerChannels,
+                    this.keepAlive.copyForListenerHandoff()
+                );
+                // Paper end - listener handoff should reset pending keepalive expectations
+        """);
+        //?} else {
+        /*source.replace("ServerCommonPacketListenerImpl/createCookie(ClientInformation)/call playerProfile", """
+                // Paper start - listener handoff should reset pending keepalive expectations
+                return new CommonListenerCookie(
+                    this.playerProfile(),
+                    this.latency,
+                    clientInformation,
+                    this.transferred,
+                    this.clientBrand,
+                    this.pluginMessagerChannels,
+                    this.keepAlive.copyForListenerHandoff()
+                );
+                // Paper end - listener handoff should reset pending keepalive expectations
+        """);
+        *///?}
     }
 }

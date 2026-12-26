@@ -44,22 +44,22 @@ public final class SculkSensorBlock implements SourceMixin {
                 }
                 // Paper end - Call BlockRedstoneEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before SculkSensorBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/if", """
-                    // CraftBukkit start - Delegate to getExpDrop
-                }
+        //? if < 26.4.1 {
+        /*source.insert("before SculkSensorBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/if", """
+                // CraftBukkit start - Delegate to getExpDrop
+            }
 
-                @Override
-                public int getExpDrop(final BlockState state, final ServerLevel level, final BlockPos pos, final ItemStack tool, final boolean dropExperience) {
-            """);
-            source.replace("SculkSensorBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/call of", """
-                        return this.tryDropExperience(level, pos, tool, ConstantInt.of(5));
-            """);
-            source.insert("after SculkSensorBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/if", """
+            @Override
+            public int getExpDrop(final BlockState state, final ServerLevel level, final BlockPos pos, final ItemStack tool, final boolean dropExperience) {
+        """);
+        source.replace("SculkSensorBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/call of", """
+                    return this.tryDropExperience(level, pos, tool, ConstantInt.of(5));
+        """);
+        source.insert("after SculkSensorBlock/spawnAfterBreak(BlockState, ServerLevel, BlockPos, ItemStack, boolean)/if", """
 
-                    return 0;
-                    // CraftBukkit end
-            """);
-        }
+                return 0;
+                // CraftBukkit end
+        """);
+        *///?}
     }
 }

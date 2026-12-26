@@ -44,45 +44,45 @@ public final class Fox implements SourceMixin {
             protected void dropAllDeathLootDisabled(final ServerLevel level, final DamageSource source) {
                 // Paper end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Fox/FoxBreedGoal/breed()/not_equal_to [4/4]", """
-                            // CraftBukkit start - call EntityBreedEvent
-                            offspring.setAge(-24000);
-                            offspring.snapTo(this.animal.getX(), this.animal.getY(), this.animal.getZ(), 0.0F, 0.0F);
-                            int experience = this.animal.getRandom().nextInt(7) + 1;
-                            org.bukkit.event.entity.EntityBreedEvent entityBreedEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityBreedEvent(offspring, this.animal, this.partner, loveCause, this.animal.breedItem, experience);
-                            if (entityBreedEvent.isCancelled()) {
-                                this.animal.resetLove();
-                                this.partner.resetLove();
-                                return;
-                            }
-                            experience = entityBreedEvent.getExperience();
-                            // CraftBukkit end - call EntityBreedEvent
+        //? if >= 26.4.1 {
+        source.insert("before Fox/FoxBreedGoal/breed()/not_equal_to [4/4]", """
+                        // CraftBukkit start - call EntityBreedEvent
+                        offspring.setAge(AgeableMob.BABY_START_AGE);
+                        offspring.snapTo(this.animal.getX(), this.animal.getY(), this.animal.getZ(), 0.0F, 0.0F);
+                        int experience = this.animal.getRandom().nextInt(7) + 1;
+                        org.bukkit.event.entity.EntityBreedEvent entityBreedEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityBreedEvent(offspring, this.animal, this.partner, loveCause, this.animal.breedItem, experience);
+                        if (entityBreedEvent.isCancelled()) {
+                            this.animal.resetLove();
+                            this.partner.resetLove();
+                            return;
+                        }
+                        experience = entityBreedEvent.getExperience();
+                        // CraftBukkit end - call EntityBreedEvent
 
-            """);
-            source.replace("before Fox/FoxBreedGoal/breed()/call setAge [3/3]", "after Fox/FoxBreedGoal/breed()/call addFreshEntityWithPassengers", """
-                            this.level.addFreshEntityWithPassengers(offspring, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BREEDING); // CraftBukkit - added SpawnReason
-            """);
-        } else {
-            source.insert("before Fox/FoxBreedGoal/breed()/not_equal_to [4/4]", """
-                            // CraftBukkit start - call EntityBreedEvent
-                            offspring.setAge(AgeableMob.BABY_START_AGE);
-                            offspring.snapTo(this.animal.getX(), this.animal.getY(), this.animal.getZ(), 0.0F, 0.0F);
-                            int experience = this.animal.getRandom().nextInt(7) + 1;
-                            org.bukkit.event.entity.EntityBreedEvent entityBreedEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityBreedEvent(offspring, this.animal, this.partner, loveCause, this.animal.breedItem, experience);
-                            if (entityBreedEvent.isCancelled()) {
-                                this.animal.resetLove();
-                                this.partner.resetLove();
-                                return;
-                            }
-                            experience = entityBreedEvent.getExperience();
-                            // CraftBukkit end - call EntityBreedEvent
+        """);
+        source.replace("before Fox/FoxBreedGoal/breed()/use AgeableMob", "after Fox/FoxBreedGoal/breed()/call addFreshEntityWithPassengers", """
+                        this.level.addFreshEntityWithPassengers(offspring, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BREEDING); // CraftBukkit - added SpawnReason
+        """);
+        //?} else {
+        /*source.insert("before Fox/FoxBreedGoal/breed()/not_equal_to [4/4]", """
+                        // CraftBukkit start - call EntityBreedEvent
+                        offspring.setAge(-24000);
+                        offspring.snapTo(this.animal.getX(), this.animal.getY(), this.animal.getZ(), 0.0F, 0.0F);
+                        int experience = this.animal.getRandom().nextInt(7) + 1;
+                        org.bukkit.event.entity.EntityBreedEvent entityBreedEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityBreedEvent(offspring, this.animal, this.partner, loveCause, this.animal.breedItem, experience);
+                        if (entityBreedEvent.isCancelled()) {
+                            this.animal.resetLove();
+                            this.partner.resetLove();
+                            return;
+                        }
+                        experience = entityBreedEvent.getExperience();
+                        // CraftBukkit end - call EntityBreedEvent
 
-            """);
-            source.replace("before Fox/FoxBreedGoal/breed()/use AgeableMob", "after Fox/FoxBreedGoal/breed()/call addFreshEntityWithPassengers", """
-                            this.level.addFreshEntityWithPassengers(offspring, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BREEDING); // CraftBukkit - added SpawnReason
-            """);
-        }
+        """);
+        source.replace("before Fox/FoxBreedGoal/breed()/call setAge [3/3]", "after Fox/FoxBreedGoal/breed()/call addFreshEntityWithPassengers", """
+                        this.level.addFreshEntityWithPassengers(offspring, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BREEDING); // CraftBukkit - added SpawnReason
+        """);
+        *///?}
         source.replace("Fox/FoxBreedGoal/breed()/call get", """
                         if (experience > 0 && this.level.getGameRules().get(GameRules.MOB_DROPS)) { // Paper - call EntityBreedEvent
         """);

@@ -7,27 +7,27 @@ public final class PlayerList implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("PlayerList/call newArrayList", """
-                private final List<ServerPlayer> players = new java.util.concurrent.CopyOnWriteArrayList(); // CraftBukkit - ArrayList -> CopyOnWriteArrayList: Iterator safety
-            """);
-            source.replace("before PlayerList/stats", "after PlayerList/advancements", """
-                // CraftBukkit start
-                // private final Map<UUID, ServerStatsCounter> stats = Maps.newHashMap();
-                // private final Map<UUID, PlayerAdvancements> advancements = Maps.newHashMap();
-                // CraftBukkit end
-            """);
-        } else {
-            source.replace("PlayerList/players", """
-                private final List<ServerPlayer> players = new java.util.concurrent.CopyOnWriteArrayList(); // CraftBukkit - ArrayList -> CopyOnWriteArrayList: Iterator safety
-            """);
-            source.replace("before PlayerList/stats", "after PlayerList/advancements", """
-                // CraftBukkit start
-                // private final Map<UUID, ServerStatsCounter> stats = new HashMap<>();
-                // private final Map<UUID, PlayerAdvancements> advancements = new HashMap<>();
-                // CraftBukkit end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("PlayerList/players", """
+            private final List<ServerPlayer> players = new java.util.concurrent.CopyOnWriteArrayList(); // CraftBukkit - ArrayList -> CopyOnWriteArrayList: Iterator safety
+        """);
+        source.replace("before PlayerList/stats", "after PlayerList/advancements", """
+            // CraftBukkit start
+            // private final Map<UUID, ServerStatsCounter> stats = new HashMap<>();
+            // private final Map<UUID, PlayerAdvancements> advancements = new HashMap<>();
+            // CraftBukkit end
+        """);
+        //?} else {
+        /*source.replace("PlayerList/call newArrayList", """
+            private final List<ServerPlayer> players = new java.util.concurrent.CopyOnWriteArrayList(); // CraftBukkit - ArrayList -> CopyOnWriteArrayList: Iterator safety
+        """);
+        source.replace("before PlayerList/stats", "after PlayerList/advancements", """
+            // CraftBukkit start
+            // private final Map<UUID, ServerStatsCounter> stats = Maps.newHashMap();
+            // private final Map<UUID, PlayerAdvancements> advancements = Maps.newHashMap();
+            // CraftBukkit end
+        """);
+        *///?}
         source.insert("before PlayerList/<init>(MinecraftServer, LayeredRegistryAccess<RegistryLayer>, PlayerDataStorage, NotificationService)", """
             // CraftBukkit start
             private org.bukkit.craftbukkit.CraftServer cserver;
@@ -70,174 +70,174 @@ public final class PlayerList implements SourceMixin {
         source.insert("before PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call put", """
                 this.playersByName.put(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT), player); // Spigot
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call of", """
-                    // this.broadcastAll(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player))); // CraftBukkit - replaced with loop below
-                    // Paper start - Fire PlayerJoinEvent when Player is actually ready; correctly register player BEFORE PlayerJoinEvent, so the entity is valid and doesn't require tick delay hacks
-                    player.suppressTrackerForLogin = true;
-            """);
-            source.replace("PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call onPlayerConnect", """
-                    this.server.getCustomBossEvents().onPlayerConnect(player); // see commented out section below serverLevel.addPlayerJoin(player);
-                    // Paper end - Fire PlayerJoinEvent when Player is actually ready
-                    player.initInventoryMenu();
-                    // CraftBukkit start
-                    org.bukkit.craftbukkit.entity.CraftPlayer bukkitPlayer = player.getBukkitEntity();
+        //? if >= 26.4.1 {
+        source.replace("PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call of", """
+                this.server.invalidateConsoleCommandData(); // Paper - Console command view
+                // this.broadcastAll(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player))); // CraftBukkit - replaced with loop below
+                // Paper start - Fire PlayerJoinEvent when Player is actually ready; correctly register player BEFORE PlayerJoinEvent, so the entity is valid and doesn't require tick delay hacks
+                player.suppressTrackerForLogin = true;
+        """);
+        source.replace("PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call onPlayerConnect", """
+                this.server.getCustomBossEvents().onPlayerConnect(player); // see commented out section below serverLevel.addPlayerJoin(player);
+                // Paper end - Fire PlayerJoinEvent when Player is actually ready
+                player.initInventoryMenu();
+                // CraftBukkit start
+                org.bukkit.craftbukkit.entity.CraftPlayer bukkitPlayer = player.getBukkitEntity();
 
-                    // Ensure that player inventory is populated with its viewer
-                    player.containerMenu.transferTo(player.containerMenu, bukkitPlayer);
+                // Ensure that player inventory is populated with its viewer
+                player.containerMenu.transferTo(player.containerMenu, bukkitPlayer);
 
-                    org.bukkit.event.player.PlayerJoinEvent playerJoinEvent = new org.bukkit.event.player.PlayerJoinEvent(bukkitPlayer, io.papermc.paper.adventure.PaperAdventure.asAdventure(component)); // Paper - Adventure
-                    this.cserver.getPluginManager().callEvent(playerJoinEvent);
+                org.bukkit.event.player.PlayerJoinEvent playerJoinEvent = new org.bukkit.event.player.PlayerJoinEvent(bukkitPlayer, io.papermc.paper.adventure.PaperAdventure.asAdventure(component)); // Paper - Adventure
+                this.cserver.getPluginManager().callEvent(playerJoinEvent);
 
-                    if (!player.connection.isAcceptingMessages()) {
-                        return;
-                    }
+                if (!player.connection.isAcceptingMessages()) {
+                    return;
+                }
 
-                    final net.kyori.adventure.text.Component jm = playerJoinEvent.joinMessage();
+                final net.kyori.adventure.text.Component jm = playerJoinEvent.joinMessage();
 
-                    if (jm != null && !jm.equals(net.kyori.adventure.text.Component.empty())) { // Paper - Adventure
-                        joinMessage = io.papermc.paper.adventure.PaperAdventure.asVanilla(jm); // Paper - Adventure
-                        this.server.getPlayerList().broadcastSystemMessage(joinMessage, false); // Paper - Adventure
-                    }
-                    // CraftBukkit end
+                if (jm != null && !jm.equals(net.kyori.adventure.text.Component.empty())) { // Paper - Adventure
+                    joinMessage = io.papermc.paper.adventure.PaperAdventure.asVanilla(jm); // Paper - Adventure
+                    this.server.getPlayerList().broadcastSystemMessage(joinMessage, false); // Paper - Adventure
+                }
+                // CraftBukkit end
 
-                    // CraftBukkit start - sendAll above replaced with this loop
-                    ClientboundPlayerInfoUpdatePacket packet = ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player)); // Paper - Add Listing API for Player
+                // CraftBukkit start - sendAll above replaced with this loop
+                ClientboundPlayerInfoUpdatePacket packet = ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player)); // Paper - Add Listing API for Player
 
-                    final List<ServerPlayer> onlinePlayers = Lists.newArrayListWithExpectedSize(this.players.size() - 1); // Paper - Use single player info update packet on join
-                    for (int i = 0; i < this.players.size(); ++i) {
-                        ServerPlayer entityplayer1 = (ServerPlayer) this.players.get(i);
+                final List<ServerPlayer> onlinePlayers = com.google.common.collect.Lists.newArrayListWithExpectedSize(this.players.size() - 1); // Paper - Use single player info update packet on join
+                for (int i = 0; i < this.players.size(); ++i) {
+                    ServerPlayer entityplayer1 = (ServerPlayer) this.players.get(i);
 
-                        if (entityplayer1.getBukkitEntity().canSee(bukkitPlayer)) {
-                            // Paper start - Add Listing API for Player
-                            if (entityplayer1.getBukkitEntity().isListed(bukkitPlayer)) {
-                                // Paper end - Add Listing API for Player
-                                entityplayer1.connection.send(packet);
-                                // Paper start - Add Listing API for Player
-                            } else {
-                                entityplayer1.connection.send(ClientboundPlayerInfoUpdatePacket.createSinglePlayerInitializing(player, false));
-                            }
+                    if (entityplayer1.getBukkitEntity().canSee(bukkitPlayer)) {
+                        // Paper start - Add Listing API for Player
+                        if (entityplayer1.getBukkitEntity().isListed(bukkitPlayer)) {
                             // Paper end - Add Listing API for Player
-                        }
-
-                        if (entityplayer1 == player || !bukkitPlayer.canSee(entityplayer1.getBukkitEntity())) { // Paper - Use single player info update packet on join; Don't include joining player
-                            continue;
-                        }
-
-                        onlinePlayers.add(entityplayer1); // Paper - Use single player info update packet on join
-                    }
-                    // Paper start - Use single player info update packet on join
-                    if (!onlinePlayers.isEmpty()) {
-                        player.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(onlinePlayers, player)); // Paper - Add Listing API for Player
-                    }
-                    // Paper end - Use single player info update packet on join
-                    player.sentListPacket = true;
-                    player.suppressTrackerForLogin = false; // Paper - Fire PlayerJoinEvent when Player is actually ready
-                    player.level().getChunkSource().addEntity(player); // Paper - Fire PlayerJoinEvent when Player is actually ready; track entity now
-                    // CraftBukkit end
-
-                    //player.refreshEntityData(player); // CraftBukkit - BungeeCord#2321, send complete data to self on spawn // Paper - THIS IS NOT NEEDED ANYMORE
-
-                    this.sendLevelInfo(player, level);
-
-                    // CraftBukkit start - Only add if the player wasn't moved in the event
-                    if (player.level() == level && !level.players().contains(player)) {
-                        level.addNewPlayer(player);
-                        this.server.getCustomBossEvents().onPlayerConnect(player);
-                    }
-
-                    level = player.level(); // CraftBukkit - Update in case join event changed it
-                    // CraftBukkit end
-            """);
-        } else {
-            source.replace("PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call of", """
-                    this.server.invalidateConsoleCommandData(); // Paper - Console command view
-                    // this.broadcastAll(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player))); // CraftBukkit - replaced with loop below
-                    // Paper start - Fire PlayerJoinEvent when Player is actually ready; correctly register player BEFORE PlayerJoinEvent, so the entity is valid and doesn't require tick delay hacks
-                    player.suppressTrackerForLogin = true;
-            """);
-            source.replace("PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call onPlayerConnect", """
-                    this.server.getCustomBossEvents().onPlayerConnect(player); // see commented out section below serverLevel.addPlayerJoin(player);
-                    // Paper end - Fire PlayerJoinEvent when Player is actually ready
-                    player.initInventoryMenu();
-                    // CraftBukkit start
-                    org.bukkit.craftbukkit.entity.CraftPlayer bukkitPlayer = player.getBukkitEntity();
-
-                    // Ensure that player inventory is populated with its viewer
-                    player.containerMenu.transferTo(player.containerMenu, bukkitPlayer);
-
-                    org.bukkit.event.player.PlayerJoinEvent playerJoinEvent = new org.bukkit.event.player.PlayerJoinEvent(bukkitPlayer, io.papermc.paper.adventure.PaperAdventure.asAdventure(component)); // Paper - Adventure
-                    this.cserver.getPluginManager().callEvent(playerJoinEvent);
-
-                    if (!player.connection.isAcceptingMessages()) {
-                        return;
-                    }
-
-                    final net.kyori.adventure.text.Component jm = playerJoinEvent.joinMessage();
-
-                    if (jm != null && !jm.equals(net.kyori.adventure.text.Component.empty())) { // Paper - Adventure
-                        joinMessage = io.papermc.paper.adventure.PaperAdventure.asVanilla(jm); // Paper - Adventure
-                        this.server.getPlayerList().broadcastSystemMessage(joinMessage, false); // Paper - Adventure
-                    }
-                    // CraftBukkit end
-
-                    // CraftBukkit start - sendAll above replaced with this loop
-                    ClientboundPlayerInfoUpdatePacket packet = ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player)); // Paper - Add Listing API for Player
-
-                    final List<ServerPlayer> onlinePlayers = com.google.common.collect.Lists.newArrayListWithExpectedSize(this.players.size() - 1); // Paper - Use single player info update packet on join
-                    for (int i = 0; i < this.players.size(); ++i) {
-                        ServerPlayer entityplayer1 = (ServerPlayer) this.players.get(i);
-
-                        if (entityplayer1.getBukkitEntity().canSee(bukkitPlayer)) {
+                            entityplayer1.connection.send(packet);
                             // Paper start - Add Listing API for Player
-                            if (entityplayer1.getBukkitEntity().isListed(bukkitPlayer)) {
-                                // Paper end - Add Listing API for Player
-                                entityplayer1.connection.send(packet);
-                                // Paper start - Add Listing API for Player
-                            } else {
-                                entityplayer1.connection.send(ClientboundPlayerInfoUpdatePacket.createSinglePlayerInitializing(player, false));
-                            }
+                        } else {
+                            entityplayer1.connection.send(ClientboundPlayerInfoUpdatePacket.createSinglePlayerInitializing(player, false));
+                        }
+                        // Paper end - Add Listing API for Player
+                    }
+
+                    if (entityplayer1 == player || !bukkitPlayer.canSee(entityplayer1.getBukkitEntity())) { // Paper - Use single player info update packet on join; Don't include joining player
+                        continue;
+                    }
+
+                    onlinePlayers.add(entityplayer1); // Paper - Use single player info update packet on join
+                }
+                // Paper start - Use single player info update packet on join
+                if (!onlinePlayers.isEmpty()) {
+                    player.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(onlinePlayers, player)); // Paper - Add Listing API for Player
+                }
+                // Paper end - Use single player info update packet on join
+                player.sentListPacket = true;
+                player.suppressTrackerForLogin = false; // Paper - Fire PlayerJoinEvent when Player is actually ready
+                player.level().getChunkSource().addEntity(player); // Paper - Fire PlayerJoinEvent when Player is actually ready; track entity now
+                // CraftBukkit end
+
+                //player.refreshEntityData(player); // CraftBukkit - BungeeCord#2321, send complete data to self on spawn // Paper - THIS IS NOT NEEDED ANYMORE
+
+                this.sendLevelInfo(player, level);
+
+                // CraftBukkit start - Only add if the player wasn't moved in the event
+                if (player.level() == level && !level.players().contains(player)) {
+                    level.addNewPlayer(player);
+                    this.server.getCustomBossEvents().onPlayerConnect(player);
+                }
+
+                level = player.level(); // CraftBukkit - Update in case join event changed it
+                // CraftBukkit end
+        """);
+        //?} else {
+        /*source.replace("PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call of", """
+                // this.broadcastAll(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player))); // CraftBukkit - replaced with loop below
+                // Paper start - Fire PlayerJoinEvent when Player is actually ready; correctly register player BEFORE PlayerJoinEvent, so the entity is valid and doesn't require tick delay hacks
+                player.suppressTrackerForLogin = true;
+        """);
+        source.replace("PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call onPlayerConnect", """
+                this.server.getCustomBossEvents().onPlayerConnect(player); // see commented out section below serverLevel.addPlayerJoin(player);
+                // Paper end - Fire PlayerJoinEvent when Player is actually ready
+                player.initInventoryMenu();
+                // CraftBukkit start
+                org.bukkit.craftbukkit.entity.CraftPlayer bukkitPlayer = player.getBukkitEntity();
+
+                // Ensure that player inventory is populated with its viewer
+                player.containerMenu.transferTo(player.containerMenu, bukkitPlayer);
+
+                org.bukkit.event.player.PlayerJoinEvent playerJoinEvent = new org.bukkit.event.player.PlayerJoinEvent(bukkitPlayer, io.papermc.paper.adventure.PaperAdventure.asAdventure(component)); // Paper - Adventure
+                this.cserver.getPluginManager().callEvent(playerJoinEvent);
+
+                if (!player.connection.isAcceptingMessages()) {
+                    return;
+                }
+
+                final net.kyori.adventure.text.Component jm = playerJoinEvent.joinMessage();
+
+                if (jm != null && !jm.equals(net.kyori.adventure.text.Component.empty())) { // Paper - Adventure
+                    joinMessage = io.papermc.paper.adventure.PaperAdventure.asVanilla(jm); // Paper - Adventure
+                    this.server.getPlayerList().broadcastSystemMessage(joinMessage, false); // Paper - Adventure
+                }
+                // CraftBukkit end
+
+                // CraftBukkit start - sendAll above replaced with this loop
+                ClientboundPlayerInfoUpdatePacket packet = ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(player)); // Paper - Add Listing API for Player
+
+                final List<ServerPlayer> onlinePlayers = Lists.newArrayListWithExpectedSize(this.players.size() - 1); // Paper - Use single player info update packet on join
+                for (int i = 0; i < this.players.size(); ++i) {
+                    ServerPlayer entityplayer1 = (ServerPlayer) this.players.get(i);
+
+                    if (entityplayer1.getBukkitEntity().canSee(bukkitPlayer)) {
+                        // Paper start - Add Listing API for Player
+                        if (entityplayer1.getBukkitEntity().isListed(bukkitPlayer)) {
                             // Paper end - Add Listing API for Player
+                            entityplayer1.connection.send(packet);
+                            // Paper start - Add Listing API for Player
+                        } else {
+                            entityplayer1.connection.send(ClientboundPlayerInfoUpdatePacket.createSinglePlayerInitializing(player, false));
                         }
-
-                        if (entityplayer1 == player || !bukkitPlayer.canSee(entityplayer1.getBukkitEntity())) { // Paper - Use single player info update packet on join; Don't include joining player
-                            continue;
-                        }
-
-                        onlinePlayers.add(entityplayer1); // Paper - Use single player info update packet on join
-                    }
-                    // Paper start - Use single player info update packet on join
-                    if (!onlinePlayers.isEmpty()) {
-                        player.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(onlinePlayers, player)); // Paper - Add Listing API for Player
-                    }
-                    // Paper end - Use single player info update packet on join
-                    player.sentListPacket = true;
-                    player.suppressTrackerForLogin = false; // Paper - Fire PlayerJoinEvent when Player is actually ready
-                    player.level().getChunkSource().addEntity(player); // Paper - Fire PlayerJoinEvent when Player is actually ready; track entity now
-                    // CraftBukkit end
-
-                    //player.refreshEntityData(player); // CraftBukkit - BungeeCord#2321, send complete data to self on spawn // Paper - THIS IS NOT NEEDED ANYMORE
-
-                    this.sendLevelInfo(player, level);
-
-                    // CraftBukkit start - Only add if the player wasn't moved in the event
-                    if (player.level() == level && !level.players().contains(player)) {
-                        level.addNewPlayer(player);
-                        this.server.getCustomBossEvents().onPlayerConnect(player);
+                        // Paper end - Add Listing API for Player
                     }
 
-                    level = player.level(); // CraftBukkit - Update in case join event changed it
-                    // CraftBukkit end
-            """);
-        }
+                    if (entityplayer1 == player || !bukkitPlayer.canSee(entityplayer1.getBukkitEntity())) { // Paper - Use single player info update packet on join; Don't include joining player
+                        continue;
+                    }
+
+                    onlinePlayers.add(entityplayer1); // Paper - Use single player info update packet on join
+                }
+                // Paper start - Use single player info update packet on join
+                if (!onlinePlayers.isEmpty()) {
+                    player.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(onlinePlayers, player)); // Paper - Add Listing API for Player
+                }
+                // Paper end - Use single player info update packet on join
+                player.sentListPacket = true;
+                player.suppressTrackerForLogin = false; // Paper - Fire PlayerJoinEvent when Player is actually ready
+                player.level().getChunkSource().addEntity(player); // Paper - Fire PlayerJoinEvent when Player is actually ready; track entity now
+                // CraftBukkit end
+
+                //player.refreshEntityData(player); // CraftBukkit - BungeeCord#2321, send complete data to self on spawn // Paper - THIS IS NOT NEEDED ANYMORE
+
+                this.sendLevelInfo(player, level);
+
+                // CraftBukkit start - Only add if the player wasn't moved in the event
+                if (player.level() == level && !level.players().contains(player)) {
+                    level.addNewPlayer(player);
+                    this.server.getCustomBossEvents().onPlayerConnect(player);
+                }
+
+                level = player.level(); // CraftBukkit - Update in case join event changed it
+                // CraftBukkit end
+        """);
+        *///?}
         source.insert("before PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call initInventoryMenu", """
                 // Paper - move loading pearls / parent vehicle up
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("before PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call resumeFlushing", """
-                    playerConnection.resetPosition(); // Paper - ensure initial position is set before client can acknowledge join teleport
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call resumeFlushing", """
+                playerConnection.resetPosition(); // Paper - ensure initial position is set before client can acknowledge join teleport
+        """);
+        //?}
         source.insert("after PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call resumeFlushing", """
                 // Paper start - Configurable player collision; Add to collideRule team if needed
                 final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
@@ -309,71 +309,71 @@ public final class PlayerList implements SourceMixin {
             public net.kyori.adventure.text.@Nullable Component remove(final ServerPlayer player, final net.kyori.adventure.text.@Nullable Component leaveMessage) {
                 // Paper end - Fix kick event leave message not being sent
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before PlayerList/remove(ServerPlayer)/call save", """
-                    // CraftBukkit start - Quitting must be before we do final save of data, in case plugins need to modify it
-                    // See SPIGOT-5799, SPIGOT-6145
-                    if (player.containerMenu != player.inventoryMenu) {
-                        player.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.DISCONNECT); // Paper - Inventory close reason
+        //? if >= 26.4.1 {
+        source.insert("before PlayerList/remove(ServerPlayer)/call save", """
+                // CraftBukkit start - Quitting must be before we do final save of data, in case plugins need to modify it
+                // See SPIGOT-5799, SPIGOT-6145
+                if (player.containerMenu != player.inventoryMenu) {
+                    player.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.DISCONNECT); // Paper - Inventory close reason
+                }
+
+                org.bukkit.event.player.PlayerQuitEvent playerQuitEvent = new org.bukkit.event.player.PlayerQuitEvent(player.getBukkitEntity(), leaveMessage, player.quitReason); // Paper - Adventure & Add API for quit reason
+                this.cserver.getPluginManager().callEvent(playerQuitEvent);
+                player.getBukkitEntity().disconnect();
+
+                // CraftBukkit end
+
+                // Paper start - Configurable player collision; Remove from collideRule team if needed
+                if (this.collideRuleTeamName != null) {
+                    final net.minecraft.world.scores.Scoreboard scoreBoard = this.server.getLevel(Level.OVERWORLD).getScoreboard();
+                    final PlayerTeam team = scoreBoard.getPlayerTeam(this.collideRuleTeamName);
+                    if (player.getTeam() == team && team != null) {
+                        scoreBoard.removePlayerFromTeam(player.getScoreboardName(), team);
                     }
+                }
+                // Paper end - Configurable player collision
 
-                    org.bukkit.event.player.PlayerQuitEvent playerQuitEvent = new org.bukkit.event.player.PlayerQuitEvent(player.getBukkitEntity(), leaveMessage, player.quitReason); // Paper - Adventure & Add API for quit reason
-                    this.cserver.getPluginManager().callEvent(playerQuitEvent);
-                    player.getBukkitEntity().disconnect();
+                // Paper - Drop carried item when player has disconnected
+                if (!player.containerMenu.getCarried().isEmpty()) {
+                    net.minecraft.world.item.ItemStack carried = player.containerMenu.getCarried();
+                    player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+                    player.drop(carried, false, net.minecraft.util.Prediction.PREDICTED);
+                }
+                // Paper end - Drop carried item when player has disconnected
+        """);
+        //?} else {
+        /*source.insert("before PlayerList/remove(ServerPlayer)/call save", """
+                // CraftBukkit start - Quitting must be before we do final save of data, in case plugins need to modify it
+                // See SPIGOT-5799, SPIGOT-6145
+                if (player.containerMenu != player.inventoryMenu) {
+                    player.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.DISCONNECT); // Paper - Inventory close reason
+                }
 
-                    // CraftBukkit end
+                org.bukkit.event.player.PlayerQuitEvent playerQuitEvent = new org.bukkit.event.player.PlayerQuitEvent(player.getBukkitEntity(), leaveMessage, player.quitReason); // Paper - Adventure & Add API for quit reason
+                this.cserver.getPluginManager().callEvent(playerQuitEvent);
+                player.getBukkitEntity().disconnect();
 
-                    // Paper start - Configurable player collision; Remove from collideRule team if needed
-                    if (this.collideRuleTeamName != null) {
-                        final net.minecraft.world.scores.Scoreboard scoreBoard = this.server.getLevel(Level.OVERWORLD).getScoreboard();
-                        final PlayerTeam team = scoreBoard.getPlayersTeam(this.collideRuleTeamName);
-                        if (player.getTeam() == team && team != null) {
-                            scoreBoard.removePlayerFromTeam(player.getScoreboardName(), team);
-                        }
+                // CraftBukkit end
+
+                // Paper start - Configurable player collision; Remove from collideRule team if needed
+                if (this.collideRuleTeamName != null) {
+                    final net.minecraft.world.scores.Scoreboard scoreBoard = this.server.getLevel(Level.OVERWORLD).getScoreboard();
+                    final PlayerTeam team = scoreBoard.getPlayersTeam(this.collideRuleTeamName);
+                    if (player.getTeam() == team && team != null) {
+                        scoreBoard.removePlayerFromTeam(player.getScoreboardName(), team);
                     }
-                    // Paper end - Configurable player collision
+                }
+                // Paper end - Configurable player collision
 
-                    // Paper - Drop carried item when player has disconnected
-                    if (!player.containerMenu.getCarried().isEmpty()) {
-                        net.minecraft.world.item.ItemStack carried = player.containerMenu.getCarried();
-                        player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
-                        player.drop(carried, false, net.minecraft.util.Prediction.PREDICTED);
-                    }
-                    // Paper end - Drop carried item when player has disconnected
-            """);
-        } else {
-            source.insert("before PlayerList/remove(ServerPlayer)/call save", """
-                    // CraftBukkit start - Quitting must be before we do final save of data, in case plugins need to modify it
-                    // See SPIGOT-5799, SPIGOT-6145
-                    if (player.containerMenu != player.inventoryMenu) {
-                        player.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.DISCONNECT); // Paper - Inventory close reason
-                    }
-
-                    org.bukkit.event.player.PlayerQuitEvent playerQuitEvent = new org.bukkit.event.player.PlayerQuitEvent(player.getBukkitEntity(), leaveMessage, player.quitReason); // Paper - Adventure & Add API for quit reason
-                    this.cserver.getPluginManager().callEvent(playerQuitEvent);
-                    player.getBukkitEntity().disconnect();
-
-                    // CraftBukkit end
-
-                    // Paper start - Configurable player collision; Remove from collideRule team if needed
-                    if (this.collideRuleTeamName != null) {
-                        final net.minecraft.world.scores.Scoreboard scoreBoard = this.server.getLevel(Level.OVERWORLD).getScoreboard();
-                        final PlayerTeam team = scoreBoard.getPlayerTeam(this.collideRuleTeamName);
-                        if (player.getTeam() == team && team != null) {
-                            scoreBoard.removePlayerFromTeam(player.getScoreboardName(), team);
-                        }
-                    }
-                    // Paper end - Configurable player collision
-
-                    // Paper - Drop carried item when player has disconnected
-                    if (!player.containerMenu.getCarried().isEmpty()) {
-                        net.minecraft.world.item.ItemStack carried = player.containerMenu.getCarried();
-                        player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
-                        player.drop(carried, false, net.minecraft.util.Prediction.PREDICTED);
-                    }
-                    // Paper end - Drop carried item when player has disconnected
-            """);
-        }
+                // Paper - Drop carried item when player has disconnected
+                if (!player.containerMenu.getCarried().isEmpty()) {
+                    net.minecraft.world.item.ItemStack carried = player.containerMenu.getCarried();
+                    player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+                    player.drop(carried, false, net.minecraft.util.Prediction.PREDICTED);
+                }
+                // Paper end - Drop carried item when player has disconnected
+        """);
+        *///?}
         source.replace("PlayerList/remove(ServerPlayer)/call forEach", """
                         vehicle.getPassengersAndSelf().forEach(e -> {
                             // Paper start - Fix villager boat exploit
@@ -395,16 +395,16 @@ public final class PlayerList implements SourceMixin {
                     // Paper end - Allow using old ender pearl behavior
         """);
         source.insert("before PlayerList/remove(ServerPlayer)/call clearTriggers", "        player.retireScheduler(); // Paper - Folia schedulers\n");
-        if (source.version().equals("26.3")) {
-            source.insert("before PlayerList/remove(ServerPlayer)/call onPlayerDisconnect", """
-                    this.playersByName.remove(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT)); // Spigot
-            """);
-        } else {
-            source.insert("before PlayerList/remove(ServerPlayer)/call onPlayerDisconnect", """
-                    this.playersByName.remove(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT)); // Spigot
-                    this.server.invalidateConsoleCommandData(); // Paper - Console command view
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before PlayerList/remove(ServerPlayer)/call onPlayerDisconnect", """
+                this.playersByName.remove(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT)); // Spigot
+                this.server.invalidateConsoleCommandData(); // Paper - Console command view
+        """);
+        //?} else {
+        /*source.insert("before PlayerList/remove(ServerPlayer)/call onPlayerDisconnect", """
+                this.playersByName.remove(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT)); // Spigot
+        """);
+        *///?}
         source.replace("before PlayerList/remove(ServerPlayer)/access stats", "after PlayerList/remove(ServerPlayer)/access advancements", """
                     // CraftBukkit start
                     // this.stats.remove(uuid);
@@ -457,15 +457,15 @@ public final class PlayerList implements SourceMixin {
         source.replace("PlayerList/canPlayerLogin(SocketAddress, NameAndId)/use reason [4/4]", """
                         return new LoginResult(reason, org.bukkit.event.player.PlayerLoginEvent.Result.KICK_BANNED); // Paper - PlayerLoginEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("PlayerList/canPlayerLogin(SocketAddress, NameAndId)/conditional_expression", """
-                            return this.canBypassFullServerLogin(nameAndId, new LoginResult(Component.translatable("multiplayer.disconnect.server_full"), org.bukkit.event.player.PlayerLoginEvent.Result.KICK_FULL)); // Paper - PlayerServerFullCheckEvent
-            """);
-        } else {
-            source.replace("PlayerList/canPlayerLogin(SocketAddress, NameAndId)/conditional_expression", """
-                            return this.canBypassFullServerLogin(nameAndId, new LoginResult(io.papermc.paper.adventure.PaperAdventure.asVanilla(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.serverFull), org.bukkit.event.player.PlayerLoginEvent.Result.KICK_FULL)); // Paper - PlayerServerFullCheckEvent
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("PlayerList/canPlayerLogin(SocketAddress, NameAndId)/conditional_expression", """
+                        return this.canBypassFullServerLogin(nameAndId, new LoginResult(io.papermc.paper.adventure.PaperAdventure.asVanilla(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.serverFull), org.bukkit.event.player.PlayerLoginEvent.Result.KICK_FULL)); // Paper - PlayerServerFullCheckEvent
+        """);
+        //?} else {
+        /*source.replace("PlayerList/canPlayerLogin(SocketAddress, NameAndId)/conditional_expression", """
+                        return this.canBypassFullServerLogin(nameAndId, new LoginResult(Component.translatable("multiplayer.disconnect.server_full"), org.bukkit.event.player.PlayerLoginEvent.Result.KICK_FULL)); // Paper - PlayerServerFullCheckEvent
+        """);
+        *///?}
         source.replace("PlayerList/disconnectAllPlayersWithProfile(UUID)/playerId", """
             public boolean disconnectAllPlayersWithProfile(final GameProfile profile) { // Paper - validate usernames
                 UUID playerId = profile.id(); // Paper - validate usernames
@@ -612,83 +612,83 @@ public final class PlayerList implements SourceMixin {
                 if (recalculatePermissions) { // Paper - Add sendOpLevel API
                 player.getBukkitEntity().recalculatePermissions(); // CraftBukkit
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after PlayerList/sendPlayerPermissionLevel(ServerPlayer, LevelBasedPermissionSet)/call getCommands", """
-                    } // Paper - Add sendOpLevel API
-                }
+        //? if >= 26.4.1 {
+        source.insert("after PlayerList/sendPlayerPermissionLevel(ServerPlayer, LevelBasedPermissionSet)/call getCommands", """
+                } // Paper - Add sendOpLevel API
+            }
 
-                // Paper start - whitelist verify event / login event
-                public LoginResult canBypassFullServerLogin(final NameAndId nameAndId, final LoginResult currentResult) {
-                    final boolean shouldKick = this.players.size() >= this.getMaxPlayers() && !this.canBypassPlayerLimit(nameAndId);
-                    final io.papermc.paper.event.player.PlayerServerFullCheckEvent fullCheckEvent = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
-                        new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId),
-                        io.papermc.paper.adventure.PaperAdventure.asAdventure(currentResult.message),
-                        shouldKick
-                    );
+            // Paper start - whitelist verify event / login event
+            public LoginResult canBypassFullServerLogin(final NameAndId nameAndId, final LoginResult currentResult) {
+                final boolean shouldKick = this.players.size() >= this.getMaxPlayers() && !this.canBypassPlayerLimit(nameAndId);
+                final io.papermc.paper.event.player.PlayerServerFullCheckEvent fullCheckEvent = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
+                    new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId),
+                    io.papermc.paper.adventure.PaperAdventure.asAdventure(currentResult.message),
+                    shouldKick
+                );
 
-                    fullCheckEvent.callEvent();
-                    if (fullCheckEvent.isAllowed()) {
-                        return net.minecraft.server.players.PlayerList.LoginResult.ALLOW;
-                    } else {
-                        return new net.minecraft.server.players.PlayerList.LoginResult(
-                            io.papermc.paper.adventure.PaperAdventure.asVanilla(fullCheckEvent.kickMessage()), currentResult.result
-                        );
-                    }
-                }
-
-                public LoginResult isWhiteListedLogin(NameAndId nameAndId) {
-                    boolean isOp = this.ops.contains(nameAndId);
-                    boolean isWhitelisted = !this.isUsingWhitelist() || isOp || this.whitelist.contains(nameAndId);
-
-                    final net.kyori.adventure.text.Component configuredMessage = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(org.spigotmc.SpigotConfig.whitelistMessage);
-                    final com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent event
-                        = new com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent(new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId), this.isUsingWhitelist(), isWhitelisted, isOp, configuredMessage);
-                    event.callEvent();
-                    if (!event.isWhitelisted()) {
-                        return new net.minecraft.server.players.PlayerList.LoginResult(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.kickMessage() == null ? configuredMessage : event.kickMessage()), org.bukkit.event.player.PlayerLoginEvent.Result.KICK_WHITELIST);
-                    }
-
+                fullCheckEvent.callEvent();
+                if (fullCheckEvent.isAllowed()) {
                     return net.minecraft.server.players.PlayerList.LoginResult.ALLOW;
-            """);
-        } else {
-            source.insert("after PlayerList/sendPlayerPermissionLevel(ServerPlayer, LevelBasedPermissionSet)/call getCommands", """
-                    } // Paper - Add sendOpLevel API
-                }
-
-                // Paper start - whitelist verify event / login event
-                public LoginResult canBypassFullServerLogin(final NameAndId nameAndId, final LoginResult currentResult) {
-                    final boolean shouldKick = this.players.size() >= this.getMaxPlayers() && !this.canBypassPlayerLimit(nameAndId);
-                    final io.papermc.paper.event.player.PlayerServerFullCheckEvent fullCheckEvent = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
-                        new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId),
-                        io.papermc.paper.adventure.PaperAdventure.asAdventure(currentResult.message),
-                        shouldKick
+                } else {
+                    return new net.minecraft.server.players.PlayerList.LoginResult(
+                        io.papermc.paper.adventure.PaperAdventure.asVanilla(fullCheckEvent.kickMessage()), currentResult.result
                     );
+                }
+            }
 
-                    fullCheckEvent.callEvent();
-                    if (fullCheckEvent.isAllowed()) {
-                        return net.minecraft.server.players.PlayerList.LoginResult.ALLOW;
-                    } else {
-                        return new net.minecraft.server.players.PlayerList.LoginResult(
-                            io.papermc.paper.adventure.PaperAdventure.asVanilla(fullCheckEvent.kickMessage()), currentResult.result
-                        );
-                    }
+            public LoginResult isWhiteListedLogin(NameAndId nameAndId) {
+                boolean isOp = this.ops.contains(nameAndId);
+                boolean isWhitelisted = !this.isUsingWhitelist() || isOp || this.whitelist.contains(nameAndId);
+
+                final net.kyori.adventure.text.Component configuredMessage = io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.whitelist;
+                final com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent event
+                    = new com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent(new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId), this.isUsingWhitelist(), isWhitelisted, isOp, configuredMessage);
+                event.callEvent();
+                if (!event.isWhitelisted()) {
+                    return new net.minecraft.server.players.PlayerList.LoginResult(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.kickMessage() == null ? configuredMessage : event.kickMessage()), org.bukkit.event.player.PlayerLoginEvent.Result.KICK_WHITELIST);
                 }
 
-                public LoginResult isWhiteListedLogin(NameAndId nameAndId) {
-                    boolean isOp = this.ops.contains(nameAndId);
-                    boolean isWhitelisted = !this.isUsingWhitelist() || isOp || this.whitelist.contains(nameAndId);
+                return net.minecraft.server.players.PlayerList.LoginResult.ALLOW;
+        """);
+        //?} else {
+        /*source.insert("after PlayerList/sendPlayerPermissionLevel(ServerPlayer, LevelBasedPermissionSet)/call getCommands", """
+                } // Paper - Add sendOpLevel API
+            }
 
-                    final net.kyori.adventure.text.Component configuredMessage = io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.whitelist;
-                    final com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent event
-                        = new com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent(new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId), this.isUsingWhitelist(), isWhitelisted, isOp, configuredMessage);
-                    event.callEvent();
-                    if (!event.isWhitelisted()) {
-                        return new net.minecraft.server.players.PlayerList.LoginResult(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.kickMessage() == null ? configuredMessage : event.kickMessage()), org.bukkit.event.player.PlayerLoginEvent.Result.KICK_WHITELIST);
-                    }
+            // Paper start - whitelist verify event / login event
+            public LoginResult canBypassFullServerLogin(final NameAndId nameAndId, final LoginResult currentResult) {
+                final boolean shouldKick = this.players.size() >= this.getMaxPlayers() && !this.canBypassPlayerLimit(nameAndId);
+                final io.papermc.paper.event.player.PlayerServerFullCheckEvent fullCheckEvent = new io.papermc.paper.event.player.PlayerServerFullCheckEvent(
+                    new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId),
+                    io.papermc.paper.adventure.PaperAdventure.asAdventure(currentResult.message),
+                    shouldKick
+                );
 
+                fullCheckEvent.callEvent();
+                if (fullCheckEvent.isAllowed()) {
                     return net.minecraft.server.players.PlayerList.LoginResult.ALLOW;
-            """);
-        }
+                } else {
+                    return new net.minecraft.server.players.PlayerList.LoginResult(
+                        io.papermc.paper.adventure.PaperAdventure.asVanilla(fullCheckEvent.kickMessage()), currentResult.result
+                    );
+                }
+            }
+
+            public LoginResult isWhiteListedLogin(NameAndId nameAndId) {
+                boolean isOp = this.ops.contains(nameAndId);
+                boolean isWhitelisted = !this.isUsingWhitelist() || isOp || this.whitelist.contains(nameAndId);
+
+                final net.kyori.adventure.text.Component configuredMessage = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(org.spigotmc.SpigotConfig.whitelistMessage);
+                final com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent event
+                    = new com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent(new com.destroystokyo.paper.profile.CraftPlayerProfile(nameAndId), this.isUsingWhitelist(), isWhitelisted, isOp, configuredMessage);
+                event.callEvent();
+                if (!event.isWhitelisted()) {
+                    return new net.minecraft.server.players.PlayerList.LoginResult(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.kickMessage() == null ? configuredMessage : event.kickMessage()), org.bukkit.event.player.PlayerLoginEvent.Result.KICK_WHITELIST);
+                }
+
+                return net.minecraft.server.players.PlayerList.LoginResult.ALLOW;
+        """);
+        *///?}
         source.insert("after PlayerList/sendPlayerPermissionLevel(ServerPlayer, LevelBasedPermissionSet)", "    // Paper end\n");
         source.insert("before PlayerList/isWhiteListed(NameAndId)", "    @io.papermc.paper.annotation.DoNotUse // Paper\n");
         source.replace("before PlayerList/getPlayerByName(String)/call size", "after PlayerList/getPlayerByName(String)/null_literal", """
@@ -701,51 +701,51 @@ public final class PlayerList implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("PlayerList/saveAll()/for_loop", """
-                    // Paper start - Incremental chunk and player saving
-                    this.saveAll(-1);
-                }
-                public void saveAll(final int interval) {
-                    // Paper end - Incremental chunk and player saving
-                    io.papermc.paper.util.MCUtil.ensureMain("Save Players" , () -> { // Paper - Ensure main
-                    // Paper start - Incremental chunk and player saving
-                        int numSaved = 0;
-                        final long now = MinecraftServer.currentTick;
-                        for (final ServerPlayer player : this.players) {
-                        if (interval == -1 || now - player.lastSave >= interval) {
-                            this.save(player);
-                            if (interval != -1 && ++numSaved >= io.papermc.paper.configuration.GlobalConfiguration.get().playerAutoSave.maxPerTick()) {
-                                break;
-                            }
+        //? if >= 26.4.1 {
+        source.replace("PlayerList/saveAll()/for_loop", """
+                // Paper start - Incremental chunk and player saving
+                this.saveAll(-1);
+            }
+            public void saveAll(final int interval) {
+                // Paper end - Incremental chunk and player saving
+                io.papermc.paper.util.MCUtil.ensureMain("Save Players" , () -> { // Paper - Ensure main
+                // Paper start - Incremental chunk and player saving
+                    int numSaved = 0;
+                    final long now = MinecraftServer.currentTick;
+                    for (final ServerPlayer player : this.players) {
+                    if (interval == -1 || now - player.lastSave >= interval) {
+                        this.save(player);
+                        if (interval != -1 && ++numSaved >= io.papermc.paper.configuration.GlobalConfiguration.get().players.autoSave.maxPerTick()) {
+                            break;
                         }
+                    }
+                    }
+                // Paper end - Incremental chunk and player saving
+                return null; }); // Paper - ensure main
+        """);
+        //?} else {
+        /*source.replace("PlayerList/saveAll()/for_loop", """
+                // Paper start - Incremental chunk and player saving
+                this.saveAll(-1);
+            }
+            public void saveAll(final int interval) {
+                // Paper end - Incremental chunk and player saving
+                io.papermc.paper.util.MCUtil.ensureMain("Save Players" , () -> { // Paper - Ensure main
+                // Paper start - Incremental chunk and player saving
+                    int numSaved = 0;
+                    final long now = MinecraftServer.currentTick;
+                    for (final ServerPlayer player : this.players) {
+                    if (interval == -1 || now - player.lastSave >= interval) {
+                        this.save(player);
+                        if (interval != -1 && ++numSaved >= io.papermc.paper.configuration.GlobalConfiguration.get().playerAutoSave.maxPerTick()) {
+                            break;
                         }
-                    // Paper end - Incremental chunk and player saving
-                    return null; }); // Paper - ensure main
-            """);
-        } else {
-            source.replace("PlayerList/saveAll()/for_loop", """
-                    // Paper start - Incremental chunk and player saving
-                    this.saveAll(-1);
-                }
-                public void saveAll(final int interval) {
-                    // Paper end - Incremental chunk and player saving
-                    io.papermc.paper.util.MCUtil.ensureMain("Save Players" , () -> { // Paper - Ensure main
-                    // Paper start - Incremental chunk and player saving
-                        int numSaved = 0;
-                        final long now = MinecraftServer.currentTick;
-                        for (final ServerPlayer player : this.players) {
-                        if (interval == -1 || now - player.lastSave >= interval) {
-                            this.save(player);
-                            if (interval != -1 && ++numSaved >= io.papermc.paper.configuration.GlobalConfiguration.get().players.autoSave.maxPerTick()) {
-                                break;
-                            }
-                        }
-                        }
-                    // Paper end - Incremental chunk and player saving
-                    return null; }); // Paper - ensure main
-            """);
-        }
+                    }
+                    }
+                // Paper end - Incremental chunk and player saving
+                return null; }); // Paper - ensure main
+        """);
+        *///?}
         source.replace("PlayerList/sendLevelInfo(ServerPlayer, ServerLevel)/call clockManager", """
                 player.connection.send(level.clockManager().createFullSyncPacket(player)); // Paper - per-world time; per-player time
         """);
@@ -785,62 +785,62 @@ public final class PlayerList implements SourceMixin {
                 player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.IMMEDIATE_RESPAWN, immediateRespawn));
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before PlayerList/removeAll()/call size", "after PlayerList/removeAll()/call get", """
-                    // Paper start - Extract method to allow for restarting flag
-                    this.removeAll(false);
-                }
-
-                public void removeAll(boolean isRestarting) {
-                    // Paper end
-                    // CraftBukkit start - disconnect safely
-                    for (ServerPlayer player : this.players) {
-                        if (isRestarting) player.connection.disconnect(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(org.spigotmc.SpigotConfig.restartMessage), org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN); else // Paper - kick event cause (cause is never used here)
-                        player.connection.disconnect(java.util.Objects.requireNonNullElseGet(this.server.server.shutdownMessage(), net.kyori.adventure.text.Component::empty)); // CraftBukkit - add custom shutdown message // Paper - Adventure
-                    }
-                    // CraftBukkit end
-
-                    // Paper start - Configurable player collision; Remove collideRule team if it exists
-                    if (this.collideRuleTeamName != null) {
-                        final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
-                        final PlayerTeam team = scoreboard.getPlayersTeam(this.collideRuleTeamName);
-                        if (team != null) scoreboard.removePlayerTeam(team);
-            """);
-            source.insert("after PlayerList/removeAll()/for_loop", "        // Paper end - Configurable player collision\n");
-        } else {
-            source.insert("before PlayerList/removeAllForShutdown()/call copyOf", """
+        //? if >= 26.4.1 {
+        source.insert("before PlayerList/removeAllForShutdown()/call copyOf", """
+                // Paper start - restart reasons
+                removeAllForShutdown(false);
+            }
+            public void removeAllForShutdown(final boolean isRestarting) {
+                // Paper end - restart reasons
+        """);
+        source.replace("PlayerList/removeAllForShutdown()/call disconnectForShutdown", """
                     // Paper start - restart reasons
-                    removeAllForShutdown(false);
-                }
-                public void removeAllForShutdown(final boolean isRestarting) {
+                    final Component reason = io.papermc.paper.adventure.PaperAdventure.asVanilla(
+                        java.util.Objects.requireNonNullElseGet(
+                            isRestarting
+                                ? io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.restart
+                                : this.server.server.shutdownMessage(),
+                            net.kyori.adventure.text.Component::empty
+                        )
+                    );
+                    final io.papermc.paper.connection.DisconnectionReason disconnectionReason = io.papermc.paper.connection.DisconnectionReason.game(
+                        isRestarting ? org.bukkit.event.player.PlayerKickEvent.Cause.RESTART_COMMAND : org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN
+                    );
+                    final net.minecraft.network.DisconnectionDetails disconnectionDetails = disconnectionReason.toDetails(reason);
+                    player.connection.disconnectForShutdown(disconnectionDetails);
                     // Paper end - restart reasons
-            """);
-            source.replace("PlayerList/removeAllForShutdown()/call disconnectForShutdown", """
-                        // Paper start - restart reasons
-                        final Component reason = io.papermc.paper.adventure.PaperAdventure.asVanilla(
-                            java.util.Objects.requireNonNullElseGet(
-                                isRestarting
-                                    ? io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.restart
-                                    : this.server.server.shutdownMessage(),
-                                net.kyori.adventure.text.Component::empty
-                            )
-                        );
-                        final io.papermc.paper.connection.DisconnectionReason disconnectionReason = io.papermc.paper.connection.DisconnectionReason.game(
-                            isRestarting ? org.bukkit.event.player.PlayerKickEvent.Cause.RESTART_COMMAND : org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN
-                        );
-                        final net.minecraft.network.DisconnectionDetails disconnectionDetails = disconnectionReason.toDetails(reason);
-                        player.connection.disconnectForShutdown(disconnectionDetails);
-                        // Paper end - restart reasons
-                    }
+                }
 
-                    // Paper start - Configurable player collision; Remove collideRule team if it exists
-                    if (this.collideRuleTeamName != null) {
-                        final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
-                        final PlayerTeam team = scoreboard.getPlayerTeam(this.collideRuleTeamName);
-                        if (team != null) scoreboard.removePlayerTeam(team);
-            """);
-            source.insert("after PlayerList/removeAllForShutdown()/enhanced_for_loop", "        // Paper end - Configurable player collision\n");
-        }
+                // Paper start - Configurable player collision; Remove collideRule team if it exists
+                if (this.collideRuleTeamName != null) {
+                    final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
+                    final PlayerTeam team = scoreboard.getPlayerTeam(this.collideRuleTeamName);
+                    if (team != null) scoreboard.removePlayerTeam(team);
+        """);
+        source.insert("after PlayerList/removeAllForShutdown()/enhanced_for_loop", "        // Paper end - Configurable player collision\n");
+        //?} else {
+        /*source.replace("before PlayerList/removeAll()/call size", "after PlayerList/removeAll()/call get", """
+                // Paper start - Extract method to allow for restarting flag
+                this.removeAll(false);
+            }
+
+            public void removeAll(boolean isRestarting) {
+                // Paper end
+                // CraftBukkit start - disconnect safely
+                for (ServerPlayer player : this.players) {
+                    if (isRestarting) player.connection.disconnect(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(org.spigotmc.SpigotConfig.restartMessage), org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN); else // Paper - kick event cause (cause is never used here)
+                    player.connection.disconnect(java.util.Objects.requireNonNullElseGet(this.server.server.shutdownMessage(), net.kyori.adventure.text.Component::empty)); // CraftBukkit - add custom shutdown message // Paper - Adventure
+                }
+                // CraftBukkit end
+
+                // Paper start - Configurable player collision; Remove collideRule team if it exists
+                if (this.collideRuleTeamName != null) {
+                    final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
+                    final PlayerTeam team = scoreboard.getPlayersTeam(this.collideRuleTeamName);
+                    if (team != null) scoreboard.removePlayerTeam(team);
+        """);
+        source.insert("after PlayerList/removeAll()/for_loop", "        // Paper end - Configurable player collision\n");
+        *///?}
         source.replace("PlayerList/broadcastChatMessage(PlayerChatMessage, ServerPlayer, ChatType.Bound)/call broadcastChatMessage", """
                 // Paper start
                 this.broadcastChatMessage(message, sender, chatType, null);
@@ -897,42 +897,42 @@ public final class PlayerList implements SourceMixin {
         source.replace("PlayerList/setSimulationDistance(int)/call broadcastAll", """
                 //this.broadcastAll(new ClientboundSetSimulationDistancePacket(simulationDistance)); // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before PlayerList/reloadResources()/call values", "after PlayerList/reloadResources()/call reload", """
-                    // Paper start - API for updating recipes on clients
-                    this.reloadAdvancementData();
-                    this.reloadTagData();
-                    this.reloadRecipes();
-                }
-                public void reloadAdvancementData() {
-                    // Paper end - API for updating recipes on clients
-                    // CraftBukkit start
-                    // for (PlayerAdvancements playerAdvancements : this.advancements.values()) {
-                    //     playerAdvancements.reload(this.server.getAdvancements());
-                    // }
-                    for (ServerPlayer player : this.players) {
-                        player.getAdvancements().reload(this.server.getAdvancements());
-                        player.getAdvancements().flushDirty(player, false); // CraftBukkit - trigger immediate flush of advancements
-            """);
-        } else {
-            source.replace("before PlayerList/reloadResources()/call values", "after PlayerList/reloadResources()/call reload", """
-                    // Paper start - API for updating recipes on clients
-                    this.reloadAdvancementData();
-                    this.reloadTagData();
-                    this.reloadRecipes();
-                }
-                public void reloadAdvancementData() {
-                    // Paper end - API for updating recipes on clients
-                    // CraftBukkit start
-                    // for (PlayerAdvancements playerAdvancements : this.advancements.values()) {
-                    //     playerAdvancements.reload(this.server.getAdvancements());
-                    // }
-                    for (ServerPlayer player : this.players) {
-                        player.getAdvancements().save(); // Paper - save before reloading, so progress gained since the last save is not lost
-                        player.getAdvancements().reload(this.server.getAdvancements());
-                        player.getAdvancements().flushDirty(player, false); // CraftBukkit - trigger immediate flush of advancements
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before PlayerList/reloadResources()/call values", "after PlayerList/reloadResources()/call reload", """
+                // Paper start - API for updating recipes on clients
+                this.reloadAdvancementData();
+                this.reloadTagData();
+                this.reloadRecipes();
+            }
+            public void reloadAdvancementData() {
+                // Paper end - API for updating recipes on clients
+                // CraftBukkit start
+                // for (PlayerAdvancements playerAdvancements : this.advancements.values()) {
+                //     playerAdvancements.reload(this.server.getAdvancements());
+                // }
+                for (ServerPlayer player : this.players) {
+                    player.getAdvancements().save(); // Paper - save before reloading, so progress gained since the last save is not lost
+                    player.getAdvancements().reload(this.server.getAdvancements());
+                    player.getAdvancements().flushDirty(player, false); // CraftBukkit - trigger immediate flush of advancements
+        """);
+        //?} else {
+        /*source.replace("before PlayerList/reloadResources()/call values", "after PlayerList/reloadResources()/call reload", """
+                // Paper start - API for updating recipes on clients
+                this.reloadAdvancementData();
+                this.reloadTagData();
+                this.reloadRecipes();
+            }
+            public void reloadAdvancementData() {
+                // Paper end - API for updating recipes on clients
+                // CraftBukkit start
+                // for (PlayerAdvancements playerAdvancements : this.advancements.values()) {
+                //     playerAdvancements.reload(this.server.getAdvancements());
+                // }
+                for (ServerPlayer player : this.players) {
+                    player.getAdvancements().reload(this.server.getAdvancements());
+                    player.getAdvancements().flushDirty(player, false); // CraftBukkit - trigger immediate flush of advancements
+        """);
+        *///?}
         source.insert("after PlayerList/reloadResources()/enhanced_for_loop [1/2]", "        // CraftBukkit end\n");
         source.insert("before PlayerList/reloadResources()/call broadcastAll", """
                 // Paper start - API for updating recipes on clients

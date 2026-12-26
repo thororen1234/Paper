@@ -13,27 +13,27 @@ public final class Phantom implements SourceMixin {
             public boolean shouldBurnInDay = true;
             // Paper end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Phantom/checkFallDamage(double, boolean, BlockState, BlockPos)", """
-                // Paper start
-                @Override
-                public boolean isSunBurnTick() {
-                    return this.shouldBurnInDay && super.isSunBurnTick();
-                }
-                // Paper end
+        //? if >= 26.4.1 {
+        source.insert("before Phantom/checkFallDamage(boolean, BlockState, BlockPos)", """
+            // Paper start
+            @Override
+            public boolean isSunBurnTick() {
+                return this.shouldBurnInDay && super.isSunBurnTick();
+            }
+            // Paper end
 
-            """);
-        } else {
-            source.insert("before Phantom/checkFallDamage(boolean, BlockState, BlockPos)", """
-                // Paper start
-                @Override
-                public boolean isSunBurnTick() {
-                    return this.shouldBurnInDay && super.isSunBurnTick();
-                }
-                // Paper end
+        """);
+        //?} else {
+        /*source.insert("before Phantom/checkFallDamage(double, boolean, BlockState, BlockPos)", """
+            // Paper start
+            @Override
+            public boolean isSunBurnTick() {
+                return this.shouldBurnInDay && super.isSunBurnTick();
+            }
+            // Paper end
 
-            """);
-        }
+        """);
+        *///?}
         source.insert("after Phantom/readAdditionalSaveData(ValueInput)/call getIntOr", """
                 // Paper start
                 this.spawningEntity = input.read("Paper.SpawningEntity", net.minecraft.core.UUIDUtil.CODEC).orElse(null);

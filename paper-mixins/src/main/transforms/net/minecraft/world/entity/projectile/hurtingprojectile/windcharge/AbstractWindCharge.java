@@ -16,10 +16,10 @@ public final class AbstractWindCharge implements SourceMixin {
         source.replace("AbstractWindCharge/onHit(HitResult)/call discard", """
                     this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.HIT); // CraftBukkit - add Bukkit remove cause
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("AbstractWindCharge/tick()/call discard", """
-                        this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.OUT_OF_WORLD); // CraftBukkit - add Bukkit remove cause
-            """);
-        }
+        //? if < 26.4.1 {
+        /*source.replace("AbstractWindCharge/tick()/call discard", """
+                    this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.OUT_OF_WORLD); // CraftBukkit - add Bukkit remove cause
+        """);
+        *///?}
     }
 }

@@ -7,15 +7,15 @@ public final class SweetBerryBushBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("SweetBerryBushBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
-                    if (age < 3 && random.nextFloat() < (level.spigotConfig.sweetBerryModifier / (100.0F * 5)) && level.getRawBrightness(pos.above(), 0) >= 9) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        } else {
-            source.replace("SweetBerryBushBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
-                    if (age < 3 && random.nextFloat() < (level.paperConfig().growthModifiers.sweetBerry / (100.0F * 5)) && level.getRawBrightness(pos.above(), 0) >= 9) { // Spigot - SPIGOT-7159: Better modifier resolution
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("SweetBerryBushBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
+                if (age < 3 && random.nextFloat() < (level.paperConfig().growthModifiers.sweetBerry / (100.0F * 5)) && level.getRawBrightness(pos.above(), 0) >= 9) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        //?} else {
+        /*source.replace("SweetBerryBushBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call above", """
+                if (age < 3 && random.nextFloat() < (level.spigotConfig.sweetBerryModifier / (100.0F * 5)) && level.getRawBrightness(pos.above(), 0) >= 9) { // Spigot - SPIGOT-7159: Better modifier resolution
+        """);
+        *///?}
         source.replace("SweetBerryBushBlock/randomTick(BlockState, ServerLevel, BlockPos, RandomSource)/call setBlock", """
                     if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockGrowEvent(level, pos, newState, Block.UPDATE_CLIENTS)) return; // CraftBukkit
         """);

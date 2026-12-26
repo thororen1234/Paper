@@ -52,26 +52,26 @@ public final class RecipeManager implements SourceMixin {
             // CraftBukkit end
 
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("after RecipeManager/createCheck(RecipeType<T>)/anonymous/lastRecipe", """
-                        // Paper start - track last input for correct cache invalidation
-                        private @Nullable I lastInput;
-                        public boolean recipeInputEqual(final I first, final I second) {
-                            if (first == null) return second == null;
-                            if (first.size() != second.size()) return false;
-                            for (int slot = 0; slot < first.size(); slot++) {
-                                if (!net.minecraft.world.item.ItemStack.isSameItemSameComponents(first.getItem(slot), second.getItem(slot))) return false;
-                            }
-                            return true;
+        //? if >= 26.4.1 {
+        source.insert("after RecipeManager/createCheck(RecipeType<T>)/anonymous/lastRecipe", """
+                    // Paper start - track last input for correct cache invalidation
+                    private @Nullable I lastInput;
+                    public boolean recipeInputEqual(final I first, final I second) {
+                        if (first == null) return second == null;
+                        if (first.size() != second.size()) return false;
+                        for (int slot = 0; slot < first.size(); slot++) {
+                            if (!net.minecraft.world.item.ItemStack.isSameItemSameComponents(first.getItem(slot), second.getItem(slot))) return false;
                         }
-                        // Paper end - track last input for correct cache invalidation
-            """);
-            source.replace("RecipeManager/createCheck(RecipeType<T>)/anonymous/getRecipeFor(I, ServerLevel)/call getRecipeFor", """
-                            Optional<RecipeHolder<T>> result = recipeManager.getRecipeFor(type, input, level, recipeInputEqual(this.lastInput, input) ? this.lastRecipe : null); // Paper - only provide cached recipe if cache key matches
-            """);
-            source.insert("before RecipeManager/createCheck(RecipeType<T>)/anonymous/getRecipeFor(I, ServerLevel)/call of", """
-                                this.lastInput = input; // Paper - track last input for correct cache invalidation
-            """);
-        }
+                        return true;
+                    }
+                    // Paper end - track last input for correct cache invalidation
+        """);
+        source.replace("RecipeManager/createCheck(RecipeType<T>)/anonymous/getRecipeFor(I, ServerLevel)/call getRecipeFor", """
+                        Optional<RecipeHolder<T>> result = recipeManager.getRecipeFor(type, input, level, recipeInputEqual(this.lastInput, input) ? this.lastRecipe : null); // Paper - only provide cached recipe if cache key matches
+        """);
+        source.insert("before RecipeManager/createCheck(RecipeType<T>)/anonymous/getRecipeFor(I, ServerLevel)/call of", """
+                            this.lastInput = input; // Paper - track last input for correct cache invalidation
+        """);
+        //?}
     }
 }

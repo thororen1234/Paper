@@ -29,11 +29,11 @@ public final class Util implements SourceMixin {
             }));
             // Paper end - Limit download pool size
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after Util/msg", "    public static final double COLLISION_EPSILON = 1.0E-7; // Paper - Check distance in entity interactions\n");
-        } else {
-            source.insert("after Util/call make", "    public static final double COLLISION_EPSILON = 1.0E-7; // Paper - Check distance in entity interactions\n");
-        }
+        //? if >= 26.4.1 {
+        source.insert("after Util/call make", "    public static final double COLLISION_EPSILON = 1.0E-7; // Paper - Check distance in entity interactions\n");
+        //?} else {
+        /*source.insert("after Util/msg", "    public static final double COLLISION_EPSILON = 1.0E-7; // Paper - Check distance in entity interactions\n");
+        *///?}
         source.replace("Util/getNanos()/call getAsLong", "        return System.nanoTime(); // Paper\n");
         source.replace("Util/makeExecutor(String)/name", """
             private static TracingExecutor makeExecutor(final String name, final int priorityModifier) { // Paper - Perf: add priority

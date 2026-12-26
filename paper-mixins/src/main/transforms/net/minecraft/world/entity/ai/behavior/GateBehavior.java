@@ -7,11 +7,11 @@ public final class GateBehavior implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("GateBehavior/behaviors", """
-                private final ShufflingList<BehaviorControl<? super E>> behaviors = new ShufflingList<>(false); // Paper - Fix Concurrency issue in ShufflingList during worldgen
-            """);
-        }
+        //? if < 26.4.1 {
+        /*source.replace("GateBehavior/behaviors", """
+            private final ShufflingList<BehaviorControl<? super E>> behaviors = new ShufflingList<>(false); // Paper - Fix Concurrency issue in ShufflingList during worldgen
+        """);
+        *///?}
         source.replace("GateBehavior/tryStart(ServerLevel, E, long)/call stream", """
                     this.runningPolicy.apply(this.behaviors, level, body, timestamp); // Paper - Perf: Remove streams from hot code
         """);

@@ -327,65 +327,65 @@ public final class ServerChunkCache implements SourceMixin {
                 // Paper - rewrite chunk system
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before ServerChunkCache/close()/access lightEngine", "after ServerChunkCache/close()/access chunkMap", """
-                    ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.level).moonrise$getChunkTaskScheduler().chunkHolderManager.close(save, true); // Paper - rewrite chunk system
-                }
+        //? if >= 26.4.1 {
+        source.replace("before ServerChunkCache/close()/access lightEngine", "after ServerChunkCache/close()/access chunkMap", """
+                ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.level).moonrise$getChunkTaskScheduler().chunkHolderManager.close(save, true); // Paper - rewrite chunk system
+        """);
+        source.insert("before ServerChunkCache/tick(BooleanSupplier, boolean)", """
+            // CraftBukkit start - modelled on below
+            public void purgeUnload() {
+                if (true) return; // Paper - rewrite chunk system
+                ProfilerFiller gameprofilerfiller = Profiler.get();
 
-                // CraftBukkit start - modelled on below
-                public void purgeUnload() {
-                    if (true) return; // Paper - rewrite chunk system
-                    ProfilerFiller gameprofilerfiller = Profiler.get();
+                gameprofilerfiller.push("purge");
+                this.ticketStorage.purgeStaleTickets(this.chunkMap);
+                this.runDistanceManagerUpdates();
+                gameprofilerfiller.popPush("unload");
+                this.chunkMap.tick(() -> true);
+                gameprofilerfiller.pop();
+                this.clearCache();
+            }
+            // CraftBukkit end
 
-                    gameprofilerfiller.push("purge");
-                    this.ticketStorage.purgeStaleTickets(this.chunkMap);
-                    this.runDistanceManagerUpdates();
-                    gameprofilerfiller.popPush("unload");
-                    this.chunkMap.tick(() -> true);
-                    gameprofilerfiller.pop();
-                    this.clearCache();
-            """);
-            source.insert("after ServerChunkCache/close()", "    // CraftBukkit end\n");
-            source.replace("ServerChunkCache/tick(BooleanSupplier, boolean)/call runsNormally", """
-                    if (this.level.tickRateManager().runsNormally() || !tickChunks || this.level.spigotConfig.unloadFrozenChunks) { // Spigot
-            """);
-        } else {
-            source.replace("before ServerChunkCache/close()/access lightEngine", "after ServerChunkCache/close()/access chunkMap", """
-                    ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.level).moonrise$getChunkTaskScheduler().chunkHolderManager.close(save, true); // Paper - rewrite chunk system
-            """);
-            source.insert("before ServerChunkCache/tick(BooleanSupplier, boolean)", """
-                // CraftBukkit start - modelled on below
-                public void purgeUnload() {
-                    if (true) return; // Paper - rewrite chunk system
-                    ProfilerFiller gameprofilerfiller = Profiler.get();
+        """);
+        source.replace("ServerChunkCache/tick(BooleanSupplier, boolean)/call runsNormally", """
+                if (this.level.tickRateManager().runsNormally() || !tickChunks || this.level.paperConfig().chunks.unloadFrozenChunks) { // Spigot
+        """);
+        //?} else {
+        /*source.replace("before ServerChunkCache/close()/access lightEngine", "after ServerChunkCache/close()/access chunkMap", """
+                ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.level).moonrise$getChunkTaskScheduler().chunkHolderManager.close(save, true); // Paper - rewrite chunk system
+            }
 
-                    gameprofilerfiller.push("purge");
-                    this.ticketStorage.purgeStaleTickets(this.chunkMap);
-                    this.runDistanceManagerUpdates();
-                    gameprofilerfiller.popPush("unload");
-                    this.chunkMap.tick(() -> true);
-                    gameprofilerfiller.pop();
-                    this.clearCache();
-                }
-                // CraftBukkit end
+            // CraftBukkit start - modelled on below
+            public void purgeUnload() {
+                if (true) return; // Paper - rewrite chunk system
+                ProfilerFiller gameprofilerfiller = Profiler.get();
 
-            """);
-            source.replace("ServerChunkCache/tick(BooleanSupplier, boolean)/call runsNormally", """
-                    if (this.level.tickRateManager().runsNormally() || !tickChunks || this.level.paperConfig().chunks.unloadFrozenChunks) { // Spigot
-            """);
-        }
+                gameprofilerfiller.push("purge");
+                this.ticketStorage.purgeStaleTickets(this.chunkMap);
+                this.runDistanceManagerUpdates();
+                gameprofilerfiller.popPush("unload");
+                this.chunkMap.tick(() -> true);
+                gameprofilerfiller.pop();
+                this.clearCache();
+        """);
+        source.insert("after ServerChunkCache/close()", "    // CraftBukkit end\n");
+        source.replace("ServerChunkCache/tick(BooleanSupplier, boolean)/call runsNormally", """
+                if (this.level.tickRateManager().runsNormally() || !tickChunks || this.level.spigotConfig.unloadFrozenChunks) { // Spigot
+        """);
+        *///?}
         source.insert("before ServerChunkCache/tick(BooleanSupplier, boolean)/call tickChunks", """
                     ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.level).moonrise$getPlayerChunkLoader().tick(); // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ServerChunkCache/tickChunks()/call runsNormally", """
-                        if (this.level.tickRateManager().runsNormally() && this.level.paperConfig().unsupportedSettings.ticking.chunks) { // Paper - option to disable ticking
-            """);
-        } else {
-            source.replace("ServerChunkCache/tickChunks()/call runsNormally", """
+        //? if >= 26.4.1 {
+        source.replace("ServerChunkCache/tickChunks()/call runsNormally", """
+                if (this.level.tickRateManager().runsNormally() && this.level.paperConfig().unsupportedSettings.ticking.chunks) { // Paper - option to disable ticking
+        """);
+        //?} else {
+        /*source.replace("ServerChunkCache/tickChunks()/call runsNormally", """
                     if (this.level.tickRateManager().runsNormally() && this.level.paperConfig().unsupportedSettings.ticking.chunks) { // Paper - option to disable ticking
-            """);
-        }
+        """);
+        *///?}
         source.replace("ServerChunkCache/broadcastChangedChunks(ProfilerFiller)/call getTickingChunk", """
                     LevelChunk chunk = chunkHolder.getChunkToSend(); // Paper - rewrite chunk system
         """);
@@ -416,35 +416,35 @@ public final class ServerChunkCache implements SourceMixin {
         source.replace("ServerChunkCache/tickChunks(ProfilerFiller)/doMobSpawning", """
                 boolean doMobSpawning = this.level.getGameRules().get(GameRules.SPAWN_MOBS) && !this.level.players().isEmpty(); // CraftBukkit
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("after ServerChunkCache/tickChunks(ProfilerFiller)/spawningCategories", "after ServerChunkCache/tickChunks(ProfilerFiller)/call getFilteredSpawningCategories", """
-                    if (doMobSpawning && (this.spawnEnemies || this.spawnFriendlies)) { // Paper
-                        // Paper start - PlayerNaturallySpawnCreaturesEvent
-                        for (ServerPlayer player : this.level.players()) {
-                            int chunkRange = Math.min(level.spigotConfig.mobSpawnRange, player.getBukkitEntity().getViewDistance());
-                            chunkRange = Math.min(chunkRange, 8);
-                            player.playerNaturallySpawnedEvent = new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(player.getBukkitEntity(), (byte) chunkRange);
-                            player.playerNaturallySpawnedEvent.callEvent();
-                        }
-                        // Paper end - PlayerNaturallySpawnCreaturesEvent
-                        boolean spawnPersistent = this.level.ticksPerSpawnCategory.getLong(org.bukkit.entity.SpawnCategory.ANIMAL) != 0L && this.level.getGameTime() % this.level.ticksPerSpawnCategory.getLong(org.bukkit.entity.SpawnCategory.ANIMAL) == 0L; // CraftBukkit
-                        spawningCategories = NaturalSpawner.getFilteredSpawningCategories(spawnCookie, this.spawnFriendlies, this.spawnEnemies, spawnPersistent, this.level); // CraftBukkit
-            """);
-        } else {
-            source.replace("after ServerChunkCache/tickChunks(ProfilerFiller)/spawningCategories", "after ServerChunkCache/tickChunks(ProfilerFiller)/call getFilteredSpawningCategories", """
-                    if (doMobSpawning && (this.spawnEnemies || this.spawnFriendlies)) { // Paper
-                        // Paper start - PlayerNaturallySpawnCreaturesEvent
-                        for (ServerPlayer player : this.level.players()) {
-                            int chunkRange = Math.min(level.paperConfig().entities.spawning.mobSpawnRange, player.getBukkitEntity().getViewDistance());
-                            chunkRange = Math.min(chunkRange, 8);
-                            player.playerNaturallySpawnedEvent = new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(player.getBukkitEntity(), (byte) chunkRange);
-                            player.playerNaturallySpawnedEvent.callEvent();
-                        }
-                        // Paper end - PlayerNaturallySpawnCreaturesEvent
-                        boolean spawnPersistent = this.level.ticksPerSpawnCategory.getLong(org.bukkit.entity.SpawnCategory.ANIMAL) != 0L && this.level.getGameTime() % this.level.ticksPerSpawnCategory.getLong(org.bukkit.entity.SpawnCategory.ANIMAL) == 0L; // CraftBukkit
-                        spawningCategories = NaturalSpawner.getFilteredSpawningCategories(spawnCookie, this.spawnFriendlies, this.spawnEnemies, spawnPersistent, this.level); // CraftBukkit
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("after ServerChunkCache/tickChunks(ProfilerFiller)/spawningCategories", "after ServerChunkCache/tickChunks(ProfilerFiller)/call getFilteredSpawningCategories", """
+                if (doMobSpawning && (this.spawnEnemies || this.spawnFriendlies)) { // Paper
+                    // Paper start - PlayerNaturallySpawnCreaturesEvent
+                    for (ServerPlayer player : this.level.players()) {
+                        int chunkRange = Math.min(level.paperConfig().entities.spawning.mobSpawnRange, player.getBukkitEntity().getViewDistance());
+                        chunkRange = Math.min(chunkRange, 8);
+                        player.playerNaturallySpawnedEvent = new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(player.getBukkitEntity(), (byte) chunkRange);
+                        player.playerNaturallySpawnedEvent.callEvent();
+                    }
+                    // Paper end - PlayerNaturallySpawnCreaturesEvent
+                    boolean spawnPersistent = this.level.ticksPerSpawnCategory.getLong(org.bukkit.entity.SpawnCategory.ANIMAL) != 0L && this.level.getGameTime() % this.level.ticksPerSpawnCategory.getLong(org.bukkit.entity.SpawnCategory.ANIMAL) == 0L; // CraftBukkit
+                    spawningCategories = NaturalSpawner.getFilteredSpawningCategories(spawnCookie, this.spawnFriendlies, this.spawnEnemies, spawnPersistent, this.level); // CraftBukkit
+        """);
+        //?} else {
+        /*source.replace("after ServerChunkCache/tickChunks(ProfilerFiller)/spawningCategories", "after ServerChunkCache/tickChunks(ProfilerFiller)/call getFilteredSpawningCategories", """
+                if (doMobSpawning && (this.spawnEnemies || this.spawnFriendlies)) { // Paper
+                    // Paper start - PlayerNaturallySpawnCreaturesEvent
+                    for (ServerPlayer player : this.level.players()) {
+                        int chunkRange = Math.min(level.spigotConfig.mobSpawnRange, player.getBukkitEntity().getViewDistance());
+                        chunkRange = Math.min(chunkRange, 8);
+                        player.playerNaturallySpawnedEvent = new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(player.getBukkitEntity(), (byte) chunkRange);
+                        player.playerNaturallySpawnedEvent.callEvent();
+                    }
+                    // Paper end - PlayerNaturallySpawnCreaturesEvent
+                    boolean spawnPersistent = this.level.ticksPerSpawnCategory.getLong(org.bukkit.entity.SpawnCategory.ANIMAL) != 0L && this.level.getGameTime() % this.level.ticksPerSpawnCategory.getLong(org.bukkit.entity.SpawnCategory.ANIMAL) == 0L; // CraftBukkit
+                    spawningCategories = NaturalSpawner.getFilteredSpawningCategories(spawnCookie, this.spawnFriendlies, this.spawnEnemies, spawnPersistent, this.level); // CraftBukkit
+        """);
+        *///?}
         source.replace("ServerChunkCache/tickChunks(ProfilerFiller)/call shuffle", """
                     // Paper start - chunk tick iteration optimisation
                     this.shuffleRandom.setSeed(this.level.getRandom().nextLong());

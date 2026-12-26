@@ -46,36 +46,36 @@ public final class BucketItem implements SourceMixin {
             public boolean emptyContents(final @Nullable LivingEntity user, final Level level, final BlockPos pos, final @Nullable BlockHitResult hitResult, final @Nullable Direction direction, final @Nullable BlockPos clicked, final @Nullable ItemStack itemStack, final InteractionHand hand) {
                 // CraftBukkit end
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before BucketItem/emptyContents(LivingEntity, Level, BlockPos, BlockHitResult)/call is", """
-                            // CraftBukkit start
-                            if (user instanceof Player player) {
-                                org.bukkit.event.player.PlayerBucketEmptyEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(level, player, pos, clicked, direction, itemStack, hand);
-                                if (event.isCancelled()) {
-                                    player.containerMenu.sendAllDataToRemote(); // SPIGOT-4541
-                                    return false;
-                                }
-                                itemLeftInHandAfterPlayerBucketEmptyEvent = event.getItemStack() != null ? event.getItemStack().equals(org.bukkit.inventory.ItemStack.of(org.bukkit.Material.BUCKET)) ? null : org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack()) : ItemStack.EMPTY; // Paper - Fix PlayerBucketEmptyEvent result itemstack
+        //? if >= 26.4.1 {
+        source.insert("before BucketItem/emptyContents(LivingEntity, Level, BlockPos, BlockHitResult)/call getValue", """
+                        // CraftBukkit start
+                        if (user instanceof Player player) {
+                            org.bukkit.event.player.PlayerBucketEmptyEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(level, player, pos, clicked, direction, itemStack, hand);
+                            if (event.isCancelled()) {
+                                player.containerMenu.sendAllDataToRemote(); // SPIGOT-4541
+                                return false;
                             }
-                            // CraftBukkit end
-            """);
-        } else {
-            source.insert("before BucketItem/emptyContents(LivingEntity, Level, BlockPos, BlockHitResult)/call getValue", """
-                            // CraftBukkit start
-                            if (user instanceof Player player) {
-                                org.bukkit.event.player.PlayerBucketEmptyEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(level, player, pos, clicked, direction, itemStack, hand);
-                                if (event.isCancelled()) {
-                                    player.containerMenu.sendAllDataToRemote(); // SPIGOT-4541
-                                    return false;
-                                }
-                                itemLeftInHandAfterPlayerBucketEmptyEvent = event.getItemStack() != null ? event.getItemStack().equals(org.bukkit.inventory.ItemStack.of(org.bukkit.Material.BUCKET)) ? null : org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack()) : ItemStack.EMPTY; // Paper - Fix PlayerBucketEmptyEvent result itemstack
+                            itemLeftInHandAfterPlayerBucketEmptyEvent = event.getItemStack() != null ? event.getItemStack().equals(org.bukkit.inventory.ItemStack.of(org.bukkit.Material.BUCKET)) ? null : org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack()) : ItemStack.EMPTY; // Paper - Fix PlayerBucketEmptyEvent result itemstack
+                        }
+                        // CraftBukkit end
+        """);
+        source.insert("before BucketItem/emptyContents(LivingEntity, Level, BlockPos, BlockHitResult)/return [3/7]", """
+                                itemLeftInHandAfterPlayerBucketEmptyEvent = null; // Paper - Fix PlayerBucketEmptyEvent result itemstack
+        """);
+        //?} else {
+        /*source.insert("before BucketItem/emptyContents(LivingEntity, Level, BlockPos, BlockHitResult)/call is", """
+                        // CraftBukkit start
+                        if (user instanceof Player player) {
+                            org.bukkit.event.player.PlayerBucketEmptyEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(level, player, pos, clicked, direction, itemStack, hand);
+                            if (event.isCancelled()) {
+                                player.containerMenu.sendAllDataToRemote(); // SPIGOT-4541
+                                return false;
                             }
-                            // CraftBukkit end
-            """);
-            source.insert("before BucketItem/emptyContents(LivingEntity, Level, BlockPos, BlockHitResult)/return [3/7]", """
-                                    itemLeftInHandAfterPlayerBucketEmptyEvent = null; // Paper - Fix PlayerBucketEmptyEvent result itemstack
-            """);
-        }
+                            itemLeftInHandAfterPlayerBucketEmptyEvent = event.getItemStack() != null ? event.getItemStack().equals(org.bukkit.inventory.ItemStack.of(org.bukkit.Material.BUCKET)) ? null : org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack()) : ItemStack.EMPTY; // Paper - Fix PlayerBucketEmptyEvent result itemstack
+                        }
+                        // CraftBukkit end
+        """);
+        *///?}
         source.insert("after BucketItem/emptyContents(LivingEntity, Level, BlockPos, BlockHitResult)/call isSource", """
                                 itemLeftInHandAfterPlayerBucketEmptyEvent = null; // Paper - Fix PlayerBucketEmptyEvent result itemstack
         """);

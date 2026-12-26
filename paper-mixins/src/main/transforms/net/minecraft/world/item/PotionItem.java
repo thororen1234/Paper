@@ -19,8 +19,8 @@ public final class PotionItem implements SourceMixin {
                     }
                     // Paper end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("PotionItem/useOn(UseOnContext)/call getHand", "            itemStack.consume(1, player); // Paper\n");
-        }
+        //? if < 26.4.1 {
+        /*source.replace("PotionItem/useOn(UseOnContext)/call getHand", "            itemStack.consume(1, player); // Paper\n");
+        *///?}
     }
 }

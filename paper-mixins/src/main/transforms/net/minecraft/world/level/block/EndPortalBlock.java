@@ -22,15 +22,15 @@ public final class EndPortalBlock implements SourceMixin {
         source.replace("before EndPortalBlock/getPortalDestination(ServerLevel, Entity, BlockPos)/currentDimension", "after EndPortalBlock/getPortalDestination(ServerLevel, Entity, BlockPos)/fromEnd", """
                 boolean fromEnd = currentLevel.getTypeKey() == net.minecraft.world.level.dimension.LevelStem.END; // CraftBukkit - SPIGOT-6152: send back to main overworld in custom ends
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("EndPortalBlock/getPortalDestination(ServerLevel, Entity, BlockPos)/call below", """
+        //? if >= 26.4.1 {
+        source.replace("EndPortalBlock/getPortalDestination(ServerLevel, Entity, BlockPos)/call below", """
                         EndPlatformFeature.createEndPlatform(newLevel, BlockPos.containing(spawnPos).below(), true, entity); // CraftBukkit
-            """);
-        } else {
-            source.replace("EndPortalBlock/getPortalDestination(ServerLevel, Entity, BlockPos)/call below", """
-                            EndPlatformFeature.createEndPlatform(newLevel, BlockPos.containing(spawnPos).below(), true, entity); // CraftBukkit
-            """);
-        }
+        """);
+        //?} else {
+        /*source.replace("EndPortalBlock/getPortalDestination(ServerLevel, Entity, BlockPos)/call below", """
+                    EndPlatformFeature.createEndPlatform(newLevel, BlockPos.containing(spawnPos).below(), true, entity); // CraftBukkit
+        """);
+        *///?}
         source.replace("EndPortalBlock/getPortalDestination(ServerLevel, Entity, BlockPos)/call findRespawnPositionAndUseSpawnBlock", """
                         return serverPlayer.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL); // CraftBukkit
         """);

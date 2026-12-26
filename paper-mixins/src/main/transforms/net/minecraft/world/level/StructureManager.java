@@ -16,49 +16,49 @@ public final class StructureManager implements SourceMixin {
                 Map<Structure, LongSet> allReferences = (levelAccessor == null ? this.level : levelAccessor).getChunk(sectionX, sectionZ, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences();
                 // Paper end - Fix swamp hut cat generation deadlock
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("StructureManager/getStructureWithPieceAt(BlockPos, HolderSet<Structure>)/call getStructureWithPieceAt", """
-                    // Paper start - Fix swamp hut cat generation deadlock
-                    return this.getStructureWithPieceAt(blockPos, structures, null);
-                }
-                public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final HolderSet<Structure> structures, final @Nullable ServerLevelAccessor levelAccessor) {
-                    return this.getStructureWithPieceAt(blockPos, structures::contains, levelAccessor);
-                    // Paper end - Fix swamp hut cat generation deadlock
-            """);
-            source.insert("before StructureManager/getStructureWithPieceAt(BlockPos, Predicate<Holder<Structure>>)/call getX", """
-                    // Paper start - Fix swamp hut cat generation deadlock
-                    return this.getStructureWithPieceAt(blockPos, predicate, null);
-                }
+        //? if >= 26.4.1 {
+        source.replace("StructureManager/getStructureWithPieceAt(BlockPos, HolderSet<Structure>)/call getStructureWithPieceAt", """
+                // Paper start - Fix swamp hut cat generation deadlock
+                return this.getStructureWithPieceAt(blockPos, structures, null);
+            }
+            public @Nullable StructureStart getStructureWithPieceAt(final BlockPos blockPos, final HolderSet<Structure> structures, final @Nullable ServerLevelAccessor levelAccessor) {
+                return this.getStructureWithPieceAt(blockPos, structures::contains, levelAccessor);
+                // Paper end - Fix swamp hut cat generation deadlock
+        """);
+        source.insert("before StructureManager/getStructureWithPieceAt(BlockPos, Predicate<Holder<Structure>>)/call getX", """
+                // Paper start - Fix swamp hut cat generation deadlock
+                return this.getStructureWithPieceAt(blockPos, predicate, null);
+            }
 
-                public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final TagKey<Structure> structureTag, final @Nullable ServerLevelAccessor levelAccessor) {
-                    return this.getStructureWithPieceAt(blockPos, structure -> structure.is(structureTag), levelAccessor);
-                }
+            public @Nullable StructureStart getStructureWithPieceAt(final BlockPos blockPos, final TagKey<Structure> structureTag, final @Nullable ServerLevelAccessor levelAccessor) {
+                return this.getStructureWithPieceAt(blockPos, structure -> structure.is(structureTag), levelAccessor);
+            }
 
-                public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final Predicate<Holder<Structure>> predicate, final @Nullable ServerLevelAccessor levelAccessor) {
-                    // Paper end - Fix swamp hut cat generation deadlock
-            """);
-        } else {
-            source.replace("StructureManager/getStructureWithPieceAt(BlockPos, HolderSet<Structure>)/call getStructureWithPieceAt", """
-                    // Paper start - Fix swamp hut cat generation deadlock
-                    return this.getStructureWithPieceAt(blockPos, structures, null);
-                }
-                public @Nullable StructureStart getStructureWithPieceAt(final BlockPos blockPos, final HolderSet<Structure> structures, final @Nullable ServerLevelAccessor levelAccessor) {
-                    return this.getStructureWithPieceAt(blockPos, structures::contains, levelAccessor);
-                    // Paper end - Fix swamp hut cat generation deadlock
-            """);
-            source.insert("before StructureManager/getStructureWithPieceAt(BlockPos, Predicate<Holder<Structure>>)/call getX", """
-                    // Paper start - Fix swamp hut cat generation deadlock
-                    return this.getStructureWithPieceAt(blockPos, predicate, null);
-                }
+            public @Nullable StructureStart getStructureWithPieceAt(final BlockPos blockPos, final Predicate<Holder<Structure>> predicate, final @Nullable ServerLevelAccessor levelAccessor) {
+                // Paper end - Fix swamp hut cat generation deadlock
+        """);
+        //?} else {
+        /*source.replace("StructureManager/getStructureWithPieceAt(BlockPos, HolderSet<Structure>)/call getStructureWithPieceAt", """
+                // Paper start - Fix swamp hut cat generation deadlock
+                return this.getStructureWithPieceAt(blockPos, structures, null);
+            }
+            public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final HolderSet<Structure> structures, final @Nullable ServerLevelAccessor levelAccessor) {
+                return this.getStructureWithPieceAt(blockPos, structures::contains, levelAccessor);
+                // Paper end - Fix swamp hut cat generation deadlock
+        """);
+        source.insert("before StructureManager/getStructureWithPieceAt(BlockPos, Predicate<Holder<Structure>>)/call getX", """
+                // Paper start - Fix swamp hut cat generation deadlock
+                return this.getStructureWithPieceAt(blockPos, predicate, null);
+            }
 
-                public @Nullable StructureStart getStructureWithPieceAt(final BlockPos blockPos, final TagKey<Structure> structureTag, final @Nullable ServerLevelAccessor levelAccessor) {
-                    return this.getStructureWithPieceAt(blockPos, structure -> structure.is(structureTag), levelAccessor);
-                }
+            public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final TagKey<Structure> structureTag, final @Nullable ServerLevelAccessor levelAccessor) {
+                return this.getStructureWithPieceAt(blockPos, structure -> structure.is(structureTag), levelAccessor);
+            }
 
-                public @Nullable StructureStart getStructureWithPieceAt(final BlockPos blockPos, final Predicate<Holder<Structure>> predicate, final @Nullable ServerLevelAccessor levelAccessor) {
-                    // Paper end - Fix swamp hut cat generation deadlock
-            """);
-        }
+            public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final Predicate<Holder<Structure>> predicate, final @Nullable ServerLevelAccessor levelAccessor) {
+                // Paper end - Fix swamp hut cat generation deadlock
+        """);
+        *///?}
         source.replace("StructureManager/getStructureWithPieceAt(BlockPos, Predicate<Holder<Structure>>)/call matching", """
                 for (StructureStart structureStart : this.startsForStructure(sectionX, sectionZ, this.matching(predicate), levelAccessor)) { // Paper - Fix swamp hut cat generation deadlock
         """);

@@ -17,24 +17,24 @@ public final class EntityArgument implements SourceMixin {
         source.replace("EntityArgument/parse(StringReader, boolean)/call parse", """
                 EntitySelector selector = parser.parse(overridePermissions); // CraftBukkit
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("EntityArgument/listSuggestions(CommandContext<S>, SuggestionsBuilder)/call permissions", """
-                        // Paper start - Fix EntityArgument permissions
-                        final boolean permission = source instanceof CommandSourceStack stack
-                            ? stack.bypassSelectorPermissions || stack.hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS, "minecraft.command.selector")
-                            // Only CommandSourceStack implements SharedSuggestionProvider. If *somehow* anything else ends up here, try to query its permission level, otherwise yield false.
-                            : source.permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS);
-                        EntitySelectorParser parser = new EntitySelectorParser(reader, permission);
-                        // Paper end - Fix EntityArgument permissions
-            """);
-        } else {
-            source.replace("EntityArgument/listSuggestions(CommandContext<? extends SuggestionContext>, SuggestionsBuilder)/call allowsSelectors", """
+        //? if >= 26.4.1 {
+        source.replace("EntityArgument/listSuggestions(CommandContext<? extends SuggestionContext>, SuggestionsBuilder)/call allowsSelectors", """
+                // Paper start - Fix EntityArgument permissions
+                final boolean permission = (source instanceof final net.minecraft.commands.CommandSourceStack stack && stack.bypassSelectorPermissions)
+                    || source.hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_ENTITY_SELECTORS, "minecraft.command.selector");
+                EntitySelectorParser parser = new EntitySelectorParser(reader, permission);
+                // Paper end - Fix EntityArgument permissions
+        """);
+        //?} else {
+        /*source.replace("EntityArgument/listSuggestions(CommandContext<S>, SuggestionsBuilder)/call permissions", """
                     // Paper start - Fix EntityArgument permissions
-                    final boolean permission = (source instanceof final net.minecraft.commands.CommandSourceStack stack && stack.bypassSelectorPermissions)
-                        || source.hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_ENTITY_SELECTORS, "minecraft.command.selector");
+                    final boolean permission = source instanceof CommandSourceStack stack
+                        ? stack.bypassSelectorPermissions || stack.hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS, "minecraft.command.selector")
+                        // Only CommandSourceStack implements SharedSuggestionProvider. If *somehow* anything else ends up here, try to query its permission level, otherwise yield false.
+                        : source.permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS);
                     EntitySelectorParser parser = new EntitySelectorParser(reader, permission);
                     // Paper end - Fix EntityArgument permissions
-            """);
-        }
+        """);
+        *///?}
     }
 }

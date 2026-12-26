@@ -7,15 +7,15 @@ public final class TimeCommand implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("TimeCommand/suggestTimeMarkers(CommandSourceStack, SuggestionsBuilder, Holder<WorldClock>)/call map", """
-                        source.getLevel().clockManager().commandTimeMarkersForClock(clock).map(ResourceKey::identifier), builder // Paper - per-world time
-            """);
-        } else {
-            source.replace("TimeCommand/suggestTimeMarker(TimeCommand.ClockGetter)/call map", """
-                        return SuggestionContext.suggestResource(((net.minecraft.server.level.ServerLevel) context.getSource().level()).clockManager().commandTimeMarkersForClock(clock).map(ResourceKey::identifier), builder); // Paper - per-world time
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("TimeCommand/suggestTimeMarker(TimeCommand.ClockGetter)/call map", """
+                    return SuggestionContext.suggestResource(((net.minecraft.server.level.ServerLevel) context.getSource().level()).clockManager().commandTimeMarkersForClock(clock).map(ResourceKey::identifier), builder); // Paper - per-world time
+        """);
+        //?} else {
+        /*source.replace("TimeCommand/suggestTimeMarkers(CommandSourceStack, SuggestionsBuilder, Holder<WorldClock>)/call map", """
+                    source.getLevel().clockManager().commandTimeMarkersForClock(clock).map(ResourceKey::identifier), builder // Paper - per-world time
+        """);
+        *///?}
         source.replace("TimeCommand/queryTime(CommandSourceStack, Holder<WorldClock>)/call getServer", """
                 ServerClockManager clockManager = source.getLevel().clockManager(); // Paper - per-world time
         """);

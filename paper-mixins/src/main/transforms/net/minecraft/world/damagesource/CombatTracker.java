@@ -7,15 +7,15 @@ public final class CombatTracker implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("CombatTracker/call newArrayList", """
-                public final List<CombatEntry> entries = new net.minecraft.util.ArrayListDeque<>(); // Paper - Fix mem leak (MC-301114); Use ArrayListDeque
-            """);
-        } else {
-            source.replace("CombatTracker/entries", """
-                public final List<CombatEntry> entries = new net.minecraft.util.ArrayListDeque<>(); // Paper - Fix mem leak (MC-301114); Use ArrayListDeque
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("CombatTracker/entries", """
+            public final List<CombatEntry> entries = new net.minecraft.util.ArrayListDeque<>(); // Paper - Fix mem leak (MC-301114); Use ArrayListDeque
+        """);
+        //?} else {
+        /*source.replace("CombatTracker/call newArrayList", """
+            public final List<CombatEntry> entries = new net.minecraft.util.ArrayListDeque<>(); // Paper - Fix mem leak (MC-301114); Use ArrayListDeque
+        """);
+        *///?}
         source.insert("after CombatTracker/takingDamage", """
             public final io.papermc.paper.world.damagesource.PaperCombatTrackerWrapper paperCombatTracker; // Paper - Combat tracker API
         """);

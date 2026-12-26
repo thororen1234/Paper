@@ -181,68 +181,68 @@ public final class ChunkAccess implements SourceMixin {
             // Paper end - getblock optimisations - cache world height/sections
 
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before ChunkAccess/getNoiseBiome(int, int, int)/try", """
-                    // Paper start - get block chunk optimisation
-                    int sectionY = (quartY >> QuartPos.BITS) - this.minSection;
-                    int rel = quartY & QuartPos.MASK;
+        //? if >= 26.4.1 {
+        source.insert("before ChunkAccess/getBiome(int, int, int)/try", """
+                // Paper start - get block chunk optimisation
+                int sectionY = (y >> 4) - this.minSection;
+                int rel = y & 15;
 
-                    final LevelChunkSection[] sections = this.sections;
+                final LevelChunkSection[] sections = this.sections;
 
-                    if (sectionY < 0) {
-                        sectionY = 0;
-                        rel = 0;
-                    } else if (sectionY >= sections.length) {
-                        sectionY = sections.length - 1;
-                        rel = QuartPos.MASK;
-                    }
-
-                    return sections[sectionY].getNoiseBiome(quartX & QuartPos.MASK, rel, quartZ & QuartPos.MASK);
-                    // Paper end - get block chunk optimisation
+                if (sectionY < 0) {
+                    sectionY = 0;
+                    rel = 0;
+                } else if (sectionY >= sections.length) {
+                    sectionY = sections.length - 1;
+                    rel = 15;
                 }
 
-                // CraftBukkit start
-                public void setNoiseBiome(int quartX, int quartY, int quartZ, Holder<Biome> biome) {
-            """);
-            source.replace("before ChunkAccess/getNoiseBiome(int, int, int)/call getNoiseBiome", "after ChunkAccess/getNoiseBiome(int, int, int)/call addCategory", """
-                        this.sections[sectionIndex].setNoiseBiome(quartX & 3, clampedQuartY & 3, quartZ & 3, biome);
-                    } catch (Throwable throwable) {
-                        CrashReport report = CrashReport.forThrowable(throwable, "Setting biome");
-                        CrashReportCategory category = report.addCategory("Biome being set");
-            """);
-            source.insert("after ChunkAccess/getNoiseBiome(int, int, int)", "    // CraftBukkit end\n");
-        } else {
-            source.insert("before ChunkAccess/getBiome(int, int, int)/try", """
-                    // Paper start - get block chunk optimisation
-                    int sectionY = (y >> 4) - this.minSection;
-                    int rel = y & 15;
+                return sections[sectionY].getBiome(x & 15, rel, z & 15);
+                // Paper end - get block chunk optimisation
+            }
 
-                    final LevelChunkSection[] sections = this.sections;
+            // CraftBukkit start
+            public void setBiome(final int x, final int y, final int z, final Holder<Biome> biome) {
+        """);
+        source.replace("ChunkAccess/getBiome(int, int, int)/call getBiome", """
+                    this.sections[sectionIndex].setBiome(SectionPos.sectionRelative(x), SectionPos.sectionRelative(clampedY), SectionPos.sectionRelative(z), biome);
+        """);
+        source.replace("before ChunkAccess/getBiome(int, int, int)/call forThrowable", "after ChunkAccess/getBiome(int, int, int)/call addCategory", """
+                    CrashReport report = CrashReport.forThrowable(t, "Setting biome");
+                    CrashReportCategory category = report.addCategory("Biome being set");
+        """);
+        source.insert("after ChunkAccess/getBiome(int, int, int)", "    // CraftBukkit end\n");
+        //?} else {
+        /*source.insert("before ChunkAccess/getNoiseBiome(int, int, int)/try", """
+                // Paper start - get block chunk optimisation
+                int sectionY = (quartY >> QuartPos.BITS) - this.minSection;
+                int rel = quartY & QuartPos.MASK;
 
-                    if (sectionY < 0) {
-                        sectionY = 0;
-                        rel = 0;
-                    } else if (sectionY >= sections.length) {
-                        sectionY = sections.length - 1;
-                        rel = 15;
-                    }
+                final LevelChunkSection[] sections = this.sections;
 
-                    return sections[sectionY].getBiome(x & 15, rel, z & 15);
-                    // Paper end - get block chunk optimisation
+                if (sectionY < 0) {
+                    sectionY = 0;
+                    rel = 0;
+                } else if (sectionY >= sections.length) {
+                    sectionY = sections.length - 1;
+                    rel = QuartPos.MASK;
                 }
 
-                // CraftBukkit start
-                public void setBiome(final int x, final int y, final int z, final Holder<Biome> biome) {
-            """);
-            source.replace("ChunkAccess/getBiome(int, int, int)/call getBiome", """
-                        this.sections[sectionIndex].setBiome(SectionPos.sectionRelative(x), SectionPos.sectionRelative(clampedY), SectionPos.sectionRelative(z), biome);
-            """);
-            source.replace("before ChunkAccess/getBiome(int, int, int)/call forThrowable", "after ChunkAccess/getBiome(int, int, int)/call addCategory", """
-                        CrashReport report = CrashReport.forThrowable(t, "Setting biome");
-                        CrashReportCategory category = report.addCategory("Biome being set");
-            """);
-            source.insert("after ChunkAccess/getBiome(int, int, int)", "    // CraftBukkit end\n");
-        }
+                return sections[sectionY].getNoiseBiome(quartX & QuartPos.MASK, rel, quartZ & QuartPos.MASK);
+                // Paper end - get block chunk optimisation
+            }
+
+            // CraftBukkit start
+            public void setNoiseBiome(int quartX, int quartY, int quartZ, Holder<Biome> biome) {
+        """);
+        source.replace("before ChunkAccess/getNoiseBiome(int, int, int)/call getNoiseBiome", "after ChunkAccess/getNoiseBiome(int, int, int)/call addCategory", """
+                    this.sections[sectionIndex].setNoiseBiome(quartX & 3, clampedQuartY & 3, quartZ & 3, biome);
+                } catch (Throwable throwable) {
+                    CrashReport report = CrashReport.forThrowable(throwable, "Setting biome");
+                    CrashReportCategory category = report.addCategory("Biome being set");
+        """);
+        source.insert("after ChunkAccess/getNoiseBiome(int, int, int)", "    // CraftBukkit end\n");
+        *///?}
         source.replace("ChunkAccess/initializeLightSources()/call fillFrom", "        // Paper - rewrite chunk system\n");
         source.replace("ChunkAccess/getSkyLightSources()/use this", "        return null; // Paper - rewrite chunk system\n");
     }

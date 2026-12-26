@@ -11,9 +11,9 @@ public final class CopperGolem implements SourceMixin {
             public static final long IGNORE_WEATHERING_TICK = -2L; // Paper - public
             public static final long UNSET_WEATHERING_TICK = -1L; // Paper - public
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("CopperGolem/nextWeatheringTick", "    public long nextWeatheringTick = -1L; // Paper - public\n");
-        }
+        //? if < 26.4.1 {
+        /*source.replace("CopperGolem/nextWeatheringTick", "    public long nextWeatheringTick = -1L; // Paper - public\n");
+        *///?}
         source.replace("CopperGolem/mobInteract(Player, InteractionHand)/call shear", """
                         // Paper start - call PlayerShearEntityEvent
                         java.util.List<ItemStack> drops = this.generateDefaultDrops(serverLevel, itemStack);

@@ -27,10 +27,10 @@ public final class SpeleothemBlock implements SourceMixin {
                 this.createSpeleothem(level, stalactitePos, Direction.DOWN, SpeleothemThickness.TIP_MERGE, tipPos); // CraftBukkit
                 this.createSpeleothem(level, stalagmitePos, Direction.UP, SpeleothemThickness.TIP_MERGE, tipPos); // CraftBukkit
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("SpeleothemBlock/fallOnDamage(Level, BlockState, BlockPos, Entity, double)/call stalagmite", """
-                        entity.causeFallDamage(fallDistance + 2.5, 2.0F, level.damageSources().stalagmite().eventBlockDamager(level, pos)); // CraftBukkit - damage event
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("SpeleothemBlock/fallOnDamage(Level, BlockState, BlockPos, Entity, double)/call stalagmite", """
+                    entity.causeFallDamage(fallDistance + 2.5, 2.0F, level.damageSources().stalagmite().eventBlockDamager(level, pos)); // CraftBukkit - damage event
+        """);
+        //?}
     }
 }

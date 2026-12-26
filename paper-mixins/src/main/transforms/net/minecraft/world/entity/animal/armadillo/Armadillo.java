@@ -15,19 +15,19 @@ public final class Armadillo implements SourceMixin {
                 // CraftBukkit end
         """);
         source.insert("tail Armadillo/actuallyHurt(ServerLevel, DamageSource, float)", "        return true; // CraftBukkit\n");
-        if (source.version().equals("26.4.1")) {
-            source.replace("Armadillo/brushOffScute(Entity, ItemStack)/tool", """
-                // Paper start - block dispense events - expose if armadillo is eligible for brushing
-                public boolean probeBrushOffScute(final @Nullable Entity interactingEntity, final ItemStack tool) {
-            """);
-            source.insert("after Armadillo/brushOffScute(Entity, ItemStack)/if [1/2]", """
-                    return true;
-                }
-                // Paper end - block dispense events - expose if armadillo is eligible for brushing
+        //? if >= 26.4.1 {
+        source.replace("Armadillo/brushOffScute(Entity, ItemStack)/tool", """
+            // Paper start - block dispense events - expose if armadillo is eligible for brushing
+            public boolean probeBrushOffScute(final @Nullable Entity interactingEntity, final ItemStack tool) {
+        """);
+        source.insert("after Armadillo/brushOffScute(Entity, ItemStack)/if [1/2]", """
+                return true;
+            }
+            // Paper end - block dispense events - expose if armadillo is eligible for brushing
 
-                public boolean brushOffScute(final @Nullable Entity interactingEntity, final ItemStack tool) {
-                    if (!probeBrushOffScute(interactingEntity, tool)) return false; // Paper - block dispense events - expose if armadillo is eligible for brushing - move up
-            """);
-        }
+            public boolean brushOffScute(final @Nullable Entity interactingEntity, final ItemStack tool) {
+                if (!probeBrushOffScute(interactingEntity, tool)) return false; // Paper - block dispense events - expose if armadillo is eligible for brushing - move up
+        """);
+        //?}
     }
 }

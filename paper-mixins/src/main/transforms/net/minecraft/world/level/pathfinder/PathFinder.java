@@ -7,40 +7,40 @@ public final class PathFinder implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("PathFinder/findPath(PathNavigationRegion, Mob, Set<BlockPos>, float, int, float)/call collect", """
-                    // Paper start - Perf: remove streams and optimize collection
-                    List<Map.Entry<Target, BlockPos>> tos = Lists.newArrayList();
-                    for (BlockPos pos : targets) {
-                        tos.add(new java.util.AbstractMap.SimpleEntry<>(this.nodeEvaluator.getTarget(pos.getX(), pos.getY(), pos.getZ()), pos));
-                    }
-                    // Paper end - Perf: remove streams and optimize collection
-            """);
-        } else {
-            source.replace("PathFinder/findPath(PathNavigationRegion, Mob, Set<BlockPos>, float, int, float)/call collect", """
-                    // Paper start - Perf: remove streams and optimize collection
-                    List<Map.Entry<Target, BlockPos>> tos = new java.util.ArrayList<>();
-                    for (BlockPos pos : targets) {
-                        tos.add(new java.util.AbstractMap.SimpleEntry<>(this.nodeEvaluator.getTarget(pos.getX(), pos.getY(), pos.getZ()), pos));
-                    }
-                    // Paper end - Perf: remove streams and optimize collection
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("PathFinder/findPath(PathNavigationRegion, Mob, Set<BlockPos>, float, int, float)/call collect", """
+                // Paper start - Perf: remove streams and optimize collection
+                List<Map.Entry<Target, BlockPos>> tos = new java.util.ArrayList<>();
+                for (BlockPos pos : targets) {
+                    tos.add(new java.util.AbstractMap.SimpleEntry<>(this.nodeEvaluator.getTarget(pos.getX(), pos.getY(), pos.getZ()), pos));
+                }
+                // Paper end - Perf: remove streams and optimize collection
+        """);
+        //?} else {
+        /*source.replace("PathFinder/findPath(PathNavigationRegion, Mob, Set<BlockPos>, float, int, float)/call collect", """
+                // Paper start - Perf: remove streams and optimize collection
+                List<Map.Entry<Target, BlockPos>> tos = Lists.newArrayList();
+                for (BlockPos pos : targets) {
+                    tos.add(new java.util.AbstractMap.SimpleEntry<>(this.nodeEvaluator.getTarget(pos.getX(), pos.getY(), pos.getZ()), pos));
+                }
+                // Paper end - Perf: remove streams and optimize collection
+        """);
+        *///?}
         source.replace("PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/from", """
                 final Node from, final List<Map.Entry<Target, BlockPos>> targets, final float maxPathLength, final int reachRange, final float maxVisitedNodesMultiplier // Paper - optimize collection
         """);
         source.replace("PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/call keySet", """
                 //Set<Target> targets = targetMap.keySet(); // Paper - unused
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/call size", """
-                    List<Map.Entry<Target, BlockPos>> reachedTargets = Lists.newArrayListWithExpectedSize(targets.size()); // Paper - optimize collection
-            """);
-        } else {
-            source.replace("PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/call size", """
-                    List<Map.Entry<Target, BlockPos>> reachedTargets = new java.util.ArrayList<>(targets.size()); // Paper - optimize collection
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/call size", """
+                List<Map.Entry<Target, BlockPos>> reachedTargets = new java.util.ArrayList<>(targets.size()); // Paper - optimize collection
+        """);
+        //?} else {
+        /*source.replace("PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/call size", """
+                List<Map.Entry<Target, BlockPos>> reachedTargets = Lists.newArrayListWithExpectedSize(targets.size()); // Paper - optimize collection
+        """);
+        *///?}
         source.replace("PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/target [1/3]", """
                     // Paper start - Perf: remove streams and optimize collection
                     for (int positionIndex = 0, size = targets.size(); positionIndex < size; positionIndex++) {
@@ -64,27 +64,27 @@ public final class PathFinder implements SourceMixin {
                         best = path;
                     }
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("after PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/if [8/9]", "after PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/call copyOf", """
-                    profiler.pop();
-                    if (captureDebug && best != null) {
-                        Set<Target> set = Sets.newHashSet();
-                        for(Map.Entry<Target, BlockPos> entry : targets) {
-                            set.add(entry.getKey());
-                        }
-                        best.setDebug(List.of(this.openSet.getHeap()), List.copyOf(closedSet), set);
-            """);
-        } else {
-            source.replace("after PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/if [8/9]", "after PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/call copyOf", """
-                    profiler.pop();
-                    if (captureDebug && best != null) {
-                        Set<Target> set = new HashSet<>();
-                        for(Map.Entry<Target, BlockPos> entry : targets) {
-                            set.add(entry.getKey());
-                        }
-                        best.setDebug(List.of(this.openSet.getHeap()), List.copyOf(closedSet), set);
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("after PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/if [8/9]", "after PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/call copyOf", """
+                profiler.pop();
+                if (captureDebug && best != null) {
+                    Set<Target> set = new HashSet<>();
+                    for(Map.Entry<Target, BlockPos> entry : targets) {
+                        set.add(entry.getKey());
+                    }
+                    best.setDebug(List.of(this.openSet.getHeap()), List.copyOf(closedSet), set);
+        """);
+        //?} else {
+        /*source.replace("after PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/if [8/9]", "after PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/call copyOf", """
+                profiler.pop();
+                if (captureDebug && best != null) {
+                    Set<Target> set = Sets.newHashSet();
+                    for(Map.Entry<Target, BlockPos> entry : targets) {
+                        set.add(entry.getKey());
+                    }
+                    best.setDebug(List.of(this.openSet.getHeap()), List.copyOf(closedSet), set);
+        """);
+        *///?}
         source.replace("after PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)/if [9/9]", "tail PathFinder/findPath(Node, Map<Target, BlockPos>, float, int, float)", """
                 return best;
                 // Paper end - Perf: remove streams and optimize collection

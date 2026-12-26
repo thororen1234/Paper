@@ -34,15 +34,15 @@ public final class FishingHook implements SourceMixin {
         source.replace("FishingHook/tick()/call discard [2/2]", """
                             this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before FishingHook/tick()/use this [16/48]", """
-                                new io.papermc.paper.event.entity.FishHookStateChangeEvent((org.bukkit.entity.FishHook) getBukkitEntity(), org.bukkit.entity.FishHook.HookState.HOOKED_ENTITY).callEvent(); // Paper - Add FishHookStateChangeEvent. #HOOKED_ENTITY
-            """);
-        } else {
-            source.insert("before FishingHook/tick()/use this [15/47]", """
-                                new io.papermc.paper.event.entity.FishHookStateChangeEvent((org.bukkit.entity.FishHook) getBukkitEntity(), org.bukkit.entity.FishHook.HookState.HOOKED_ENTITY).callEvent(); // Paper - Add FishHookStateChangeEvent. #HOOKED_ENTITY
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before FishingHook/tick()/use this [15/47]", """
+                            new io.papermc.paper.event.entity.FishHookStateChangeEvent((org.bukkit.entity.FishHook) getBukkitEntity(), org.bukkit.entity.FishHook.HookState.HOOKED_ENTITY).callEvent(); // Paper - Add FishHookStateChangeEvent. #HOOKED_ENTITY
+        """);
+        //?} else {
+        /*source.insert("before FishingHook/tick()/use this [16/48]", """
+                            new io.papermc.paper.event.entity.FishHookStateChangeEvent((org.bukkit.entity.FishHook) getBukkitEntity(), org.bukkit.entity.FishHook.HookState.HOOKED_ENTITY).callEvent(); // Paper - Add FishHookStateChangeEvent. #HOOKED_ENTITY
+        """);
+        *///?}
         source.insert("after FishingHook/tick()/call multiply", """
                             new io.papermc.paper.event.entity.FishHookStateChangeEvent((org.bukkit.entity.FishHook) getBukkitEntity(), org.bukkit.entity.FishHook.HookState.BOBBING).callEvent(); // Paper - Add FishHookStateChangeEvent. #BOBBING
         """);

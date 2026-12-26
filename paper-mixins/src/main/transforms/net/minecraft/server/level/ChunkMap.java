@@ -40,31 +40,31 @@ public final class ChunkMap implements SourceMixin {
             }
             // Paper end
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ChunkMap/<init>(ServerLevel, LevelStorageSource.LevelStorageAccess, DataFixer, StructureTemplateManager, Executor, BlockableEventLoop<Runnable>, LightChunkGetter, ChunkGenerator, ChunkStatusUpdateListener, TicketStorage, int, boolean)/instance_of", """
-                    // CraftBukkit start - SPIGOT-7051: It's a rigged game! Use delegate for random state creation, otherwise it is not so random.
-                    ChunkGenerator randomGenerator = generator;
-                    if (randomGenerator instanceof org.bukkit.craftbukkit.generator.CustomChunkGenerator customChunkGenerator) {
-                        randomGenerator = customChunkGenerator.getDelegate();
-                    }
-                    if (randomGenerator instanceof NoiseBasedChunkGenerator noiseGenerator) {
-                        // CraftBukkit end
-            """);
-            source.replace("ChunkMap/<init>(ServerLevel, LevelStorageSource.LevelStorageAccess, DataFixer, StructureTemplateManager, Executor, BlockableEventLoop<Runnable>, LightChunkGetter, ChunkGenerator, ChunkStatusUpdateListener, TicketStorage, int, boolean)/call createState", """
-                    this.chunkGeneratorState = generator.createState(registryAccess.lookupOrThrow(Registries.STRUCTURE_SET), this.randomState, levelSeed, level.spigotConfig); // Spigot
-            """);
-        } else {
-            source.replace("before ChunkMap/<init>(ServerLevel, LevelStorageSource.LevelStorageAccess, DataFixer, StructureTemplateManager, Executor, BlockableEventLoop<Runnable>, LightChunkGetter, ChunkGenerator, ChunkStatusUpdateListener, TicketStorage, int, boolean)/call createForGenerator", "after ChunkMap/<init>(ServerLevel, LevelStorageSource.LevelStorageAccess, DataFixer, StructureTemplateManager, Executor, BlockableEventLoop<Runnable>, LightChunkGetter, ChunkGenerator, ChunkStatusUpdateListener, TicketStorage, int, boolean)/call createState", """
-                    // CraftBukkit start - SPIGOT-7051: It's a rigged game! Use delegate for random state creation, otherwise it is not so random.
-                    ChunkGenerator randomGenerator = generator;
-                    if (randomGenerator instanceof org.bukkit.craftbukkit.generator.CustomChunkGenerator customChunkGenerator) {
-                        randomGenerator = customChunkGenerator.getDelegate();
-                    }
+        //? if >= 26.4.1 {
+        source.replace("before ChunkMap/<init>(ServerLevel, LevelStorageSource.LevelStorageAccess, DataFixer, StructureTemplateManager, Executor, BlockableEventLoop<Runnable>, LightChunkGetter, ChunkGenerator, ChunkStatusUpdateListener, TicketStorage, int, boolean)/call createForGenerator", "after ChunkMap/<init>(ServerLevel, LevelStorageSource.LevelStorageAccess, DataFixer, StructureTemplateManager, Executor, BlockableEventLoop<Runnable>, LightChunkGetter, ChunkGenerator, ChunkStatusUpdateListener, TicketStorage, int, boolean)/call createState", """
+                // CraftBukkit start - SPIGOT-7051: It's a rigged game! Use delegate for random state creation, otherwise it is not so random.
+                ChunkGenerator randomGenerator = generator;
+                if (randomGenerator instanceof org.bukkit.craftbukkit.generator.CustomChunkGenerator customChunkGenerator) {
+                    randomGenerator = customChunkGenerator.getDelegate();
+                }
+                // CraftBukkit end
+                this.randomState = RandomState.createForGenerator(registryAccess.lookupOrThrow(Registries.NOISE), levelSeed, randomGenerator, level); // Paper - TODO - snapshot
+                this.chunkGeneratorState = generator.createState(registryAccess.lookupOrThrow(Registries.STRUCTURE_SET), this.randomState, levelSeed, level.paperConfig()); // Spigot
+        """);
+        //?} else {
+        /*source.replace("ChunkMap/<init>(ServerLevel, LevelStorageSource.LevelStorageAccess, DataFixer, StructureTemplateManager, Executor, BlockableEventLoop<Runnable>, LightChunkGetter, ChunkGenerator, ChunkStatusUpdateListener, TicketStorage, int, boolean)/instance_of", """
+                // CraftBukkit start - SPIGOT-7051: It's a rigged game! Use delegate for random state creation, otherwise it is not so random.
+                ChunkGenerator randomGenerator = generator;
+                if (randomGenerator instanceof org.bukkit.craftbukkit.generator.CustomChunkGenerator customChunkGenerator) {
+                    randomGenerator = customChunkGenerator.getDelegate();
+                }
+                if (randomGenerator instanceof NoiseBasedChunkGenerator noiseGenerator) {
                     // CraftBukkit end
-                    this.randomState = RandomState.createForGenerator(registryAccess.lookupOrThrow(Registries.NOISE), levelSeed, randomGenerator, level); // Paper - TODO - snapshot
-                    this.chunkGeneratorState = generator.createState(registryAccess.lookupOrThrow(Registries.STRUCTURE_SET), this.randomState, levelSeed, level.paperConfig()); // Spigot
-            """);
-        }
+        """);
+        source.replace("ChunkMap/<init>(ServerLevel, LevelStorageSource.LevelStorageAccess, DataFixer, StructureTemplateManager, Executor, BlockableEventLoop<Runnable>, LightChunkGetter, ChunkGenerator, ChunkStatusUpdateListener, TicketStorage, int, boolean)/call createState", """
+                this.chunkGeneratorState = generator.createState(registryAccess.lookupOrThrow(Registries.STRUCTURE_SET), this.randomState, levelSeed, level.spigotConfig); // Spigot
+        """);
+        *///?}
         source.replace("before ChunkMap/<init>(ServerLevel, LevelStorageSource.LevelStorageAccess, DataFixer, StructureTemplateManager, Executor, BlockableEventLoop<Runnable>, LightChunkGetter, ChunkGenerator, ChunkStatusUpdateListener, TicketStorage, int, boolean)/use worldgen", "after ChunkMap/<init>(ServerLevel, LevelStorageSource.LevelStorageAccess, DataFixer, StructureTemplateManager, Executor, BlockableEventLoop<Runnable>, LightChunkGetter, ChunkGenerator, ChunkStatusUpdateListener, TicketStorage, int, boolean)/call hasSkyLight", """
                 //this.worldgenTaskDispatcher = new ChunkTaskDispatcher(worldgen, executor); // Paper - rewrite chunk system
                 //this.lightTaskDispatcher = new ChunkTaskDispatcher(light, executor); // Paper - rewrite chunk system
@@ -73,99 +73,99 @@ public final class ChunkMap implements SourceMixin {
         source.replace("ChunkMap/<init>(ServerLevel, LevelStorageSource.LevelStorageAccess, DataFixer, StructureTemplateManager, Executor, BlockableEventLoop<Runnable>, LightChunkGetter, ChunkGenerator, ChunkStatusUpdateListener, TicketStorage, int, boolean)/member_reference", """
                 this.worldGenContext = new WorldGenContext(level, generator, structureManager, this.lightEngine, null, this::setChunkUnsaved); // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ChunkMap/setChunkUnsaved(ChunkPos)/call add", """
-                    // Paper - rewrite chunk system
+        //? if >= 26.4.1 {
+        source.replace("ChunkMap/setChunkUnsaved(ChunkPos)/call add", "        // Paper - rewrite chunk system\n");
+        source.insert("before ChunkMap/generator()", """
+            // Paper start - Optional per player mob spawns
+            public void updatePlayerMobTypeMap(final Entity entity) {
+                if (!this.level.paperConfig().entities.spawning.perPlayerMobSpawns) {
+                    return;
                 }
 
-                // Paper start - Optional per player mob spawns
-                public void updatePlayerMobTypeMap(final Entity entity) {
-                    if (!this.level.paperConfig().entities.spawning.perPlayerMobSpawns) {
-                        return;
-                    }
-
-                    final int index = entity.getType().getCategory().ordinal();
-                    final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerPlayer> inRange =
-                        this.level.moonrise$getNearbyPlayers().getPlayers(entity.chunkPosition(), ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.TICK_VIEW_DISTANCE);
-                    if (inRange == null) {
-                        return;
-                    }
-
-                    final ServerPlayer[] backingSet = inRange.getRawDataUnchecked();
-                    for (int i = 0, len = inRange.size(); i < len; i++) {
-                        ++(backingSet[i].mobCounts[index]);
-                    }
-            """);
-            source.insert("before ChunkMap/generator()", """
-                // Paper start - per player mob count backoff
-                public void updateFailurePlayerMobTypeMap(int chunkX, int chunkZ, net.minecraft.world.entity.MobCategory mobCategory) {
-                    if (!this.level.paperConfig().entities.spawning.perPlayerMobSpawns) {
-                        return;
-                    }
-                    int idx = mobCategory.ordinal();
-                    final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerPlayer> inRange =
-                        this.level.moonrise$getNearbyPlayers().getPlayersByChunk(chunkX, chunkZ, ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.TICK_VIEW_DISTANCE);
-                    if (inRange == null) {
-                        return;
-                    }
-                    final ServerPlayer[] backingSet = inRange.getRawDataUnchecked();
-                    for (int i = 0, len = inRange.size(); i < len; i++) {
-                        ++(backingSet[i].mobBackoffCounts[idx]);
-                    }
-                }
-                // Paper end - per player mob count backoff
-                public int getMobCountNear(final ServerPlayer player, final net.minecraft.world.entity.MobCategory mobCategory) {
-                    return player.mobCounts[mobCategory.ordinal()] + player.mobBackoffCounts[mobCategory.ordinal()]; // Paper - per player mob count backoff
-                }
-                // Paper end - Optional per player mob spawns
-
-            """);
-        } else {
-            source.replace("ChunkMap/setChunkUnsaved(ChunkPos)/call add", "        // Paper - rewrite chunk system\n");
-            source.insert("before ChunkMap/generator()", """
-                // Paper start - Optional per player mob spawns
-                public void updatePlayerMobTypeMap(final Entity entity) {
-                    if (!this.level.paperConfig().entities.spawning.perPlayerMobSpawns) {
-                        return;
-                    }
-
-                    final int index = entity.getType().getCategory().ordinal();
-                    final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerPlayer> inRange =
-                        this.level.moonrise$getNearbyPlayers().getPlayers(entity.chunkPosition(), ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.TICK_VIEW_DISTANCE);
-                    if (inRange == null) {
-                        return;
-                    }
-
-                    final ServerPlayer[] backingSet = inRange.getRawDataUnchecked();
-                    for (int i = 0, len = inRange.size(); i < len; i++) {
-                        ++(backingSet[i].mobCounts[index]);
-                    }
+                final int index = entity.getType().getCategory().ordinal();
+                final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerPlayer> inRange =
+                    this.level.moonrise$getNearbyPlayers().getPlayers(entity.chunkPosition(), ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.TICK_VIEW_DISTANCE);
+                if (inRange == null) {
+                    return;
                 }
 
-                // Paper start - per player mob count backoff
-                public void updateFailurePlayerMobTypeMap(int chunkX, int chunkZ, net.minecraft.world.entity.MobCategory mobCategory) {
-                    if (!this.level.paperConfig().entities.spawning.perPlayerMobSpawns) {
-                        return;
-                    }
-                    int idx = mobCategory.ordinal();
-                    final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerPlayer> inRange =
-                        this.level.moonrise$getNearbyPlayers().getPlayersByChunk(chunkX, chunkZ, ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.TICK_VIEW_DISTANCE);
-                    if (inRange == null) {
-                        return;
-                    }
-                    final ServerPlayer[] backingSet = inRange.getRawDataUnchecked();
-                    for (int i = 0, len = inRange.size(); i < len; i++) {
-                        ++(backingSet[i].mobBackoffCounts[idx]);
-                    }
+                final ServerPlayer[] backingSet = inRange.getRawDataUnchecked();
+                for (int i = 0, len = inRange.size(); i < len; i++) {
+                    ++(backingSet[i].mobCounts[index]);
                 }
-                // Paper end - per player mob count backoff
-                public int getMobCountNear(final ServerPlayer player, final net.minecraft.world.entity.MobCategory mobCategory) {
-                    return player.mobCounts[mobCategory.ordinal()] + player.mobBackoffCounts[mobCategory.ordinal()]; // Paper - per player mob count backoff
-                }
-                // Paper end - Optional per player mob spawns
+            }
 
-            """);
-        }
+            // Paper start - per player mob count backoff
+            public void updateFailurePlayerMobTypeMap(int chunkX, int chunkZ, net.minecraft.world.entity.MobCategory mobCategory) {
+                if (!this.level.paperConfig().entities.spawning.perPlayerMobSpawns) {
+                    return;
+                }
+                int idx = mobCategory.ordinal();
+                final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerPlayer> inRange =
+                    this.level.moonrise$getNearbyPlayers().getPlayersByChunk(chunkX, chunkZ, ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.TICK_VIEW_DISTANCE);
+                if (inRange == null) {
+                    return;
+                }
+                final ServerPlayer[] backingSet = inRange.getRawDataUnchecked();
+                for (int i = 0, len = inRange.size(); i < len; i++) {
+                    ++(backingSet[i].mobBackoffCounts[idx]);
+                }
+            }
+            // Paper end - per player mob count backoff
+            public int getMobCountNear(final ServerPlayer player, final net.minecraft.world.entity.MobCategory mobCategory) {
+                return player.mobCounts[mobCategory.ordinal()] + player.mobBackoffCounts[mobCategory.ordinal()]; // Paper - per player mob count backoff
+            }
+            // Paper end - Optional per player mob spawns
+
+        """);
+        //?} else {
+        /*source.replace("ChunkMap/setChunkUnsaved(ChunkPos)/call add", """
+                // Paper - rewrite chunk system
+            }
+
+            // Paper start - Optional per player mob spawns
+            public void updatePlayerMobTypeMap(final Entity entity) {
+                if (!this.level.paperConfig().entities.spawning.perPlayerMobSpawns) {
+                    return;
+                }
+
+                final int index = entity.getType().getCategory().ordinal();
+                final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerPlayer> inRange =
+                    this.level.moonrise$getNearbyPlayers().getPlayers(entity.chunkPosition(), ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.TICK_VIEW_DISTANCE);
+                if (inRange == null) {
+                    return;
+                }
+
+                final ServerPlayer[] backingSet = inRange.getRawDataUnchecked();
+                for (int i = 0, len = inRange.size(); i < len; i++) {
+                    ++(backingSet[i].mobCounts[index]);
+                }
+        """);
+        source.insert("before ChunkMap/generator()", """
+            // Paper start - per player mob count backoff
+            public void updateFailurePlayerMobTypeMap(int chunkX, int chunkZ, net.minecraft.world.entity.MobCategory mobCategory) {
+                if (!this.level.paperConfig().entities.spawning.perPlayerMobSpawns) {
+                    return;
+                }
+                int idx = mobCategory.ordinal();
+                final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerPlayer> inRange =
+                    this.level.moonrise$getNearbyPlayers().getPlayersByChunk(chunkX, chunkZ, ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.TICK_VIEW_DISTANCE);
+                if (inRange == null) {
+                    return;
+                }
+                final ServerPlayer[] backingSet = inRange.getRawDataUnchecked();
+                for (int i = 0, len = inRange.size(); i < len; i++) {
+                    ++(backingSet[i].mobBackoffCounts[idx]);
+                }
+            }
+            // Paper end - per player mob count backoff
+            public int getMobCountNear(final ServerPlayer player, final net.minecraft.world.entity.MobCategory mobCategory) {
+                return player.mobCounts[mobCategory.ordinal()] + player.mobBackoffCounts[mobCategory.ordinal()]; // Paper - per player mob count backoff
+            }
+            // Paper end - Optional per player mob spawns
+
+        """);
+        *///?}
         source.replace("ChunkMap/isChunkTracked(ServerPlayer, int, int)/call pack", """
                 return ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.level).moonrise$getPlayerChunkLoader().isChunkSent(player, chunkX, chunkZ); // Paper - rewrite chunk system
         """);
@@ -268,27 +268,27 @@ public final class ChunkMap implements SourceMixin {
         source.replace("before ChunkMap/save(ChunkAccess)/call flush", "after ChunkMap/save(ChunkAccess)/try", """
                 throw new UnsupportedOperationException(); // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before ChunkMap/isExistingChunkFull(ChunkPos)/call get", "after ChunkMap/isExistingChunkFull(ChunkPos)/call markPosition", """
-                    throw new UnsupportedOperationException(); // Paper - rewrite chunk system
-            """);
-            source.replace("before ChunkMap/setServerViewDistance(int)/call clamp", "after ChunkMap/setServerViewDistance(int)/enhanced_for_loop", """
-                    // Paper start - rewrite chunk system
-                    final int clamped = Mth.clamp(newViewDistance, 2, ca.spottedleaf.moonrise.common.util.MoonriseConstants.MAX_VIEW_DISTANCE);
-                    if (clamped == this.serverViewDistance) {
-                        return;
-            """);
-        } else {
-            source.replace("before ChunkMap/isExistingChunkFull(ChunkPos)/call get", "after ChunkMap/isExistingChunkFull(ChunkPos)/access LEVELCHUNK", """
-                    throw new UnsupportedOperationException(); // Paper - rewrite chunk system
-            """);
-            source.replace("before ChunkMap/setServerViewDistance(int)/call clamp", "after ChunkMap/setServerViewDistance(int)/enhanced_for_loop", """
-                    // Paper start - rewrite chunk system
-                    final int clamped = Math.clamp(newViewDistance, 2, ca.spottedleaf.moonrise.common.util.MoonriseConstants.MAX_VIEW_DISTANCE);
-                    if (clamped == this.serverViewDistance) {
-                        return;
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before ChunkMap/isExistingChunkFull(ChunkPos)/call get", "after ChunkMap/isExistingChunkFull(ChunkPos)/access LEVELCHUNK", """
+                throw new UnsupportedOperationException(); // Paper - rewrite chunk system
+        """);
+        source.replace("before ChunkMap/setServerViewDistance(int)/call clamp", "after ChunkMap/setServerViewDistance(int)/enhanced_for_loop", """
+                // Paper start - rewrite chunk system
+                final int clamped = Math.clamp(newViewDistance, 2, ca.spottedleaf.moonrise.common.util.MoonriseConstants.MAX_VIEW_DISTANCE);
+                if (clamped == this.serverViewDistance) {
+                    return;
+        """);
+        //?} else {
+        /*source.replace("before ChunkMap/isExistingChunkFull(ChunkPos)/call get", "after ChunkMap/isExistingChunkFull(ChunkPos)/call markPosition", """
+                throw new UnsupportedOperationException(); // Paper - rewrite chunk system
+        """);
+        source.replace("before ChunkMap/setServerViewDistance(int)/call clamp", "after ChunkMap/setServerViewDistance(int)/enhanced_for_loop", """
+                // Paper start - rewrite chunk system
+                final int clamped = Mth.clamp(newViewDistance, 2, ca.spottedleaf.moonrise.common.util.MoonriseConstants.MAX_VIEW_DISTANCE);
+                if (clamped == this.serverViewDistance) {
+                    return;
+        """);
+        *///?}
         source.insert("after ChunkMap/setServerViewDistance(int)/if", """
 
                 this.serverViewDistance = clamped;
@@ -304,101 +304,101 @@ public final class ChunkMap implements SourceMixin {
         source.replace("ChunkMap/markChunkPendingToSend(ServerPlayer, LevelChunk)/call markChunkPendingToSend", """
                 throw new UnsupportedOperationException(); // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("ChunkMap/dropChunk(ServerPlayer, ChunkPos)/call dropChunk", """
-                    // Paper - rewrite chunk system
-                }
+        //? if >= 26.4.1 {
+        source.replace("ChunkMap/dropChunk(ServerPlayer, ChunkPos)/call dropChunk", """
+                // Paper - rewrite chunk system
+            }
 
-                // Paper start - rewrite chunk system
-                @Override
-                public CompletableFuture<Optional<CompoundTag>> read(final ChunkPos pos) {
-                    final CompletableFuture<Optional<CompoundTag>> ret = new CompletableFuture<>();
+            // Paper start - rewrite chunk system
+            @Override
+            public CompletableFuture<Optional<CompoundTag>> read(final ChunkPos pos) {
+                final CompletableFuture<Optional<CompoundTag>> ret = new CompletableFuture<>();
 
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.loadDataAsync(
-                        this.level, pos.x(), pos.z(), ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA,
-                        (final CompoundTag data, final Throwable thr) -> {
-                            if (thr != null) {
-                                ret.completeExceptionally(thr);
-                            } else {
-                                ret.complete(Optional.ofNullable(data));
-                            }
-                        }, false
-                    );
-
-                    return ret;
-            """);
-            source.insert("before ChunkMap/getChunkToSend(long)", """
-                @Override
-                public CompletableFuture<Void> write(final ChunkPos pos, final java.util.function.Supplier<CompoundTag> tag) {
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.scheduleSave(
-                        this.level, pos.x(), pos.z(), tag.get(),
-                        ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA
-                    );
-                    return null;
-                }
-
-                @Override
-                public CompletableFuture<Void> synchronize(final boolean flush) {
-                    try {
-                        ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flush(this.level);
-                        if (flush) {
-                            ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flushRegionStorages(this.level);
+                ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.loadDataAsync(
+                    this.level, pos.x(), pos.z(), ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA,
+                    (final CompoundTag data, final Throwable thr) -> {
+                        if (thr != null) {
+                            ret.completeExceptionally(thr);
+                        } else {
+                            ret.complete(Optional.ofNullable(data));
                         }
-                        return CompletableFuture.completedFuture(null);
-                    } catch (final Exception ex) {
-                        return CompletableFuture.failedFuture(ex);
+                    }, false
+                );
+
+                return ret;
+            }
+
+            @Override
+            public CompletableFuture<Void> write(final ChunkPos pos, final java.util.function.Supplier<CompoundTag> tag) {
+                ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.scheduleSave(
+                    this.level, pos.x(), pos.z(), tag.get(),
+                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA
+                );
+                return null;
+            }
+
+            @Override
+            public CompletableFuture<Void> synchronize(final boolean flush) {
+                try {
+                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flush(this.level);
+                    if (flush) {
+                        ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flushRegionStorages(this.level);
                     }
+                    return CompletableFuture.completedFuture(null);
+                } catch (final Exception ex) {
+                    return CompletableFuture.failedFuture(ex);
                 }
-                // Paper end - rewrite chunk system
+        """);
+        source.insert("after ChunkMap/dropChunk(ServerPlayer, ChunkPos)", "    // Paper end - rewrite chunk system\n");
+        //?} else {
+        /*source.replace("ChunkMap/dropChunk(ServerPlayer, ChunkPos)/call dropChunk", """
+                // Paper - rewrite chunk system
+            }
 
-            """);
-        } else {
-            source.replace("ChunkMap/dropChunk(ServerPlayer, ChunkPos)/call dropChunk", """
-                    // Paper - rewrite chunk system
-                }
+            // Paper start - rewrite chunk system
+            @Override
+            public CompletableFuture<Optional<CompoundTag>> read(final ChunkPos pos) {
+                final CompletableFuture<Optional<CompoundTag>> ret = new CompletableFuture<>();
 
-                // Paper start - rewrite chunk system
-                @Override
-                public CompletableFuture<Optional<CompoundTag>> read(final ChunkPos pos) {
-                    final CompletableFuture<Optional<CompoundTag>> ret = new CompletableFuture<>();
-
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.loadDataAsync(
-                        this.level, pos.x(), pos.z(), ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA,
-                        (final CompoundTag data, final Throwable thr) -> {
-                            if (thr != null) {
-                                ret.completeExceptionally(thr);
-                            } else {
-                                ret.complete(Optional.ofNullable(data));
-                            }
-                        }, false
-                    );
-
-                    return ret;
-                }
-
-                @Override
-                public CompletableFuture<Void> write(final ChunkPos pos, final java.util.function.Supplier<CompoundTag> tag) {
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.scheduleSave(
-                        this.level, pos.x(), pos.z(), tag.get(),
-                        ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA
-                    );
-                    return null;
-                }
-
-                @Override
-                public CompletableFuture<Void> synchronize(final boolean flush) {
-                    try {
-                        ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flush(this.level);
-                        if (flush) {
-                            ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flushRegionStorages(this.level);
+                ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.loadDataAsync(
+                    this.level, pos.x(), pos.z(), ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA,
+                    (final CompoundTag data, final Throwable thr) -> {
+                        if (thr != null) {
+                            ret.completeExceptionally(thr);
+                        } else {
+                            ret.complete(Optional.ofNullable(data));
                         }
-                        return CompletableFuture.completedFuture(null);
-                    } catch (final Exception ex) {
-                        return CompletableFuture.failedFuture(ex);
+                    }, false
+                );
+
+                return ret;
+        """);
+        source.insert("before ChunkMap/getChunkToSend(long)", """
+            @Override
+            public CompletableFuture<Void> write(final ChunkPos pos, final java.util.function.Supplier<CompoundTag> tag) {
+                ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.scheduleSave(
+                    this.level, pos.x(), pos.z(), tag.get(),
+                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA
+                );
+                return null;
+            }
+
+            @Override
+            public CompletableFuture<Void> synchronize(final boolean flush) {
+                try {
+                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flush(this.level);
+                    if (flush) {
+                        ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.flushRegionStorages(this.level);
                     }
-            """);
-            source.insert("after ChunkMap/dropChunk(ServerPlayer, ChunkPos)", "    // Paper end - rewrite chunk system\n");
-        }
+                    return CompletableFuture.completedFuture(null);
+                } catch (final Exception ex) {
+                    return CompletableFuture.failedFuture(ex);
+                }
+            }
+            // Paper end - rewrite chunk system
+
+        """);
+        *///?}
         source.replace("ChunkMap/size()/call size", """
                 return ca.spottedleaf.moonrise.common.PlatformHooks.get().getVisibleChunkHolderCount(this.level); // Paper
         """);
@@ -628,144 +628,144 @@ public final class ChunkMap implements SourceMixin {
                 this.trackerEntities.remove(entity);
                 // Paper end - optimise entity tracker
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before ChunkMap/tick()", """
-                // Paper start - rewrite chunk system
-                @Override
-                public net.minecraft.world.level.chunk.storage.ChunkScanAccess chunkScanner() {
-                    return (chunkPos, streamTagVisitor) -> {
-                        final CompletableFuture<Void> ret = new CompletableFuture<>();
+        //? if >= 26.4.1 {
+        source.insert("before ChunkMap/tick()", """
+            // Paper start - rewrite chunk system
+            @Override
+            public net.minecraft.world.level.chunk.storage.ChunkScanAccess chunkScanner() {
+                return new ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkMapChunkScanAccess(this.level, ca.spottedleaf.concurrentutil.util.Priority.NORMAL);
+            }
+            // Paper end - rewrite chunk system
+            // Paper start - optimise entity tracker
+            private static final Entity[] EMPTY_ENTITY_ARRAY = new Entity[0];
+            private ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_ENTITY_ARRAY);
+            private boolean iteratingTrackerEntities = false;
 
-                        ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.loadDataAsync(
-                            ChunkMap.this.level, chunkPos.x(), chunkPos.z(), ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA,
-                            (java.util.function.BiConsumer<net.minecraft.nbt.CompoundTag, Throwable> & ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.NoCopyNBTData) (final CompoundTag data, final Throwable thr) -> {
-                                if (thr != null) {
-                                    ret.completeExceptionally(thr);
-                                    return;
-                                }
-
-                                if (data == null) {
-                                    ret.complete(null);
-                                    return;
-                                }
-
-                                try {
-                                    data.acceptAsRoot(streamTagVisitor);
-
-                                    ret.complete(null);
-                                } catch (final Throwable thr2) {
-                                    ret.completeExceptionally(thr2);
-                                    LOGGER.error("Error while scanning chunk " + chunkPos + " in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(ChunkMap.this.level) + "':", thr2);
-                                }
-                            }, false
-                        );
-
-                        return ret;
-                    };
+            private void checkIteratingTrackerEntities() {
+                if (!this.iteratingTrackerEntities) {
+                    return;
                 }
-                // Paper end - rewrite chunk system
-                // Paper start - optimise entity tracker
-                private static final Entity[] EMPTY_ENTITY_ARRAY = new Entity[0];
-                private ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_ENTITY_ARRAY);
-                private boolean iteratingTrackerEntities = false;
 
-                private void checkIteratingTrackerEntities() {
-                    if (!this.iteratingTrackerEntities) {
-                        return;
+                this.trackerEntities = this.trackerEntities.copy();
+                this.iteratingTrackerEntities = false;
+            }
+
+            private void newTrackerTick() {
+                this.iteratingTrackerEntities = true;
+                try {
+                    final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = this.trackerEntities;
+                    final Entity[] trackerEntitiesRaw = trackerEntities.getRawDataUnchecked();
+                    for (int i = 0, len = trackerEntities.size(); i < len; ++i) {
+                        final Entity entity = trackerEntitiesRaw[i];
+                        final ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)entity).moonrise$getTrackedEntity();
+                        if (tracker == null) {
+                            continue;
+                        }
+                        ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$tick(((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkData().nearbyPlayers);
                     }
-
-                    this.trackerEntities = this.trackerEntities.copy();
+                } finally {
                     this.iteratingTrackerEntities = false;
                 }
+            }
 
-                private void newTrackerTick() {
-                    this.iteratingTrackerEntities = true;
-                    try {
-                        final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = this.trackerEntities;
-                        final Entity[] trackerEntitiesRaw = trackerEntities.getRawDataUnchecked();
-                        for (int i = 0, len = trackerEntities.size(); i < len; ++i) {
-                            final Entity entity = trackerEntitiesRaw[i];
-                            final ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)entity).moonrise$getTrackedEntity();
-                            if (tracker == null) {
-                                continue;
-                            }
-                            ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$tick(((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkData().nearbyPlayers);
-                            if (((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$hasPlayers()
-                                || ((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkStatus().isOrAfter(FullChunkStatus.ENTITY_TICKING)) {
-                                tracker.serverEntity.sendChanges();
-                            }
+            private void newSendEntityChanges() {
+                this.iteratingTrackerEntities = true;
+                try {
+                    final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = this.trackerEntities;
+                    final Entity[] trackerEntitiesRaw = trackerEntities.getRawDataUnchecked();
+                    for (int i = 0, len = trackerEntities.size(); i < len; ++i) {
+                        final Entity entity = trackerEntitiesRaw[i];
+                        final ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)entity).moonrise$getTrackedEntity();
+                        if (tracker == null) {
+                            continue;
                         }
-                    } finally {
-                        this.iteratingTrackerEntities = false;
+                        if (((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$hasPlayers()
+                            || ((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkStatus().isOrAfter(FullChunkStatus.ENTITY_TICKING)) {
+                            tracker.serverEntity.sendChanges();
+                        }
                     }
-                }
-                // Paper end - optimise entity tracker
-
-            """);
-        } else {
-            source.insert("before ChunkMap/tick()", """
-                // Paper start - rewrite chunk system
-                @Override
-                public net.minecraft.world.level.chunk.storage.ChunkScanAccess chunkScanner() {
-                    return new ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkMapChunkScanAccess(this.level, ca.spottedleaf.concurrentutil.util.Priority.NORMAL);
-                }
-                // Paper end - rewrite chunk system
-                // Paper start - optimise entity tracker
-                private static final Entity[] EMPTY_ENTITY_ARRAY = new Entity[0];
-                private ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_ENTITY_ARRAY);
-                private boolean iteratingTrackerEntities = false;
-
-                private void checkIteratingTrackerEntities() {
-                    if (!this.iteratingTrackerEntities) {
-                        return;
-                    }
-
-                    this.trackerEntities = this.trackerEntities.copy();
+                } finally {
                     this.iteratingTrackerEntities = false;
                 }
+            }
+            // Paper end - optimise entity tracker
 
-                private void newTrackerTick() {
-                    this.iteratingTrackerEntities = true;
-                    try {
-                        final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = this.trackerEntities;
-                        final Entity[] trackerEntitiesRaw = trackerEntities.getRawDataUnchecked();
-                        for (int i = 0, len = trackerEntities.size(); i < len; ++i) {
-                            final Entity entity = trackerEntitiesRaw[i];
-                            final ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)entity).moonrise$getTrackedEntity();
-                            if (tracker == null) {
-                                continue;
+        """);
+        //?} else {
+        /*source.insert("before ChunkMap/tick()", """
+            // Paper start - rewrite chunk system
+            @Override
+            public net.minecraft.world.level.chunk.storage.ChunkScanAccess chunkScanner() {
+                return (chunkPos, streamTagVisitor) -> {
+                    final CompletableFuture<Void> ret = new CompletableFuture<>();
+
+                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.loadDataAsync(
+                        ChunkMap.this.level, chunkPos.x(), chunkPos.z(), ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA,
+                        (java.util.function.BiConsumer<net.minecraft.nbt.CompoundTag, Throwable> & ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.NoCopyNBTData) (final CompoundTag data, final Throwable thr) -> {
+                            if (thr != null) {
+                                ret.completeExceptionally(thr);
+                                return;
                             }
-                            ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$tick(((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkData().nearbyPlayers);
-                        }
-                    } finally {
-                        this.iteratingTrackerEntities = false;
-                    }
+
+                            if (data == null) {
+                                ret.complete(null);
+                                return;
+                            }
+
+                            try {
+                                data.acceptAsRoot(streamTagVisitor);
+
+                                ret.complete(null);
+                            } catch (final Throwable thr2) {
+                                ret.completeExceptionally(thr2);
+                                LOGGER.error("Error while scanning chunk " + chunkPos + " in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(ChunkMap.this.level) + "':", thr2);
+                            }
+                        }, false
+                    );
+
+                    return ret;
+                };
+            }
+            // Paper end - rewrite chunk system
+            // Paper start - optimise entity tracker
+            private static final Entity[] EMPTY_ENTITY_ARRAY = new Entity[0];
+            private ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_ENTITY_ARRAY);
+            private boolean iteratingTrackerEntities = false;
+
+            private void checkIteratingTrackerEntities() {
+                if (!this.iteratingTrackerEntities) {
+                    return;
                 }
 
-                private void newSendEntityChanges() {
-                    this.iteratingTrackerEntities = true;
-                    try {
-                        final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = this.trackerEntities;
-                        final Entity[] trackerEntitiesRaw = trackerEntities.getRawDataUnchecked();
-                        for (int i = 0, len = trackerEntities.size(); i < len; ++i) {
-                            final Entity entity = trackerEntitiesRaw[i];
-                            final ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)entity).moonrise$getTrackedEntity();
-                            if (tracker == null) {
-                                continue;
-                            }
-                            if (((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$hasPlayers()
-                                || ((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkStatus().isOrAfter(FullChunkStatus.ENTITY_TICKING)) {
-                                tracker.serverEntity.sendChanges();
-                            }
-                        }
-                    } finally {
-                        this.iteratingTrackerEntities = false;
-                    }
-                }
-                // Paper end - optimise entity tracker
+                this.trackerEntities = this.trackerEntities.copy();
+                this.iteratingTrackerEntities = false;
+            }
 
-            """);
-        }
+            private void newTrackerTick() {
+                this.iteratingTrackerEntities = true;
+                try {
+                    final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = this.trackerEntities;
+                    final Entity[] trackerEntitiesRaw = trackerEntities.getRawDataUnchecked();
+                    for (int i = 0, len = trackerEntities.size(); i < len; ++i) {
+                        final Entity entity = trackerEntitiesRaw[i];
+                        final ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)entity).moonrise$getTrackedEntity();
+                        if (tracker == null) {
+                            continue;
+                        }
+                        ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$tick(((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkData().nearbyPlayers);
+                        if (((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$hasPlayers()
+                            || ((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkStatus().isOrAfter(FullChunkStatus.ENTITY_TICKING)) {
+                            tracker.serverEntity.sendChanges();
+                        }
+                    }
+                } finally {
+                    this.iteratingTrackerEntities = false;
+                }
+            }
+            // Paper end - optimise entity tracker
+
+        """);
+        *///?}
         source.replace("before ChunkMap/tick()/call getAllPlayers", "after ChunkMap/tick()/call updateChunkTracking", """
                 // Paper start - optimise entity tracker
                 if (true) {
@@ -776,16 +776,16 @@ public final class ChunkMap implements SourceMixin {
                 // Paper end - optimise entity tracker
                 // Paper - rewrite chunk system
         """);
-        if (source.version().equals("26.4.1")) {
-            source.insert("before ChunkMap/sendEntityChanges()/call values", """
-                    // Paper start - optimise entity tracker
-                    if (true) {
-                        this.newSendEntityChanges();
-                        return;
-                    }
-                    // Paper end - optimise entity tracker
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before ChunkMap/sendEntityChanges()/call values", """
+                // Paper start - optimise entity tracker
+                if (true) {
+                    this.newSendEntityChanges();
+                    return;
+                }
+                // Paper end - optimise entity tracker
+        """);
+        //?}
         source.replace("before ChunkMap/waitForLightBeforeSending(ChunkPos, int)/plus", "after ChunkMap/waitForLightBeforeSending(ChunkPos, int)/call forEach", """
                 // Paper - rewrite chunk system
         """);
@@ -939,18 +939,18 @@ public final class ChunkMap implements SourceMixin {
                                 // Paper start - entity tracking events
                                 if (io.papermc.paper.event.player.PlayerTrackEntityEvent.getHandlerList().getRegisteredListeners().length == 0 || new io.papermc.paper.event.player.PlayerTrackEntityEvent(player.getBukkitEntity(), this.entity.getBukkitEntity()).callEvent()) {
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after ChunkMap/TrackedEntity/updatePlayer(ServerPlayer)/call startTrackingEntity", """
-                                    }
-                                    // Paper end - entity tracking events
-                                    this.serverEntity.onPlayerAdd(); // Paper - fix desync when a player is added to the tracker
-            """);
-        } else {
-            source.insert("after ChunkMap/TrackedEntity/updatePlayer(ServerPlayer)/call startTrackingEntity", """
-                                    }
-                                    // Paper end - entity tracking events
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after ChunkMap/TrackedEntity/updatePlayer(ServerPlayer)/call startTrackingEntity", """
+                                }
+                                // Paper end - entity tracking events
+        """);
+        //?} else {
+        /*source.insert("after ChunkMap/TrackedEntity/updatePlayer(ServerPlayer)/call startTrackingEntity", """
+                                }
+                                // Paper end - entity tracking events
+                                this.serverEntity.onPlayerAdd(); // Paper - fix desync when a player is added to the tracker
+        """);
+        *///?}
         source.replace("ChunkMap/TrackedEntity/getEffectiveRange()/effectiveRange", """
                     // Paper start - optimise entity tracker
                     final Entity entity = this.entity;

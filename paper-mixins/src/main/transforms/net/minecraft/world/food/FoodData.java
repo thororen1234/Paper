@@ -41,29 +41,29 @@ public final class FoodData implements SourceMixin {
         source.replace("FoodData/tick(ServerPlayer)/access HEALTH_TICK_COUNT_SATURATED", """
                     if (this.tickTimer >= this.saturatedRegenRate) { // CraftBukkit
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before FoodData/tick(ServerPlayer)/divide", "after FoodData/tick(ServerPlayer)/call addExhaustion [1/2]", """
-                            player.heal(saturationSpent / 6.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED, true); // CraftBukkit - added RegainReason // Paper - This is fast regen
-                            // this.addExhaustion(saturationSpent); // CraftBukkit - EntityExhaustionEvent
-                            player.causeFoodExhaustion(saturationSpent, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.REGEN); // CraftBukkit - EntityExhaustionEvent
-            """);
-            source.replace("before FoodData/tick(ServerPlayer)/greater_than_equal [4/5]", "after FoodData/tick(ServerPlayer)/call addExhaustion [2/2]", """
-                        if (this.tickTimer >= this.unsaturatedRegenRate) { // CraftBukkit - add regen rate manipulation
-                            player.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED); // CraftBukkit - added RegainReason
-                            // this.addExhaustion(6.0F); // CraftBukkit - EntityExhaustionEvent
-                            player.causeFoodExhaustion(player.level().spigotConfig.regenExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.REGEN); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
-            """);
-        } else {
-            source.replace("before FoodData/tick(ServerPlayer)/divide", "after FoodData/tick(ServerPlayer)/call addExhaustion [1/2]", """
-                            player.healNaturally(saturationSpent / 6.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED, true); // CraftBukkit - added RegainReason // Paper - This is fast regen
-                            player.causeFoodExhaustion(saturationSpent, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.REGEN); // CraftBukkit - EntityExhaustionEvent
-            """);
-            source.replace("before FoodData/tick(ServerPlayer)/greater_than_equal [4/5]", "after FoodData/tick(ServerPlayer)/call addExhaustion [2/2]", """
-                        if (this.tickTimer >= this.unsaturatedRegenRate) { // CraftBukkit - add regen rate manipulation
-                            player.healNaturally(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED); // CraftBukkit - added RegainReason
-                            player.causeFoodExhaustion(player.level().paperConfig().hunger.regenExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.REGEN); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before FoodData/tick(ServerPlayer)/divide", "after FoodData/tick(ServerPlayer)/call addExhaustion [1/2]", """
+                        player.healNaturally(saturationSpent / 6.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED, true); // CraftBukkit - added RegainReason // Paper - This is fast regen
+                        player.causeFoodExhaustion(saturationSpent, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.REGEN); // CraftBukkit - EntityExhaustionEvent
+        """);
+        source.replace("before FoodData/tick(ServerPlayer)/greater_than_equal [4/5]", "after FoodData/tick(ServerPlayer)/call addExhaustion [2/2]", """
+                    if (this.tickTimer >= this.unsaturatedRegenRate) { // CraftBukkit - add regen rate manipulation
+                        player.healNaturally(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED); // CraftBukkit - added RegainReason
+                        player.causeFoodExhaustion(player.level().paperConfig().hunger.regenExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.REGEN); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
+        """);
+        //?} else {
+        /*source.replace("before FoodData/tick(ServerPlayer)/divide", "after FoodData/tick(ServerPlayer)/call addExhaustion [1/2]", """
+                        player.heal(saturationSpent / 6.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED, true); // CraftBukkit - added RegainReason // Paper - This is fast regen
+                        // this.addExhaustion(saturationSpent); // CraftBukkit - EntityExhaustionEvent
+                        player.causeFoodExhaustion(saturationSpent, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.REGEN); // CraftBukkit - EntityExhaustionEvent
+        """);
+        source.replace("before FoodData/tick(ServerPlayer)/greater_than_equal [4/5]", "after FoodData/tick(ServerPlayer)/call addExhaustion [2/2]", """
+                    if (this.tickTimer >= this.unsaturatedRegenRate) { // CraftBukkit - add regen rate manipulation
+                        player.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED); // CraftBukkit - added RegainReason
+                        // this.addExhaustion(6.0F); // CraftBukkit - EntityExhaustionEvent
+                        player.causeFoodExhaustion(player.level().spigotConfig.regenExhaustion, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.REGEN); // CraftBukkit - EntityExhaustionEvent // Spigot - Change to use configurable value
+        """);
+        *///?}
         source.replace("FoodData/tick(ServerPlayer)/greater_than_equal [5/5]", """
                     if (this.tickTimer >= this.starvationRate) { // CraftBukkit - add regen rate manipulation
         """);

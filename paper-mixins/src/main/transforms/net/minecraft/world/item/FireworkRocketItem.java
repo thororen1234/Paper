@@ -21,43 +21,43 @@ public final class FireworkRocketItem implements SourceMixin {
                     else context.getPlayer().containerMenu.forceHeldSlot(context.getHand());
                     // Paper end - PlayerLaunchProjectileEvent
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before FireworkRocketItem/use(Level, Player, InteractionHand)/call dropAllLeashConnections", "after FireworkRocketItem/use(Level, Player, InteractionHand)/call playSound", """
-                            // Paper start - PlayerElytraBoostEvent
-                            final Projectile.Delayed<FireworkRocketEntity> delayed = Projectile.spawnProjectileDelayed(new FireworkRocketEntity(level, itemStack, player), serverLevel, itemStack, f -> f.spawningEntity = player.getUUID()); // Paper - firework api - assign spawning entity uuid
-                            com.destroystokyo.paper.event.player.PlayerElytraBoostEvent event = new com.destroystokyo.paper.event.player.PlayerElytraBoostEvent((org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack), (org.bukkit.entity.Firework) delayed.projectile().getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand));
-                            if (event.callEvent() && delayed.attemptSpawn()) {
-                                player.awardStat(Stats.ITEM_USED.get(this)); // Moved up from below
-                                if (player.dropAllLeashConnections(player, hand)) { // Paper - PlayerUnleashEntityEvent
-                                    level.playSound(null, player, SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
-                                }
-                                if (event.shouldConsume() && !player.hasInfiniteMaterials()) {
-                                    itemStack.shrink(1); // Moved up from below
-                                } else {
-                                    player.containerMenu.forceHeldSlot(hand);
-                                }
+        //? if >= 26.4.1 {
+        source.replace("before FireworkRocketItem/use(Level, Player, InteractionHand)/call dropAllLeashConnections", "after FireworkRocketItem/use(Level, Player, InteractionHand)/call playSound", """
+                        // Paper start - PlayerElytraBoostEvent
+                        final Projectile.Delayed<FireworkRocketEntity> delayed = Projectile.spawnProjectileDelayed(new FireworkRocketEntity(level, itemStack, player), serverLevel, itemStack, f -> f.spawningEntity = player.getUUID()); // Paper - firework api - assign spawning entity uuid
+                        com.destroystokyo.paper.event.player.PlayerElytraBoostEvent event = new com.destroystokyo.paper.event.player.PlayerElytraBoostEvent((org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack), (org.bukkit.entity.Firework) delayed.projectile().getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand));
+                        if (event.callEvent() && delayed.attemptSpawn()) {
+                            player.awardStat(Stats.ITEM_USED.get(this)); // Moved up from below
+                            if (player.dropAllLeashConnections(player, hand)) { // Paper - PlayerUnleashEntityEvent
+                                level.playSound(null, player, SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL);
+                            }
+                            if (event.shouldConsume() && !player.hasInfiniteMaterials()) {
+                                itemStack.shrink(1); // Moved up from below
                             } else {
                                 player.containerMenu.forceHeldSlot(hand);
-            """);
-        } else {
-            source.replace("before FireworkRocketItem/use(Level, Player, InteractionHand)/call dropAllLeashConnections", "after FireworkRocketItem/use(Level, Player, InteractionHand)/call playSound", """
-                            // Paper start - PlayerElytraBoostEvent
-                            final Projectile.Delayed<FireworkRocketEntity> delayed = Projectile.spawnProjectileDelayed(new FireworkRocketEntity(level, itemStack, player), serverLevel, itemStack, f -> f.spawningEntity = player.getUUID()); // Paper - firework api - assign spawning entity uuid
-                            com.destroystokyo.paper.event.player.PlayerElytraBoostEvent event = new com.destroystokyo.paper.event.player.PlayerElytraBoostEvent((org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack), (org.bukkit.entity.Firework) delayed.projectile().getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand));
-                            if (event.callEvent() && delayed.attemptSpawn()) {
-                                player.awardStat(Stats.ITEM_USED.get(this)); // Moved up from below
-                                if (player.dropAllLeashConnections(player, hand)) { // Paper - PlayerUnleashEntityEvent
-                                    level.playSound(null, player, SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL);
-                                }
-                                if (event.shouldConsume() && !player.hasInfiniteMaterials()) {
-                                    itemStack.shrink(1); // Moved up from below
-                                } else {
-                                    player.containerMenu.forceHeldSlot(hand);
-                                }
+                            }
+                        } else {
+                            player.containerMenu.forceHeldSlot(hand);
+        """);
+        //?} else {
+        /*source.replace("before FireworkRocketItem/use(Level, Player, InteractionHand)/call dropAllLeashConnections", "after FireworkRocketItem/use(Level, Player, InteractionHand)/call playSound", """
+                        // Paper start - PlayerElytraBoostEvent
+                        final Projectile.Delayed<FireworkRocketEntity> delayed = Projectile.spawnProjectileDelayed(new FireworkRocketEntity(level, itemStack, player), serverLevel, itemStack, f -> f.spawningEntity = player.getUUID()); // Paper - firework api - assign spawning entity uuid
+                        com.destroystokyo.paper.event.player.PlayerElytraBoostEvent event = new com.destroystokyo.paper.event.player.PlayerElytraBoostEvent((org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack), (org.bukkit.entity.Firework) delayed.projectile().getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand));
+                        if (event.callEvent() && delayed.attemptSpawn()) {
+                            player.awardStat(Stats.ITEM_USED.get(this)); // Moved up from below
+                            if (player.dropAllLeashConnections(player, hand)) { // Paper - PlayerUnleashEntityEvent
+                                level.playSound(null, player, SoundEvents.LEAD_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
+                            }
+                            if (event.shouldConsume() && !player.hasInfiniteMaterials()) {
+                                itemStack.shrink(1); // Moved up from below
                             } else {
                                 player.containerMenu.forceHeldSlot(hand);
-            """);
-        }
+                            }
+                        } else {
+                            player.containerMenu.forceHeldSlot(hand);
+        """);
+        *///?}
         source.replace("after FireworkRocketItem/use(Level, Player, InteractionHand)/if [3/3]", "after FireworkRocketItem/use(Level, Player, InteractionHand)/call get", """
                         // Moved up consume and changed consume to shrink
                         // Paper end - PlayerElytraBoostEvent

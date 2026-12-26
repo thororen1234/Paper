@@ -33,18 +33,18 @@ public final class PrimaryLevelData implements SourceMixin {
                 tag.putBoolean("initialized", this.initialized); // Paper - diff on change - PaperLevelOverrides.createFromRawLevelData
                 tag.store("difficulty_settings", LevelSettings.DifficultySettings.CODEC, this.settings.difficultySettings()); // Paper - diff on change - PaperLevelOverrides.createFromRawLevelData
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after PrimaryLevelData/setTagData(CompoundTag, UUID)/call dataConfiguration", """
-                    tag.putString("Bukkit.Version", org.bukkit.Bukkit.getName() + "/" + org.bukkit.Bukkit.getVersion() + "/" + org.bukkit.Bukkit.getBukkitVersion()); // CraftBukkit
-            """);
-        } else {
-            source.insert("after PrimaryLevelData/setTagData(CompoundTag, UUID)/call dataConfiguration", """
-                    // Paper start - store the bukkit version in the level data
-                    org.bukkit.Server server = org.bukkit.Bukkit.getServer(); // can be null during a crash immediately after startup
-                    if (server != null) tag.putString("Bukkit.Version", server.getName() + "/" + server.getVersion() + "/" + server.getBukkitVersion());
-                    // Paper end
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("after PrimaryLevelData/setTagData(CompoundTag, UUID)/call dataConfiguration", """
+                // Paper start - store the bukkit version in the level data
+                org.bukkit.Server server = org.bukkit.Bukkit.getServer(); // can be null during a crash immediately after startup
+                if (server != null) tag.putString("Bukkit.Version", server.getName() + "/" + server.getVersion() + "/" + server.getBukkitVersion());
+                // Paper end
+        """);
+        //?} else {
+        /*source.insert("after PrimaryLevelData/setTagData(CompoundTag, UUID)/call dataConfiguration", """
+                tag.putString("Bukkit.Version", org.bukkit.Bukkit.getName() + "/" + org.bukkit.Bukkit.getVersion() + "/" + org.bukkit.Bukkit.getBukkitVersion()); // CraftBukkit
+        """);
+        *///?}
         source.insert("before PrimaryLevelData/SpecialWorldProperty", """
             // CraftBukkit start - Check if the name stored in NBT is the correct one
             public void checkName(String name) {

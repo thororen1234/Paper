@@ -7,15 +7,15 @@ public final class Connection implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.replace("Connection/call newConcurrentLinkedQueue", """
-                private final Queue<WrappedConsumer> pendingActions = Queues.newConcurrentLinkedQueue(); // Paper - Optimize network
-            """);
-        } else {
-            source.replace("Connection/pendingActions", """
-                private final Queue<WrappedConsumer> pendingActions = new ConcurrentLinkedQueue<>(); // Paper - Optimize network
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Connection/pendingActions", """
+            private final Queue<WrappedConsumer> pendingActions = new ConcurrentLinkedQueue<>(); // Paper - Optimize network
+        """);
+        //?} else {
+        /*source.replace("Connection/call newConcurrentLinkedQueue", """
+            private final Queue<WrappedConsumer> pendingActions = Queues.newConcurrentLinkedQueue(); // Paper - Optimize network
+        """);
+        *///?}
         source.insert("before Connection/disconnectListener", """
             // Spigot start
             public java.util.UUID spoofedUUID;
@@ -107,22 +107,22 @@ public final class Connection implements SourceMixin {
         source.insert("before Connection/exceptionCaught(ChannelHandlerContext, Throwable)/call disconnect [1/4]", """
                             if (player != null) player.quitReason = org.bukkit.event.player.PlayerQuitEvent.QuitReason.TIMED_OUT; // Paper - Add API for quit reason
         """);
-        if (source.version().equals("26.4.1")) {
-            source.replace("Connection/exceptionCaught(ChannelHandlerContext, Throwable)/plus", """
-                                Component reason = Component.translatable("disconnect.genericReason", "Internal Exception: " + org.apache.commons.lang3.StringUtils.abbreviate(cause.toString(), 512)); // Paper - limit length
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Connection/exceptionCaught(ChannelHandlerContext, Throwable)/plus", """
+                            Component reason = Component.translatable("disconnect.genericReason", "Internal Exception: " + org.apache.commons.lang3.StringUtils.abbreviate(cause.toString(), 512)); // Paper - limit length
+        """);
+        //?}
         source.insert("before Connection/exceptionCaught(ChannelHandlerContext, Throwable)/use isFirstFault", """
                             if (player != null) player.quitReason = org.bukkit.event.player.PlayerQuitEvent.QuitReason.ERRONEOUS_STATE; // Paper - Add API for quit reason
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Connection/exceptionCaught(ChannelHandlerContext, Throwable)/call getSending", """
-                                    boolean doesDisconnectExist = this.packetListener.protocol() != ConnectionProtocol.STATUS && this.packetListener.protocol() != ConnectionProtocol.HANDSHAKING; // Paper
-                                    if (this.getSending() == PacketFlow.CLIENTBOUND && doesDisconnectExist) { // Paper
-            """);
-        } else {
-            source.replace("after Connection/exceptionCaught(ChannelHandlerContext, Throwable)/if [7/7]", "before Connection/exceptionCaught(ChannelHandlerContext, Throwable)/call setReadOnly", "");
-        }
+        //? if >= 26.4.1 {
+        source.replace("after Connection/exceptionCaught(ChannelHandlerContext, Throwable)/if [7/7]", "before Connection/exceptionCaught(ChannelHandlerContext, Throwable)/call setReadOnly", "");
+        //?} else {
+        /*source.replace("Connection/exceptionCaught(ChannelHandlerContext, Throwable)/call getSending", """
+                                boolean doesDisconnectExist = this.packetListener.protocol() != ConnectionProtocol.STATUS && this.packetListener.protocol() != ConnectionProtocol.HANDSHAKING; // Paper
+                                if (this.getSending() == PacketFlow.CLIENTBOUND && doesDisconnectExist) { // Paper
+        """);
+        *///?}
         source.insert("tail Connection/exceptionCaught(ChannelHandlerContext, Throwable)", """
                 if (net.minecraft.server.MinecraftServer.getServer().isDebugging()) io.papermc.paper.util.TraceUtil.printStackTrace(cause); // Spigot // Paper
         """);
@@ -218,51 +218,51 @@ public final class Connection implements SourceMixin {
         source.replace("Connection/runOnceConnected(Consumer<Connection>)/call add", """
                     this.pendingActions.add(new WrappedConsumer(action)); // Paper - Optimize network
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Connection/sendPacket(Packet<?>, ChannelFutureListener, boolean)", """
-                // Paper start - Add netty task scheduling helper
-                /**
-                 * Schedules a task on the channel's event loop after all currently queued packets have been submitted for writing.
-                 * This allows the compression packet to be written and compression to be enabled in the same event-loop task.
-                 * Vanilla enables compression from a write-future listener, which may run after another packet has already been
-                 * queued without compression.
-                 *
-                 * @see <a href="https://mojira.dev/MC-308621">MC-308621</a>
-                 */
-                private void scheduleNettyTask(final Runnable task) {
-                    final boolean connected = this.isConnected();
-                    if (!connected && !this.preparing) {
-                        return;
-                    }
-
-                    if (connected && this.pendingActions.isEmpty()) {
-                        this.channel.eventLoop().execute(task);
-                    } else {
-                        this.pendingActions.add(new WrappedConsumer(connection -> connection.channel.eventLoop().execute(task)));
-                        this.flushQueue();
-                    }
+        //? if < 26.4.1 {
+        /*source.insert("before Connection/sendPacket(Packet<?>, ChannelFutureListener, boolean)", """
+            // Paper start - Add netty task scheduling helper
+            /^*
+             * Schedules a task on the channel's event loop after all currently queued packets have been submitted for writing.
+             * This allows the compression packet to be written and compression to be enabled in the same event-loop task.
+             * Vanilla enables compression from a write-future listener, which may run after another packet has already been
+             * queued without compression.
+             *
+             * @see <a href="https://mojira.dev/MC-308621">MC-308621</a>
+             ^/
+            private void scheduleNettyTask(final Runnable task) {
+                final boolean connected = this.isConnected();
+                if (!connected && !this.preparing) {
+                    return;
                 }
 
-                /**
-                 * Schedules a task on the channel's event loop after all currently queued packets have been submitted for writing.
-                 * This allows the compression packet to be written and compression to be enabled in the same event-loop task.
-                 * Vanilla enables compression from a write-future listener, which may run after another packet has already been
-                 * queued without compression.
-                 *
-                 * @see <a href="https://mojira.dev/MC-308621">MC-308621</a>
-                 */
-                public void sendPacketAndScheduleNettyTask(final Packet<?> packet, final boolean flush, final Runnable after) {
-                    this.scheduleNettyTask(() -> {
-                        Connection.this.sendPacket(packet, null, flush);
-                        if (after != null) {
-                            after.run();
-                        }
-                    });
+                if (connected && this.pendingActions.isEmpty()) {
+                    this.channel.eventLoop().execute(task);
+                } else {
+                    this.pendingActions.add(new WrappedConsumer(connection -> connection.channel.eventLoop().execute(task)));
+                    this.flushQueue();
                 }
-                // Paper end - Add netty task scheduling helper
+            }
 
-            """);
-        }
+            /^*
+             * Schedules a task on the channel's event loop after all currently queued packets have been submitted for writing.
+             * This allows the compression packet to be written and compression to be enabled in the same event-loop task.
+             * Vanilla enables compression from a write-future listener, which may run after another packet has already been
+             * queued without compression.
+             *
+             * @see <a href="https://mojira.dev/MC-308621">MC-308621</a>
+             ^/
+            public void sendPacketAndScheduleNettyTask(final Packet<?> packet, final boolean flush, final Runnable after) {
+                this.scheduleNettyTask(() -> {
+                    Connection.this.sendPacket(packet, null, flush);
+                    if (after != null) {
+                        after.run();
+                    }
+                });
+            }
+            // Paper end - Add netty task scheduling helper
+
+        """);
+        *///?}
         source.insert("before Connection/doSendPacket(Packet<?>, ChannelFutureListener, boolean)/not_equal_to", """
                 // Paper start - Optimize network
                 final net.minecraft.server.level.ServerPlayer player = this.getPlayer();
@@ -280,41 +280,41 @@ public final class Connection implements SourceMixin {
         source.replace("Connection/doSendPacket(Packet<?>, ChannelFutureListener, boolean)/call voidPromise [1/2]", """
                     future = this.channel.writeAndFlush(packet, this.channel.voidPromise()); // Paper - Optimize network
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Connection/doSendPacket(Packet<?>, ChannelFutureListener, boolean)/call write [2/2]", """
-                        future = this.channel.write(packet, this.channel.voidPromise()); // Paper - Optimize network
-                    }
+        //? if >= 26.4.1 {
+        source.replace("Connection/doSendPacket(Packet<?>, ChannelFutureListener, boolean)/call write [2/2]", """
+                    future = this.channel.write(packet, this.channel.voidPromise()); // Paper - Optimize network
+        """);
+        source.insert("after Connection/doSendPacket(Packet<?>, ChannelFutureListener, boolean)/if", """
 
-                    // Paper start - Optimize network
-                    if (packet.hasFinishListener()) {
-                        future.addListener((ChannelFutureListener) f -> packet.onPacketDispatchFinish(player, f));
-                    }
-                    } catch (final Exception e) {
-                        LOGGER.error("NetworkException: {}", player, e);
-                        Component reason = Component.translatable("disconnect.genericReason", "Internal Exception: " + e.getMessage());
-                        this.send(new ClientboundDisconnectPacket(reason), PacketSendListener.thenRun(() -> this.disconnect(reason)));
-                        packet.onPacketDispatchFinish(player, null);
-            """);
-            source.insert("after Connection/doSendPacket(Packet<?>, ChannelFutureListener, boolean)/if", "        // Paper end - Optimize network\n");
-        } else {
-            source.replace("Connection/doSendPacket(Packet<?>, ChannelFutureListener, boolean)/call write [2/2]", """
-                        future = this.channel.write(packet, this.channel.voidPromise()); // Paper - Optimize network
-            """);
-            source.insert("after Connection/doSendPacket(Packet<?>, ChannelFutureListener, boolean)/if", """
+                // Paper start - Optimize network
+                if (packet.hasFinishListener()) {
+                    future.addListener((ChannelFutureListener) f -> packet.onPacketDispatchFinish(player, f));
+                }
+                } catch (final Exception e) {
+                    LOGGER.error("NetworkException: {}", player, e);
+                    Component reason = Component.translatable("disconnect.genericReason", "Internal Exception: " + e.getMessage());
+                    this.send(new ClientboundDisconnectPacket(reason), PacketSendListener.thenRun(() -> this.disconnect(reason)));
+                    packet.onPacketDispatchFinish(player, null);
+                }
+                // Paper end - Optimize network
+        """);
+        //?} else {
+        /*source.replace("Connection/doSendPacket(Packet<?>, ChannelFutureListener, boolean)/call write [2/2]", """
+                    future = this.channel.write(packet, this.channel.voidPromise()); // Paper - Optimize network
+                }
 
-                    // Paper start - Optimize network
-                    if (packet.hasFinishListener()) {
-                        future.addListener((ChannelFutureListener) f -> packet.onPacketDispatchFinish(player, f));
-                    }
-                    } catch (final Exception e) {
-                        LOGGER.error("NetworkException: {}", player, e);
-                        Component reason = Component.translatable("disconnect.genericReason", "Internal Exception: " + e.getMessage());
-                        this.send(new ClientboundDisconnectPacket(reason), PacketSendListener.thenRun(() -> this.disconnect(reason)));
-                        packet.onPacketDispatchFinish(player, null);
-                    }
-                    // Paper end - Optimize network
-            """);
-        }
+                // Paper start - Optimize network
+                if (packet.hasFinishListener()) {
+                    future.addListener((ChannelFutureListener) f -> packet.onPacketDispatchFinish(player, f));
+                }
+                } catch (final Exception e) {
+                    LOGGER.error("NetworkException: {}", player, e);
+                    Component reason = Component.translatable("disconnect.genericReason", "Internal Exception: " + e.getMessage());
+                    this.send(new ClientboundDisconnectPacket(reason), PacketSendListener.thenRun(() -> this.disconnect(reason)));
+                    packet.onPacketDispatchFinish(player, null);
+        """);
+        source.insert("after Connection/doSendPacket(Packet<?>, ChannelFutureListener, boolean)/if", "        // Paper end - Optimize network\n");
+        *///?}
         source.replace("Connection/flushChannel()/call add", """
                     this.pendingActions.add(new WrappedConsumer(Connection::flush)); // Paper - Optimize network
         """);
@@ -383,38 +383,38 @@ public final class Connection implements SourceMixin {
                 }
                 // Paper end - Buffer joins to world
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Connection/tick()/use tickable", """
-                        // Paper start - Buffer joins to world
-                        if (!(this.packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl loginPacketListener)
-                            || loginPacketListener.state != net.minecraft.server.network.ServerLoginPacketListenerImpl.State.VERIFYING
-                            || Connection.joinAttemptsThisTick++ < MAX_PER_TICK) {
+        //? if >= 26.4.1 {
+        source.replace("Connection/tick()/use tickable", """
+                    // Paper start - Buffer joins to world
+                    if (!(this.packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl loginPacketListener)
+                        || loginPacketListener.state != net.minecraft.server.network.ServerLoginPacketListenerImpl.State.VERIFYING
+                        || Connection.joinAttemptsThisTick++ < MAX_PER_TICK) {
                         // Paper start - detailed watchdog information
                         net.minecraft.network.PacketProcessor.packetProcessing.push(this.packetListener);
                         try {
-            """);
-            source.insert("after Connection/tick()/use tickable", """
+                            tickable.tick();
                         } finally {
                             net.minecraft.network.PacketProcessor.packetProcessing.pop();
                         } // Paper end - detailed watchdog information
-                        } // Paper end - Buffer joins to world
-            """);
-        } else {
-            source.replace("Connection/tick()/use tickable", """
-                        // Paper start - Buffer joins to world
-                        if (!(this.packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl loginPacketListener)
-                            || loginPacketListener.state != net.minecraft.server.network.ServerLoginPacketListenerImpl.State.VERIFYING
-                            || Connection.joinAttemptsThisTick++ < MAX_PER_TICK) {
-                            // Paper start - detailed watchdog information
-                            net.minecraft.network.PacketProcessor.packetProcessing.push(this.packetListener);
-                            try {
-                                tickable.tick();
-                            } finally {
-                                net.minecraft.network.PacketProcessor.packetProcessing.pop();
-                            } // Paper end - detailed watchdog information
-                        } // Paper end - Buffer joins to world
-            """);
-        }
+                    } // Paper end - Buffer joins to world
+        """);
+        //?} else {
+        /*source.insert("before Connection/tick()/use tickable", """
+                    // Paper start - Buffer joins to world
+                    if (!(this.packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl loginPacketListener)
+                        || loginPacketListener.state != net.minecraft.server.network.ServerLoginPacketListenerImpl.State.VERIFYING
+                        || Connection.joinAttemptsThisTick++ < MAX_PER_TICK) {
+                    // Paper start - detailed watchdog information
+                    net.minecraft.network.PacketProcessor.packetProcessing.push(this.packetListener);
+                    try {
+        """);
+        source.insert("after Connection/tick()/use tickable", """
+                    } finally {
+                        net.minecraft.network.PacketProcessor.packetProcessing.pop();
+                    } // Paper end - detailed watchdog information
+                    } // Paper end - Buffer joins to world
+        """);
+        *///?}
         source.replace("Connection/tick()/call flush", """
                     if (enableExplicitFlush) this.channel.eventLoop().execute(() -> this.channel.flush()); // Paper - Disable explicit connection flushing; we don't need to explicit flush here, but allow opt in incase issues are found to a better version
         """);
@@ -422,51 +422,51 @@ public final class Connection implements SourceMixin {
                 this.preparing = false; // Spigot
                 this.clearPacketQueue(); // Paper - Optimize network
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before Connection/setEncryptionKey(Cipher, Cipher)", "after Connection/setEncryptionKey(Cipher, Cipher)/new CipherEncoder", """
-                // Paper start - Use Velocity cipher
-                private boolean encrypted;
+        //? if >= 26.4.1 {
+        source.insert("before Connection/disconnectNonBlocking(DisconnectionDetails)/equal_to", "        this.preparing = false; // Spigot\n");
+        source.replace("before Connection/setEncryptionKey(Cipher, Cipher)", "after Connection/setOutboundEncryptionKey(Cipher)/call pipeline", """
+            // Paper start - Use crumple cipher
+            private boolean encrypted;
 
-                public void setEncryptionKey(final javax.crypto.SecretKey key) throws net.minecraft.util.CryptException {
-                    if (!this.encrypted) {
-                        try {
-                            final com.velocitypowered.natives.encryption.VelocityCipher decryptionCipher = com.velocitypowered.natives.util.Natives.cipher.get().forDecryption(key);
-                            final com.velocitypowered.natives.encryption.VelocityCipher encryptionCipher = com.velocitypowered.natives.util.Natives.cipher.get().forEncryption(key);
+            public void setEncryptionKey(
+                final javax.crypto.SecretKey inboundKey, final javax.crypto.spec.IvParameterSpec inboundIv,
+                final javax.crypto.SecretKey outboundKey, final javax.crypto.spec.IvParameterSpec outboundIv
+            ) throws net.minecraft.util.crypto.CryptException {
+                if (!this.encrypted) {
+                    try {
+                        final io.papermc.crumple.encryption.CrumpleCipher decryptionCipher = io.papermc.crumple.Crumple.cipher().factory().forDecryption(inboundKey, inboundIv.getIV());
+                        final io.papermc.crumple.encryption.CrumpleCipher encryptionCipher = io.papermc.crumple.Crumple.cipher().factory().forEncryption(outboundKey, outboundIv.getIV());
 
-                            this.encrypted = true;
-                            this.channel.pipeline().addBefore(HandlerNames.SPLITTER, HandlerNames.DECRYPT, new CipherDecoder(decryptionCipher));
-                            this.channel.pipeline().addBefore(HandlerNames.PREPENDER, HandlerNames.ENCRYPT, new CipherEncoder(encryptionCipher));
-                        } catch (final java.security.GeneralSecurityException e) {
-                            throw new net.minecraft.util.CryptException(e);
-                        }
+                        this.encrypted = true;
+                        this.channel.pipeline().addBefore(HandlerNames.SPLITTER, HandlerNames.DECRYPT, new CipherDecoder(decryptionCipher));
+                        this.channel.pipeline().addBefore(HandlerNames.PREPENDER, HandlerNames.ENCRYPT, new CipherEncoder(encryptionCipher));
+                    } catch (final java.security.GeneralSecurityException e) {
+                        throw new net.minecraft.util.crypto.CryptException(e);
                     }
-            """);
-            source.insert("after Connection/setEncryptionKey(Cipher, Cipher)", "    // Paper end - Use Velocity cipher\n");
-        } else {
-            source.insert("before Connection/disconnectNonBlocking(DisconnectionDetails)/equal_to", "        this.preparing = false; // Spigot\n");
-            source.replace("before Connection/setEncryptionKey(Cipher, Cipher)", "after Connection/setOutboundEncryptionKey(Cipher)/call pipeline", """
-                // Paper start - Use crumple cipher
-                private boolean encrypted;
+                }
+        """);
+        source.insert("after Connection/setOutboundEncryptionKey(Cipher)", "    // Paper end - Use crumple cipher\n");
+        //?} else {
+        /*source.replace("before Connection/setEncryptionKey(Cipher, Cipher)", "after Connection/setEncryptionKey(Cipher, Cipher)/new CipherEncoder", """
+            // Paper start - Use Velocity cipher
+            private boolean encrypted;
 
-                public void setEncryptionKey(
-                    final javax.crypto.SecretKey inboundKey, final javax.crypto.spec.IvParameterSpec inboundIv,
-                    final javax.crypto.SecretKey outboundKey, final javax.crypto.spec.IvParameterSpec outboundIv
-                ) throws net.minecraft.util.crypto.CryptException {
-                    if (!this.encrypted) {
-                        try {
-                            final io.papermc.crumple.encryption.CrumpleCipher decryptionCipher = io.papermc.crumple.Crumple.cipher().factory().forDecryption(inboundKey, inboundIv.getIV());
-                            final io.papermc.crumple.encryption.CrumpleCipher encryptionCipher = io.papermc.crumple.Crumple.cipher().factory().forEncryption(outboundKey, outboundIv.getIV());
+            public void setEncryptionKey(final javax.crypto.SecretKey key) throws net.minecraft.util.CryptException {
+                if (!this.encrypted) {
+                    try {
+                        final com.velocitypowered.natives.encryption.VelocityCipher decryptionCipher = com.velocitypowered.natives.util.Natives.cipher.get().forDecryption(key);
+                        final com.velocitypowered.natives.encryption.VelocityCipher encryptionCipher = com.velocitypowered.natives.util.Natives.cipher.get().forEncryption(key);
 
-                            this.encrypted = true;
-                            this.channel.pipeline().addBefore(HandlerNames.SPLITTER, HandlerNames.DECRYPT, new CipherDecoder(decryptionCipher));
-                            this.channel.pipeline().addBefore(HandlerNames.PREPENDER, HandlerNames.ENCRYPT, new CipherEncoder(encryptionCipher));
-                        } catch (final java.security.GeneralSecurityException e) {
-                            throw new net.minecraft.util.crypto.CryptException(e);
-                        }
+                        this.encrypted = true;
+                        this.channel.pipeline().addBefore(HandlerNames.SPLITTER, HandlerNames.DECRYPT, new CipherDecoder(decryptionCipher));
+                        this.channel.pipeline().addBefore(HandlerNames.PREPENDER, HandlerNames.ENCRYPT, new CipherEncoder(encryptionCipher));
+                    } catch (final java.security.GeneralSecurityException e) {
+                        throw new net.minecraft.util.CryptException(e);
                     }
-            """);
-            source.insert("after Connection/setOutboundEncryptionKey(Cipher)", "    // Paper end - Use crumple cipher\n");
-        }
+                }
+        """);
+        source.insert("after Connection/setEncryptionKey(Cipher, Cipher)", "    // Paper end - Use Velocity cipher\n");
+        *///?}
         source.insert("before Connection/setupCompression(int, boolean)", """
             // Paper start - add proper async disconnect
             public void enableAutoRead() {
@@ -477,300 +477,300 @@ public final class Connection implements SourceMixin {
             // Paper end - add proper async disconnect
 
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before Connection/setupCompression(int, boolean)/compressionDecoder", """
-                        com.velocitypowered.natives.compression.VelocityCompressor compressor = com.velocitypowered.natives.util.Natives.compress.get().create(io.papermc.paper.configuration.GlobalConfiguration.get().misc.compressionLevel.or(-1)); // Paper - Use Velocity cipher
-            """);
-            source.replace("Connection/setupCompression(int, boolean)/use compressionDecoder", """
-                            compressionDecoder.setThreshold(compressor, threshold, validateDecompressed); // Paper - Use Velocity cipher
-            """);
-            source.replace("Connection/setupCompression(int, boolean)/new CompressionDecoder", """
-                            this.channel.pipeline().addAfter(HandlerNames.SPLITTER, HandlerNames.DECOMPRESS, new CompressionDecoder(compressor, threshold, validateDecompressed)); // Paper - Use Velocity cipher
-            """);
-            source.replace("Connection/setupCompression(int, boolean)/new CompressionEncoder", """
-                            this.channel.pipeline().addAfter(HandlerNames.PREPENDER, HandlerNames.COMPRESS, new CompressionEncoder(compressor, threshold)); // Paper - Use Velocity cipher
-            """);
-            source.insert("before Connection/setupCompression(int, boolean)/block [7/9]", """
-                        this.channel.pipeline().fireUserEventTriggered(io.papermc.paper.network.ConnectionEvent.COMPRESSION_THRESHOLD_SET); // Paper - Add Channel initialization listeners
-            """);
-            source.insert("after Connection/setupCompression(int, boolean)/if [5/5]", """
-                        this.channel.pipeline().fireUserEventTriggered(io.papermc.paper.network.ConnectionEvent.COMPRESSION_DISABLED); // Paper - Add Channel initialization listeners
-            """);
-            source.replace("Connection/handleDisconnection()/call warn", """
-                            // LOGGER.warn("handleDisconnection() called twice"); // Paper - Don't log useless message
-            """);
-            source.insert("after Connection/handleDisconnection()/if [3/3]", """
-                            this.clearPacketQueue(); // Paper - Optimize network
-                            // Paper start - Add PlayerConnectionCloseEvent
-                            if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl commonPacketListener) {
-                                /* Player was logged in, either game listener or configuration listener */
-                                final com.mojang.authlib.GameProfile profile = commonPacketListener.getOwner();
-                                new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.id(),
-                                    profile.name(), this.address, false).callEvent();
-                            } else if (packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl loginListener) {
-                                /* Player is login stage */
-                                switch (loginListener.state) {
-                                    case VERIFYING:
-                                    case WAITING_FOR_DUPE_DISCONNECT:
-                                    case PROTOCOL_SWITCHING:
-                                    case ACCEPTED:
-                                        final com.mojang.authlib.GameProfile profile = loginListener.authenticatedProfile; /* Should be non-null at this stage */
-                                        new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.id(), profile.name(),
-                                            this.address, false).callEvent();
-                                }
-                            }
-                            // Paper end - Add PlayerConnectionCloseEvent
-            """);
-            source.insert("after Connection/setBandwidthLogger(LocalSampleLogger)", """
-
-                // Paper start - Optimize network
-                public void clearPacketQueue() {
-                    final net.minecraft.server.level.ServerPlayer player = getPlayer();
-                    for (final Consumer<Connection> queuedAction : this.pendingActions) {
-                        if (queuedAction instanceof PacketSendAction packetSendAction) {
-                            final Packet<?> packet = packetSendAction.packet;
-                            if (packet.hasFinishListener()) {
-                                packet.onPacketDispatchFinish(player, null);
-                            }
-                        }
-                    }
-                    this.pendingActions.clear();
-                }
-
-                private static final class InnerUtil { // Attempt to hide these methods from ProtocolLib, so it doesn't accidently pick them up.
-
-                    private static java.util.@Nullable List<Packet<?>> buildExtraPackets(final Packet<?> packet) {
-                        final java.util.List<Packet<?>> extra = packet.getExtraPackets();
-                        if (extra == null || extra.isEmpty()) {
-                            return null;
-                        }
-
-                        final java.util.List<Packet<?>> ret = new java.util.ArrayList<>(1 + extra.size());
-                        buildExtraPackets0(extra, ret);
-                        return ret;
-                    }
-
-                    private static void buildExtraPackets0(final java.util.List<Packet<?>> extraPackets, final java.util.List<Packet<?>> into) {
-                        for (final Packet<?> extra : extraPackets) {
-                            into.add(extra);
-                            final java.util.List<Packet<?>> extraExtra = extra.getExtraPackets();
-                            if (extraExtra != null && !extraExtra.isEmpty()) {
-                                buildExtraPackets0(extraExtra, into);
-                            }
-                        }
-                    }
-
-                    private static boolean canSendImmediate(final Connection connection, final net.minecraft.network.protocol.Packet<?> packet) {
-                        return connection.isPending || connection.packetListener.protocol() != ConnectionProtocol.PLAY ||
-                            packet instanceof net.minecraft.network.protocol.common.ClientboundKeepAlivePacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerChatPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundClearTitlesPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSoundEntityPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundStopSoundPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundBossEventPacket ||
-                            packet instanceof net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
-                    }
-                }
-
-                private static class WrappedConsumer implements Consumer<Connection> {
-                    private final Consumer<Connection> delegate;
-                    private final java.util.concurrent.atomic.AtomicBoolean consumed = new java.util.concurrent.atomic.AtomicBoolean(false);
-
-                    private WrappedConsumer(final Consumer<Connection> delegate) {
-                        this.delegate = delegate;
-                    }
-
-                    @Override
-                    public void accept(final Connection connection) {
-                        this.delegate.accept(connection);
-                    }
-
-                    public boolean tryMarkConsumed() {
-                        return consumed.compareAndSet(false, true);
-                    }
-
-                    public boolean isConsumed() {
-                        return consumed.get();
-                    }
-                }
-
-                private static final class PacketSendAction extends WrappedConsumer {
-                    private final Packet<?> packet;
-
-                    private PacketSendAction(final Packet<?> packet, @Nullable final ChannelFutureListener channelFutureListener, final boolean flush) {
-                        super(connection -> connection.sendPacket(packet, channelFutureListener, flush));
-                        this.packet = packet;
-                    }
-                }
-                // Paper end - Optimize network
-            """);
-        } else {
-            source.replace("before Connection/setupCompression(int, boolean)/call setupInboundCompression", "after Connection/setupCompression(int, boolean)/call setupOutboundCompression", """
-                        // Paper start - Use crumple compression
-                        final io.papermc.crumple.compression.CrumpleCompressor compressor = io.papermc.crumple.Crumple.compress().factory().create(io.papermc.paper.configuration.GlobalConfiguration.get().misc.compressionLevel.or(-1));
-                        this.setupInboundCompression(compressor, threshold, validateDecompressed);
-                        this.setupOutboundCompression(compressor, threshold);
-                        // Paper end - Use crumple compression
-                        this.channel.pipeline().fireUserEventTriggered(io.papermc.paper.network.ConnectionEvent.COMPRESSION_THRESHOLD_SET); // Paper - Add Channel initialization listeners
-            """);
-            source.insert("after Connection/setupCompression(int, boolean)/if [3/3]", """
-                        this.channel.pipeline().fireUserEventTriggered(io.papermc.paper.network.ConnectionEvent.COMPRESSION_DISABLED); // Paper - Add Channel initialization listeners
-            """);
-            source.insert("before Connection/setupInboundCompression(int, boolean)/call get", """
+        //? if >= 26.4.1 {
+        source.replace("before Connection/setupCompression(int, boolean)/call setupInboundCompression", "after Connection/setupCompression(int, boolean)/call setupOutboundCompression", """
                     // Paper start - Use crumple compression
-                    this.setupInboundCompression(null, threshold, validateDecompressed);
-                }
-
-                private void setupInboundCompression(final io.papermc.crumple.compression.@Nullable CrumpleCompressor compressor, final int threshold, final boolean validateDecompressed) {
+                    final io.papermc.crumple.compression.CrumpleCompressor compressor = io.papermc.crumple.Crumple.compress().factory().create(io.papermc.paper.configuration.GlobalConfiguration.get().misc.compressionLevel.or(-1));
+                    this.setupInboundCompression(compressor, threshold, validateDecompressed);
+                    this.setupOutboundCompression(compressor, threshold);
                     // Paper end - Use crumple compression
-            """);
-            source.replace("Connection/setupInboundCompression(int, boolean)/call setThreshold", """
-                        compressionDecoder.setThreshold(compressor, threshold, validateDecompressed); // Paper - Use crumple compression
-            """);
-            source.replace("Connection/setupInboundCompression(int, boolean)/call addAfter", """
-                        this.channel.pipeline().addAfter(HandlerNames.SPLITTER, HandlerNames.DECOMPRESS, new CompressionDecoder(compressor, threshold, validateDecompressed)); // Paper - Use crumple compression
-            """);
-            source.insert("before Connection/setupOutboundCompression(int)/call get", """
-                    // Paper start - Use crumple compression
-                    this.setupOutboundCompression(null, threshold);
-                }
+                    this.channel.pipeline().fireUserEventTriggered(io.papermc.paper.network.ConnectionEvent.COMPRESSION_THRESHOLD_SET); // Paper - Add Channel initialization listeners
+        """);
+        source.insert("after Connection/setupCompression(int, boolean)/if [3/3]", """
+                    this.channel.pipeline().fireUserEventTriggered(io.papermc.paper.network.ConnectionEvent.COMPRESSION_DISABLED); // Paper - Add Channel initialization listeners
+        """);
+        source.insert("before Connection/setupInboundCompression(int, boolean)/call get", """
+                // Paper start - Use crumple compression
+                this.setupInboundCompression(null, threshold, validateDecompressed);
+            }
 
-                private void setupOutboundCompression(final io.papermc.crumple.compression.@Nullable CrumpleCompressor compressor, final int threshold) {
-                    // Paper end - Use crumple compression
-            """);
-            source.replace("Connection/setupOutboundCompression(int)/call addAfter", """
-                        this.channel.pipeline().addAfter(HandlerNames.PREPENDER, HandlerNames.COMPRESS, new CompressionEncoder(compressor, threshold)); // Paper - Use crumple compression
-            """);
-            source.replace("Connection/handleDisconnection(boolean)/call warn", """
-                            // LOGGER.warn("handleDisconnection() called twice"); // Paper - Don't log useless message
-            """);
-            source.insert("after Connection/handleDisconnection(boolean)/if [3/3]", """
-                            this.clearPacketQueue(); // Paper - Optimize network
-                            // Paper start - Add PlayerConnectionCloseEvent
-                            if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl commonPacketListener) {
-                                /* Player was logged in, either game listener or configuration listener */
-                                final com.mojang.authlib.GameProfile profile = commonPacketListener.getOwner();
-                                new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.id(),
-                                    profile.name(), this.address, false).callEvent();
-                            } else if (packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl loginListener) {
-                                /* Player is login stage */
-                                switch (loginListener.state) {
-                                    case VERIFYING:
-                                    case WAITING_FOR_DUPE_DISCONNECT:
-                                    case PROTOCOL_SWITCHING:
-                                    case ACCEPTED:
-                                        final com.mojang.authlib.GameProfile profile = loginListener.resolvedUserProfile; /* Should be non-null at this stage */
-                                        new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.id(), profile.name(),
-                                            this.address, false).callEvent();
-                                }
-                            }
-                            // Paper end - Add PlayerConnectionCloseEvent
-            """);
-            source.insert("after Connection/ClientboundDisconnectPacketType", """
+            private void setupInboundCompression(final io.papermc.crumple.compression.@Nullable CrumpleCompressor compressor, final int threshold, final boolean validateDecompressed) {
+                // Paper end - Use crumple compression
+        """);
+        source.replace("Connection/setupInboundCompression(int, boolean)/call setThreshold", """
+                    compressionDecoder.setThreshold(compressor, threshold, validateDecompressed); // Paper - Use crumple compression
+        """);
+        source.replace("Connection/setupInboundCompression(int, boolean)/call addAfter", """
+                    this.channel.pipeline().addAfter(HandlerNames.SPLITTER, HandlerNames.DECOMPRESS, new CompressionDecoder(compressor, threshold, validateDecompressed)); // Paper - Use crumple compression
+        """);
+        source.insert("before Connection/setupOutboundCompression(int)/call get", """
+                // Paper start - Use crumple compression
+                this.setupOutboundCompression(null, threshold);
+            }
 
-                // Paper start - Optimize network
-                public void clearPacketQueue() {
-                    final net.minecraft.server.level.ServerPlayer player = getPlayer();
-                    for (final Consumer<Connection> queuedAction : this.pendingActions) {
-                        if (queuedAction instanceof PacketSendAction packetSendAction) {
-                            final Packet<?> packet = packetSendAction.packet;
-                            if (packet.hasFinishListener()) {
-                                packet.onPacketDispatchFinish(player, null);
+            private void setupOutboundCompression(final io.papermc.crumple.compression.@Nullable CrumpleCompressor compressor, final int threshold) {
+                // Paper end - Use crumple compression
+        """);
+        source.replace("Connection/setupOutboundCompression(int)/call addAfter", """
+                    this.channel.pipeline().addAfter(HandlerNames.PREPENDER, HandlerNames.COMPRESS, new CompressionEncoder(compressor, threshold)); // Paper - Use crumple compression
+        """);
+        source.replace("Connection/handleDisconnection(boolean)/call warn", """
+                        // LOGGER.warn("handleDisconnection() called twice"); // Paper - Don't log useless message
+        """);
+        source.insert("after Connection/handleDisconnection(boolean)/if [3/3]", """
+                        this.clearPacketQueue(); // Paper - Optimize network
+                        // Paper start - Add PlayerConnectionCloseEvent
+                        if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl commonPacketListener) {
+                            /* Player was logged in, either game listener or configuration listener */
+                            final com.mojang.authlib.GameProfile profile = commonPacketListener.getOwner();
+                            new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.id(),
+                                profile.name(), this.address, false).callEvent();
+                        } else if (packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl loginListener) {
+                            /* Player is login stage */
+                            switch (loginListener.state) {
+                                case VERIFYING:
+                                case WAITING_FOR_DUPE_DISCONNECT:
+                                case PROTOCOL_SWITCHING:
+                                case ACCEPTED:
+                                    final com.mojang.authlib.GameProfile profile = loginListener.resolvedUserProfile; /* Should be non-null at this stage */
+                                    new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.id(), profile.name(),
+                                        this.address, false).callEvent();
                             }
                         }
+                        // Paper end - Add PlayerConnectionCloseEvent
+        """);
+        source.insert("after Connection/ClientboundDisconnectPacketType", """
+
+            // Paper start - Optimize network
+            public void clearPacketQueue() {
+                final net.minecraft.server.level.ServerPlayer player = getPlayer();
+                for (final Consumer<Connection> queuedAction : this.pendingActions) {
+                    if (queuedAction instanceof PacketSendAction packetSendAction) {
+                        final Packet<?> packet = packetSendAction.packet;
+                        if (packet.hasFinishListener()) {
+                            packet.onPacketDispatchFinish(player, null);
+                        }
                     }
-                    this.pendingActions.clear();
+                }
+                this.pendingActions.clear();
+            }
+
+            private static final class InnerUtil { // Attempt to hide these methods from ProtocolLib, so it doesn't accidently pick them up.
+
+                private static java.util.@Nullable List<Packet<?>> buildExtraPackets(final Packet<?> packet) {
+                    final java.util.List<Packet<?>> extra = packet.getExtraPackets();
+                    if (extra == null || extra.isEmpty()) {
+                        return null;
+                    }
+
+                    final java.util.List<Packet<?>> ret = new java.util.ArrayList<>(1 + extra.size());
+                    buildExtraPackets0(extra, ret);
+                    return ret;
                 }
 
-                private static final class InnerUtil { // Attempt to hide these methods from ProtocolLib, so it doesn't accidently pick them up.
-
-                    private static java.util.@Nullable List<Packet<?>> buildExtraPackets(final Packet<?> packet) {
-                        final java.util.List<Packet<?>> extra = packet.getExtraPackets();
-                        if (extra == null || extra.isEmpty()) {
-                            return null;
+                private static void buildExtraPackets0(final java.util.List<Packet<?>> extraPackets, final java.util.List<Packet<?>> into) {
+                    for (final Packet<?> extra : extraPackets) {
+                        into.add(extra);
+                        final java.util.List<Packet<?>> extraExtra = extra.getExtraPackets();
+                        if (extraExtra != null && !extraExtra.isEmpty()) {
+                            buildExtraPackets0(extraExtra, into);
                         }
-
-                        final java.util.List<Packet<?>> ret = new java.util.ArrayList<>(1 + extra.size());
-                        buildExtraPackets0(extra, ret);
-                        return ret;
                     }
+                }
 
-                    private static void buildExtraPackets0(final java.util.List<Packet<?>> extraPackets, final java.util.List<Packet<?>> into) {
-                        for (final Packet<?> extra : extraPackets) {
-                            into.add(extra);
-                            final java.util.List<Packet<?>> extraExtra = extra.getExtraPackets();
-                            if (extraExtra != null && !extraExtra.isEmpty()) {
-                                buildExtraPackets0(extraExtra, into);
+                private static boolean canSendImmediate(final Connection connection, final net.minecraft.network.protocol.Packet<?> packet) {
+                    return connection.isPending || connection.packetListener.protocol() != ConnectionProtocol.PLAY ||
+                        packet instanceof net.minecraft.network.protocol.common.ClientboundKeepAlivePacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerChatPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundClearTitlesPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSoundEntityPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundStopSoundPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundBossEventPacket ||
+                        packet instanceof net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
+                }
+            }
+
+            private static class WrappedConsumer implements Consumer<Connection> {
+                private final Consumer<Connection> delegate;
+                private final java.util.concurrent.atomic.AtomicBoolean consumed = new java.util.concurrent.atomic.AtomicBoolean(false);
+
+                private WrappedConsumer(final Consumer<Connection> delegate) {
+                    this.delegate = delegate;
+                }
+
+                @Override
+                public void accept(final Connection connection) {
+                    this.delegate.accept(connection);
+                }
+
+                public boolean tryMarkConsumed() {
+                    return consumed.compareAndSet(false, true);
+                }
+
+                public boolean isConsumed() {
+                    return consumed.get();
+                }
+            }
+
+            private static final class PacketSendAction extends WrappedConsumer {
+                private final Packet<?> packet;
+
+                private PacketSendAction(final Packet<?> packet, @Nullable final ChannelFutureListener channelFutureListener, final boolean flush) {
+                    super(connection -> connection.sendPacket(packet, channelFutureListener, flush));
+                    this.packet = packet;
+                }
+            }
+            // Paper end - Optimize network
+        """);
+        //?} else {
+        /*source.insert("before Connection/setupCompression(int, boolean)/compressionDecoder", """
+                    com.velocitypowered.natives.compression.VelocityCompressor compressor = com.velocitypowered.natives.util.Natives.compress.get().create(io.papermc.paper.configuration.GlobalConfiguration.get().misc.compressionLevel.or(-1)); // Paper - Use Velocity cipher
+        """);
+        source.replace("Connection/setupCompression(int, boolean)/use compressionDecoder", """
+                        compressionDecoder.setThreshold(compressor, threshold, validateDecompressed); // Paper - Use Velocity cipher
+        """);
+        source.replace("Connection/setupCompression(int, boolean)/new CompressionDecoder", """
+                        this.channel.pipeline().addAfter(HandlerNames.SPLITTER, HandlerNames.DECOMPRESS, new CompressionDecoder(compressor, threshold, validateDecompressed)); // Paper - Use Velocity cipher
+        """);
+        source.replace("Connection/setupCompression(int, boolean)/new CompressionEncoder", """
+                        this.channel.pipeline().addAfter(HandlerNames.PREPENDER, HandlerNames.COMPRESS, new CompressionEncoder(compressor, threshold)); // Paper - Use Velocity cipher
+        """);
+        source.insert("before Connection/setupCompression(int, boolean)/block [7/9]", """
+                    this.channel.pipeline().fireUserEventTriggered(io.papermc.paper.network.ConnectionEvent.COMPRESSION_THRESHOLD_SET); // Paper - Add Channel initialization listeners
+        """);
+        source.insert("after Connection/setupCompression(int, boolean)/if [5/5]", """
+                    this.channel.pipeline().fireUserEventTriggered(io.papermc.paper.network.ConnectionEvent.COMPRESSION_DISABLED); // Paper - Add Channel initialization listeners
+        """);
+        source.replace("Connection/handleDisconnection()/call warn", """
+                        // LOGGER.warn("handleDisconnection() called twice"); // Paper - Don't log useless message
+        """);
+        source.insert("after Connection/handleDisconnection()/if [3/3]", """
+                        this.clearPacketQueue(); // Paper - Optimize network
+                        // Paper start - Add PlayerConnectionCloseEvent
+                        if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl commonPacketListener) {
+                            /^ Player was logged in, either game listener or configuration listener ^/
+                            final com.mojang.authlib.GameProfile profile = commonPacketListener.getOwner();
+                            new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.id(),
+                                profile.name(), this.address, false).callEvent();
+                        } else if (packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl loginListener) {
+                            /^ Player is login stage ^/
+                            switch (loginListener.state) {
+                                case VERIFYING:
+                                case WAITING_FOR_DUPE_DISCONNECT:
+                                case PROTOCOL_SWITCHING:
+                                case ACCEPTED:
+                                    final com.mojang.authlib.GameProfile profile = loginListener.authenticatedProfile; /^ Should be non-null at this stage ^/
+                                    new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.id(), profile.name(),
+                                        this.address, false).callEvent();
                             }
                         }
+                        // Paper end - Add PlayerConnectionCloseEvent
+        """);
+        source.insert("after Connection/setBandwidthLogger(LocalSampleLogger)", """
+
+            // Paper start - Optimize network
+            public void clearPacketQueue() {
+                final net.minecraft.server.level.ServerPlayer player = getPlayer();
+                for (final Consumer<Connection> queuedAction : this.pendingActions) {
+                    if (queuedAction instanceof PacketSendAction packetSendAction) {
+                        final Packet<?> packet = packetSendAction.packet;
+                        if (packet.hasFinishListener()) {
+                            packet.onPacketDispatchFinish(player, null);
+                        }
+                    }
+                }
+                this.pendingActions.clear();
+            }
+
+            private static final class InnerUtil { // Attempt to hide these methods from ProtocolLib, so it doesn't accidently pick them up.
+
+                private static java.util.@Nullable List<Packet<?>> buildExtraPackets(final Packet<?> packet) {
+                    final java.util.List<Packet<?>> extra = packet.getExtraPackets();
+                    if (extra == null || extra.isEmpty()) {
+                        return null;
                     }
 
-                    private static boolean canSendImmediate(final Connection connection, final net.minecraft.network.protocol.Packet<?> packet) {
-                        return connection.isPending || connection.packetListener.protocol() != ConnectionProtocol.PLAY ||
-                            packet instanceof net.minecraft.network.protocol.common.ClientboundKeepAlivePacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerChatPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundClearTitlesPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundSoundEntityPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundStopSoundPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket ||
-                            packet instanceof net.minecraft.network.protocol.game.ClientboundBossEventPacket ||
-                            packet instanceof net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
+                    final java.util.List<Packet<?>> ret = new java.util.ArrayList<>(1 + extra.size());
+                    buildExtraPackets0(extra, ret);
+                    return ret;
+                }
+
+                private static void buildExtraPackets0(final java.util.List<Packet<?>> extraPackets, final java.util.List<Packet<?>> into) {
+                    for (final Packet<?> extra : extraPackets) {
+                        into.add(extra);
+                        final java.util.List<Packet<?>> extraExtra = extra.getExtraPackets();
+                        if (extraExtra != null && !extraExtra.isEmpty()) {
+                            buildExtraPackets0(extraExtra, into);
+                        }
                     }
                 }
 
-                private static class WrappedConsumer implements Consumer<Connection> {
-                    private final Consumer<Connection> delegate;
-                    private final java.util.concurrent.atomic.AtomicBoolean consumed = new java.util.concurrent.atomic.AtomicBoolean(false);
+                private static boolean canSendImmediate(final Connection connection, final net.minecraft.network.protocol.Packet<?> packet) {
+                    return connection.isPending || connection.packetListener.protocol() != ConnectionProtocol.PLAY ||
+                        packet instanceof net.minecraft.network.protocol.common.ClientboundKeepAlivePacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerChatPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundClearTitlesPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundSoundEntityPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundStopSoundPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket ||
+                        packet instanceof net.minecraft.network.protocol.game.ClientboundBossEventPacket ||
+                        packet instanceof net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
+                }
+            }
 
-                    private WrappedConsumer(final Consumer<Connection> delegate) {
-                        this.delegate = delegate;
-                    }
+            private static class WrappedConsumer implements Consumer<Connection> {
+                private final Consumer<Connection> delegate;
+                private final java.util.concurrent.atomic.AtomicBoolean consumed = new java.util.concurrent.atomic.AtomicBoolean(false);
 
-                    @Override
-                    public void accept(final Connection connection) {
-                        this.delegate.accept(connection);
-                    }
-
-                    public boolean tryMarkConsumed() {
-                        return consumed.compareAndSet(false, true);
-                    }
-
-                    public boolean isConsumed() {
-                        return consumed.get();
-                    }
+                private WrappedConsumer(final Consumer<Connection> delegate) {
+                    this.delegate = delegate;
                 }
 
-                private static final class PacketSendAction extends WrappedConsumer {
-                    private final Packet<?> packet;
-
-                    private PacketSendAction(final Packet<?> packet, @Nullable final ChannelFutureListener channelFutureListener, final boolean flush) {
-                        super(connection -> connection.sendPacket(packet, channelFutureListener, flush));
-                        this.packet = packet;
-                    }
+                @Override
+                public void accept(final Connection connection) {
+                    this.delegate.accept(connection);
                 }
-                // Paper end - Optimize network
-            """);
-        }
+
+                public boolean tryMarkConsumed() {
+                    return consumed.compareAndSet(false, true);
+                }
+
+                public boolean isConsumed() {
+                    return consumed.get();
+                }
+            }
+
+            private static final class PacketSendAction extends WrappedConsumer {
+                private final Packet<?> packet;
+
+                private PacketSendAction(final Packet<?> packet, @Nullable final ChannelFutureListener channelFutureListener, final boolean flush) {
+                    super(connection -> connection.sendPacket(packet, channelFutureListener, flush));
+                    this.packet = packet;
+                }
+            }
+            // Paper end - Optimize network
+        """);
+        *///?}
     }
 }

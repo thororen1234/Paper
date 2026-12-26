@@ -56,58 +56,58 @@ public final class SimpleRegionStorage implements SourceMixin {
                 // Paper end - rewrite chunk system
                 // Paper end - guard against possible chunk pos desync
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("before SimpleRegionStorage/upgradeChunkTag(CompoundTag, int, CompoundTag, int)/call injectDatafixingContext", """
-                        // Spigot start - SPIGOT-6806: Quick and dirty way to prevent below zero generation in old chunks, by setting the status to heightmap instead of empty
-                        boolean stopBelowZero = false;
-                        final boolean chunkStorage = this.dataFixType == net.minecraft.util.datafix.DataFixTypes.CHUNK;
-                        if (chunkStorage) {
-                            final boolean belowZeroGenerationInExistingChunks = (this instanceof net.minecraft.server.level.ChunkMap chunkMap)
-                                ? chunkMap.level.spigotConfig.belowZeroGenerationInExistingChunks
-                                : org.spigotmc.SpigotConfig.belowZeroGenerationInExistingChunks;
-                            if (version <= 2730 && !belowZeroGenerationInExistingChunks) {
-                                stopBelowZero = "full".equals(chunkTag.getCompound("Level").flatMap(level -> level.getString("Status")).orElse(null));
-                            }
+        //? if >= 26.4.1 {
+        source.insert("before SimpleRegionStorage/upgradeChunkTag(CompoundTag, int, CompoundTag, int)/call injectDatafixingContext", """
+                    // Spigot start - SPIGOT-6806: Quick and dirty way to prevent below zero generation in old chunks, by setting the status to heightmap instead of empty
+                    boolean stopBelowZero = false;
+                    final boolean chunkStorage = this.dataFixType == net.minecraft.util.datafix.DataFixTypes.CHUNK;
+                    if (chunkStorage) {
+                        if (version <= 2730 && !io.papermc.paper.configuration.PaperConfigurationsInitializer.earlyGlobalConfig().misc.belowZeroGenerationInExistingChunks) { // also runs in the startup world upgrade, before the full config load
+                            stopBelowZero = "full".equals(chunkTag.getCompound("Level").flatMap(level -> level.getString("Status")).orElse(null));
                         }
-                        // Spigot end
-            """);
-            source.replace("SimpleRegionStorage/upgradeChunkTag(CompoundTag, int, CompoundTag, int)/call update", """
-                        chunkTag = ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(this.getDataConverterType(), this.dataFixType, chunkTag, version, targetVersion); // Paper - rewrite dataconverter system
-                        // Spigot start
-                        if (stopBelowZero) {
-                            chunkTag.putString("Status", net.minecraft.core.registries.BuiltInRegistries.CHUNK_STATUS.getKey(net.minecraft.world.level.chunk.status.ChunkStatus.SPAWN).toString());
+                    }
+                    // Spigot end
+        """);
+        source.replace("SimpleRegionStorage/upgradeChunkTag(CompoundTag, int, CompoundTag, int)/call update", """
+                    chunkTag = ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(this.getDataConverterType(), this.dataFixType, chunkTag, version, targetVersion); // Paper - rewrite dataconverter system
+                    // Paper start - way to prevent below zero generation in old chunks
+                    if (stopBelowZero && chunkTag.getCompound("retrogen").map(retroGen -> retroGen.getBooleanOr("has_below_zero_retrogen", false)).orElse(false)) {
+                        // Same as what MoveNoiseBiomesFix creates for a full chunk without below zero retrogen
+                        final net.minecraft.core.Registry<net.minecraft.world.level.chunk.status.ChunkStatus> statuses = net.minecraft.core.registries.BuiltInRegistries.CHUNK_STATUS;
+                        final net.minecraft.nbt.ListTag statusesToRerun = new net.minecraft.nbt.ListTag();
+                        statusesToRerun.add(net.minecraft.nbt.StringTag.valueOf(statuses.getKey(net.minecraft.world.level.chunk.status.ChunkStatus.BIOMES).toString()));
+                        final CompoundTag retroGen = new CompoundTag();
+                        retroGen.putString("target_status", statuses.getKey(net.minecraft.world.level.chunk.status.ChunkStatus.FULL).toString());
+                        retroGen.put("statuses_to_rerun", statusesToRerun);
+                        chunkTag.put("retrogen", retroGen);
+                        chunkTag.putString(SerializableChunkData.STATUS_TAG, statuses.getKey(net.minecraft.world.level.chunk.status.ChunkStatus.NOISE_BIOMES).toString());
+                    }
+                    // Paper end - way to prevent below zero generation in old chunks
+        """);
+        //?} else {
+        /*source.insert("before SimpleRegionStorage/upgradeChunkTag(CompoundTag, int, CompoundTag, int)/call injectDatafixingContext", """
+                    // Spigot start - SPIGOT-6806: Quick and dirty way to prevent below zero generation in old chunks, by setting the status to heightmap instead of empty
+                    boolean stopBelowZero = false;
+                    final boolean chunkStorage = this.dataFixType == net.minecraft.util.datafix.DataFixTypes.CHUNK;
+                    if (chunkStorage) {
+                        final boolean belowZeroGenerationInExistingChunks = (this instanceof net.minecraft.server.level.ChunkMap chunkMap)
+                            ? chunkMap.level.spigotConfig.belowZeroGenerationInExistingChunks
+                            : org.spigotmc.SpigotConfig.belowZeroGenerationInExistingChunks;
+                        if (version <= 2730 && !belowZeroGenerationInExistingChunks) {
+                            stopBelowZero = "full".equals(chunkTag.getCompound("Level").flatMap(level -> level.getString("Status")).orElse(null));
                         }
-                        // Spigot end
-            """);
-        } else {
-            source.insert("before SimpleRegionStorage/upgradeChunkTag(CompoundTag, int, CompoundTag, int)/call injectDatafixingContext", """
-                        // Spigot start - SPIGOT-6806: Quick and dirty way to prevent below zero generation in old chunks, by setting the status to heightmap instead of empty
-                        boolean stopBelowZero = false;
-                        final boolean chunkStorage = this.dataFixType == net.minecraft.util.datafix.DataFixTypes.CHUNK;
-                        if (chunkStorage) {
-                            if (version <= 2730 && !io.papermc.paper.configuration.PaperConfigurationsInitializer.earlyGlobalConfig().misc.belowZeroGenerationInExistingChunks) { // also runs in the startup world upgrade, before the full config load
-                                stopBelowZero = "full".equals(chunkTag.getCompound("Level").flatMap(level -> level.getString("Status")).orElse(null));
-                            }
-                        }
-                        // Spigot end
-            """);
-            source.replace("SimpleRegionStorage/upgradeChunkTag(CompoundTag, int, CompoundTag, int)/call update", """
-                        chunkTag = ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(this.getDataConverterType(), this.dataFixType, chunkTag, version, targetVersion); // Paper - rewrite dataconverter system
-                        // Paper start - way to prevent below zero generation in old chunks
-                        if (stopBelowZero && chunkTag.getCompound("retrogen").map(retroGen -> retroGen.getBooleanOr("has_below_zero_retrogen", false)).orElse(false)) {
-                            // Same as what MoveNoiseBiomesFix creates for a full chunk without below zero retrogen
-                            final net.minecraft.core.Registry<net.minecraft.world.level.chunk.status.ChunkStatus> statuses = net.minecraft.core.registries.BuiltInRegistries.CHUNK_STATUS;
-                            final net.minecraft.nbt.ListTag statusesToRerun = new net.minecraft.nbt.ListTag();
-                            statusesToRerun.add(net.minecraft.nbt.StringTag.valueOf(statuses.getKey(net.minecraft.world.level.chunk.status.ChunkStatus.BIOMES).toString()));
-                            final CompoundTag retroGen = new CompoundTag();
-                            retroGen.putString("target_status", statuses.getKey(net.minecraft.world.level.chunk.status.ChunkStatus.FULL).toString());
-                            retroGen.put("statuses_to_rerun", statusesToRerun);
-                            chunkTag.put("retrogen", retroGen);
-                            chunkTag.putString(SerializableChunkData.STATUS_TAG, statuses.getKey(net.minecraft.world.level.chunk.status.ChunkStatus.NOISE_BIOMES).toString());
-                        }
-                        // Paper end - way to prevent below zero generation in old chunks
-            """);
-        }
+                    }
+                    // Spigot end
+        """);
+        source.replace("SimpleRegionStorage/upgradeChunkTag(CompoundTag, int, CompoundTag, int)/call update", """
+                    chunkTag = ca.spottedleaf.dataconverter.minecraft.MCDataConverter.convertTag(this.getDataConverterType(), this.dataFixType, chunkTag, version, targetVersion); // Paper - rewrite dataconverter system
+                    // Spigot start
+                    if (stopBelowZero) {
+                        chunkTag.putString("Status", net.minecraft.core.registries.BuiltInRegistries.CHUNK_STATUS.getKey(net.minecraft.world.level.chunk.status.ChunkStatus.SPAWN).toString());
+                    }
+                    // Spigot end
+        """);
+        *///?}
         source.insert("before SimpleRegionStorage/upgradeChunkTag(CompoundTag, int)", """
             // Paper start - rewrite data conversion system
             private ca.spottedleaf.dataconverter.minecraft.datatypes.MCDataType getDataConverterType() {

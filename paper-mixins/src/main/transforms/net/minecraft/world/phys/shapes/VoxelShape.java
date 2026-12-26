@@ -473,19 +473,19 @@ public final class VoxelShape implements SourceMixin {
                 }
                 // Paper end - optimise collisions
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before VoxelShape/bounds()/call isEmpty", "after VoxelShape/bounds()/new AABB", """
-                    // Paper start - optimise collisions
-                    if (this.isEmpty) {
-                        throw Util.pauseInIde(new UnsupportedOperationException("No bounds for empty shape."));
-            """);
-        } else {
-            source.replace("before VoxelShape/bounds()/call isEmpty", "after VoxelShape/bounds()/new AABB", """
-                    // Paper start - optimise collisions
-                    if (this.isEmpty) {
-                        throw DevUtil.pauseInIde(new UnsupportedOperationException("No bounds for empty shape."));
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before VoxelShape/bounds()/call isEmpty", "after VoxelShape/bounds()/new AABB", """
+                // Paper start - optimise collisions
+                if (this.isEmpty) {
+                    throw DevUtil.pauseInIde(new UnsupportedOperationException("No bounds for empty shape."));
+        """);
+        //?} else {
+        /*source.replace("before VoxelShape/bounds()/call isEmpty", "after VoxelShape/bounds()/new AABB", """
+                // Paper start - optimise collisions
+                if (this.isEmpty) {
+                    throw Util.pauseInIde(new UnsupportedOperationException("No bounds for empty shape."));
+        """);
+        *///?}
         source.insert("after VoxelShape/bounds()/if", """
                 AABB cached = this.cachedBounds;
                 if (cached != null) {
@@ -636,49 +636,49 @@ public final class VoxelShape implements SourceMixin {
                 }
                 // Paper end - optimise collisions
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before VoxelShape/toAabbs()/call newArrayList", "after VoxelShape/toAabbs()/return", """
-                    // Paper start - optimise collisions
-                    ca.spottedleaf.moonrise.patches.collisions.shape.CachedToAABBs cachedToAABBs = this.cachedToAABBs;
-                    if (cachedToAABBs != null) {
-                        if (!cachedToAABBs.isOffset()) {
-                            return cachedToAABBs.aabbs();
-                        }
-
-                        // all we need to do is offset the cache
-                        cachedToAABBs = cachedToAABBs.removeOffset();
-                        // update cache
-                        this.cachedToAABBs = cachedToAABBs;
-
+        //? if >= 26.4.1 {
+        source.replace("before VoxelShape/toAabbs()/list", "after VoxelShape/toAabbs()/return", """
+                // Paper start - optimise collisions
+                ca.spottedleaf.moonrise.patches.collisions.shape.CachedToAABBs cachedToAABBs = this.cachedToAABBs;
+                if (cachedToAABBs != null) {
+                    if (!cachedToAABBs.isOffset()) {
                         return cachedToAABBs.aabbs();
                     }
 
-                    // make new cache
-                    return this.toAabbsUncached();
-                    // Paper end - optimise collisions
-            """);
-        } else {
-            source.replace("before VoxelShape/toAabbs()/list", "after VoxelShape/toAabbs()/return", """
-                    // Paper start - optimise collisions
-                    ca.spottedleaf.moonrise.patches.collisions.shape.CachedToAABBs cachedToAABBs = this.cachedToAABBs;
-                    if (cachedToAABBs != null) {
-                        if (!cachedToAABBs.isOffset()) {
-                            return cachedToAABBs.aabbs();
-                        }
+                    // all we need to do is offset the cache
+                    cachedToAABBs = cachedToAABBs.removeOffset();
+                    // update cache
+                    this.cachedToAABBs = cachedToAABBs;
 
-                        // all we need to do is offset the cache
-                        cachedToAABBs = cachedToAABBs.removeOffset();
-                        // update cache
-                        this.cachedToAABBs = cachedToAABBs;
+                    return cachedToAABBs.aabbs();
+                }
 
+                // make new cache
+                return this.toAabbsUncached();
+                // Paper end - optimise collisions
+        """);
+        //?} else {
+        /*source.replace("before VoxelShape/toAabbs()/call newArrayList", "after VoxelShape/toAabbs()/return", """
+                // Paper start - optimise collisions
+                ca.spottedleaf.moonrise.patches.collisions.shape.CachedToAABBs cachedToAABBs = this.cachedToAABBs;
+                if (cachedToAABBs != null) {
+                    if (!cachedToAABBs.isOffset()) {
                         return cachedToAABBs.aabbs();
                     }
 
-                    // make new cache
-                    return this.toAabbsUncached();
-                    // Paper end - optimise collisions
-            """);
-        }
+                    // all we need to do is offset the cache
+                    cachedToAABBs = cachedToAABBs.removeOffset();
+                    // update cache
+                    this.cachedToAABBs = cachedToAABBs;
+
+                    return cachedToAABBs.aabbs();
+                }
+
+                // make new cache
+                return this.toAabbsUncached();
+                // Paper end - optimise collisions
+        """);
+        *///?}
         source.replace("VoxelShape/findIndex(Direction.Axis, double)/call get", """
                 // Paper start - optimise collisions
                 final double value = coord;
@@ -740,41 +740,41 @@ public final class VoxelShape implements SourceMixin {
                 // Paper start - optimise collisions
                 if (this.isEmpty) {
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before VoxelShape/closestPointTo(Vec3)/closest", "after VoxelShape/closestPointTo(Vec3)/call setValue", """
-                    Vec3 ret = null;
-                    double retDistance = Double.MAX_VALUE;
+        //? if >= 26.4.1 {
+        source.replace("before VoxelShape/closestPointTo(Vec3)/closest", "after VoxelShape/closestPointTo(Vec3)/call setValue", """
+                Vec3 ret = null;
+                double retDistance = Double.MAX_VALUE;
 
-                    final List<AABB> aabbs = this.toAabbs();
-                    for (int i = 0, len = aabbs.size(); i < len; ++i) {
-                        final AABB aabb = aabbs.get(i);
-                        final double x = Mth.clamp(point.x, aabb.minX, aabb.maxX);
-                        final double y = Mth.clamp(point.y, aabb.minY, aabb.maxY);
-                        final double z = Mth.clamp(point.z, aabb.minZ, aabb.maxZ);
+                final List<AABB> aabbs = this.toAabbs();
+                for (int i = 0, len = aabbs.size(); i < len; ++i) {
+                    final AABB aabb = aabbs.get(i);
+                    final double x = Math.clamp(point.x, aabb.minX, aabb.maxX);
+                    final double y = Math.clamp(point.y, aabb.minY, aabb.maxY);
+                    final double z = Math.clamp(point.z, aabb.minZ, aabb.maxZ);
 
-                        double dist = point.distanceToSqr(x, y, z);
-                        if (dist < retDistance) {
-                            ret = new Vec3(x, y, z);
-                            retDistance = dist;
-            """);
-        } else {
-            source.replace("before VoxelShape/closestPointTo(Vec3)/closest", "after VoxelShape/closestPointTo(Vec3)/call setValue", """
-                    Vec3 ret = null;
-                    double retDistance = Double.MAX_VALUE;
+                    double dist = point.distanceToSqr(x, y, z);
+                    if (dist < retDistance) {
+                        ret = new Vec3(x, y, z);
+                        retDistance = dist;
+        """);
+        //?} else {
+        /*source.replace("before VoxelShape/closestPointTo(Vec3)/closest", "after VoxelShape/closestPointTo(Vec3)/call setValue", """
+                Vec3 ret = null;
+                double retDistance = Double.MAX_VALUE;
 
-                    final List<AABB> aabbs = this.toAabbs();
-                    for (int i = 0, len = aabbs.size(); i < len; ++i) {
-                        final AABB aabb = aabbs.get(i);
-                        final double x = Math.clamp(point.x, aabb.minX, aabb.maxX);
-                        final double y = Math.clamp(point.y, aabb.minY, aabb.maxY);
-                        final double z = Math.clamp(point.z, aabb.minZ, aabb.maxZ);
+                final List<AABB> aabbs = this.toAabbs();
+                for (int i = 0, len = aabbs.size(); i < len; ++i) {
+                    final AABB aabb = aabbs.get(i);
+                    final double x = Mth.clamp(point.x, aabb.minX, aabb.maxX);
+                    final double y = Mth.clamp(point.y, aabb.minY, aabb.maxY);
+                    final double z = Mth.clamp(point.z, aabb.minZ, aabb.maxZ);
 
-                        double dist = point.distanceToSqr(x, y, z);
-                        if (dist < retDistance) {
-                            ret = new Vec3(x, y, z);
-                            retDistance = dist;
-            """);
-        }
+                    double dist = point.distanceToSqr(x, y, z);
+                    if (dist < retDistance) {
+                        ret = new Vec3(x, y, z);
+                        retDistance = dist;
+        """);
+        *///?}
         source.replace("after VoxelShape/closestPointTo(Vec3)/if [2/2]", "after VoxelShape/closestPointTo(Vec3)/call of", """
                 }
 

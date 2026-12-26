@@ -18,28 +18,28 @@ public final class IceBlock implements SourceMixin {
             public void afterDestroy(Level level, BlockPos pos, ItemStack destroyedWith) {
                 // Paper end - Improve Block#breakNaturally API
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("IceBlock/melt(BlockState, Level, BlockPos)/call getValue", """
-                    // Paper start - call BlockFadeEvent
-                    final boolean waterEvaporates = level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos);
-                    if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, waterEvaporates ? Blocks.AIR.defaultBlockState() : Blocks.WATER.defaultBlockState()).isCancelled()) {
-                        return;
-                    }
-                    if (waterEvaporates) {
-                        // Paper end - call BlockFadeEvent
-            """);
-        } else {
-            source.insert("before IceBlock/melt(BlockState, Level, BlockPos)/call of", """
-                    // Paper start - call BlockFadeEvent
-                    final boolean waterEvaporates = level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos);
-                    if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, waterEvaporates ? Blocks.AIR.defaultBlockState() : this.meltsInto()).isCancelled()) {
-                        return;
-                    }
-            """);
-            source.replace("IceBlock/melt(BlockState, Level, BlockPos)/call getValue", """
-                    if (waterEvaporates) {
-                        // Paper end - call BlockFadeEvent
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.insert("before IceBlock/melt(BlockState, Level, BlockPos)/call of", """
+                // Paper start - call BlockFadeEvent
+                final boolean waterEvaporates = level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos);
+                if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, waterEvaporates ? Blocks.AIR.defaultBlockState() : this.meltsInto()).isCancelled()) {
+                    return;
+                }
+        """);
+        source.replace("IceBlock/melt(BlockState, Level, BlockPos)/call getValue", """
+                if (waterEvaporates) {
+                    // Paper end - call BlockFadeEvent
+        """);
+        //?} else {
+        /*source.replace("IceBlock/melt(BlockState, Level, BlockPos)/call getValue", """
+                // Paper start - call BlockFadeEvent
+                final boolean waterEvaporates = level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos);
+                if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, waterEvaporates ? Blocks.AIR.defaultBlockState() : Blocks.WATER.defaultBlockState()).isCancelled()) {
+                    return;
+                }
+                if (waterEvaporates) {
+                    // Paper end - call BlockFadeEvent
+        """);
+        *///?}
     }
 }

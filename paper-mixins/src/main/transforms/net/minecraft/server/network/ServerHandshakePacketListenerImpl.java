@@ -20,39 +20,39 @@ public final class ServerHandshakePacketListenerImpl implements SourceMixin {
             private static final boolean BYPASS_HOSTCHECK = Boolean.getBoolean("Paper.bypassHostCheck"); // Paper
         """);
         source.insert("before ServerHandshakePacketListenerImpl/<init>(MinecraftServer, Connection)", "\n");
-        if (source.version().equals("26.3")) {
-            source.insert("before ServerHandshakePacketListenerImpl/handleIntention(ClientIntentionPacket)/switch", """
+        //? if >= 26.4.1 {
+        source.insert("before ServerHandshakePacketListenerImpl/handleIntention(ClientIntentionPacket)/switch", """
                     this.connection.hostname = packet.hostName() + ":" + packet.port(); // CraftBukkit  - set hostname
-            """);
-            source.insert("after ServerHandshakePacketListenerImpl/handleIntention(ClientIntentionPacket)/switch", """
+        """);
+        source.insert("tail ServerHandshakePacketListenerImpl/handleIntention(ClientIntentionPacket)", """
 
-                    // Paper start - NetworkClient implementation
-                    this.connection.protocolVersion = packet.protocolVersion();
-                    this.connection.virtualHost = com.destroystokyo.paper.network.PaperNetworkClient.prepareVirtualHost(packet.hostName(), packet.port());
-                    // Paper end
-            """);
-        } else {
-            source.insert("before ServerHandshakePacketListenerImpl/handleIntention(ClientIntentionPacket)/switch", """
-                        this.connection.hostname = packet.hostName() + ":" + packet.port(); // CraftBukkit  - set hostname
-            """);
-            source.insert("tail ServerHandshakePacketListenerImpl/handleIntention(ClientIntentionPacket)", """
+                // Paper start - NetworkClient implementation
+                this.connection.protocolVersion = packet.protocolVersion();
+                this.connection.virtualHost = com.destroystokyo.paper.network.PaperNetworkClient.prepareVirtualHost(packet.hostName(), packet.port());
+                // Paper end
+            }
 
-                    // Paper start - NetworkClient implementation
-                    this.connection.protocolVersion = packet.protocolVersion();
-                    this.connection.virtualHost = com.destroystokyo.paper.network.PaperNetworkClient.prepareVirtualHost(packet.hostName(), packet.port());
-                    // Paper end
+            // Paper start - configurable kick message
+            private static net.kyori.adventure.text.Component withServerVersion(final net.kyori.adventure.text.Component message) {
+                final String version = SharedConstants.getCurrentVersion().name();
+                if (message instanceof final net.kyori.adventure.text.TranslatableComponent translatable && translatable.arguments().isEmpty()) {
+                    return translatable.arguments(net.kyori.adventure.text.Component.text(version));
                 }
+                return message.replaceText(builder -> builder.matchLiteral("%s").replacement(version));
+        """);
+        source.insert("after ServerHandshakePacketListenerImpl/handleIntention(ClientIntentionPacket)", "    // Paper end - configurable kick message\n");
+        //?} else {
+        /*source.insert("before ServerHandshakePacketListenerImpl/handleIntention(ClientIntentionPacket)/switch", """
+                this.connection.hostname = packet.hostName() + ":" + packet.port(); // CraftBukkit  - set hostname
+        """);
+        source.insert("after ServerHandshakePacketListenerImpl/handleIntention(ClientIntentionPacket)/switch", """
 
-                // Paper start - configurable kick message
-                private static net.kyori.adventure.text.Component withServerVersion(final net.kyori.adventure.text.Component message) {
-                    final String version = SharedConstants.getCurrentVersion().name();
-                    if (message instanceof final net.kyori.adventure.text.TranslatableComponent translatable && translatable.arguments().isEmpty()) {
-                        return translatable.arguments(net.kyori.adventure.text.Component.text(version));
-                    }
-                    return message.replaceText(builder -> builder.matchLiteral("%s").replacement(version));
-            """);
-            source.insert("after ServerHandshakePacketListenerImpl/handleIntention(ClientIntentionPacket)", "    // Paper end - configurable kick message\n");
-        }
+                // Paper start - NetworkClient implementation
+                this.connection.protocolVersion = packet.protocolVersion();
+                this.connection.virtualHost = com.destroystokyo.paper.network.PaperNetworkClient.prepareVirtualHost(packet.hostName(), packet.port());
+                // Paper end
+        """);
+        *///?}
         source.replace("ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/packet", """
             private void beginLogin(ClientIntentionPacket packet, final boolean transfer) { // Paper - remove packet final
         """);
@@ -89,154 +89,154 @@ public final class ServerHandshakePacketListenerImpl implements SourceMixin {
                 }
                 // Paper end - Connection throttle
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/reason", "after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call name [1/2]", """
-                        net.kyori.adventure.text.Component adventureReason; // Paper - Fix hex colors not working in some kick messages
-                        if (packet.protocolVersion() < SharedConstants.getCurrentVersion().protocolVersion()) { // Spigot - SPIGOT-7546: Handle version check correctly for outdated client message
-                            adventureReason = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(java.text.MessageFormat.format(org.spigotmc.SpigotConfig.outdatedClientMessage.replaceAll("'", "''"), SharedConstants.getCurrentVersion().name())); // Spigot // Paper - Fix hex colors not working in some kick messages
-            """);
-            source.replace("ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call name [2/2]", """
-                            adventureReason = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(java.text.MessageFormat.format(org.spigotmc.SpigotConfig.outdatedServerMessage.replaceAll("'", "''"), SharedConstants.getCurrentVersion().name())); // Spigot // Paper - Fix hex colors not working in some kick messages
-            """);
-        } else {
-            source.replace("before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/reason", "after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call name [1/2]", """
-                        net.kyori.adventure.text.Component adventureReason; // Paper - Fix hex colors not working in some kick messages
-                        if (packet.protocolVersion() < SharedConstants.getCurrentVersion().protocolVersion()) { // Spigot - SPIGOT-7546: Handle version check correctly for outdated client message
-                            adventureReason = withServerVersion(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.outdatedClient); // Paper - configurable kick message
-            """);
-            source.replace("ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call name [2/2]", """
-                            adventureReason = withServerVersion(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.outdatedServer); // Paper - configurable kick message
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/reason", "after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call name [1/2]", """
+                    net.kyori.adventure.text.Component adventureReason; // Paper - Fix hex colors not working in some kick messages
+                    if (packet.protocolVersion() < SharedConstants.getCurrentVersion().protocolVersion()) { // Spigot - SPIGOT-7546: Handle version check correctly for outdated client message
+                        adventureReason = withServerVersion(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.outdatedClient); // Paper - configurable kick message
+        """);
+        source.replace("ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call name [2/2]", """
+                        adventureReason = withServerVersion(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.outdatedServer); // Paper - configurable kick message
+        """);
+        //?} else {
+        /*source.replace("before ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/reason", "after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call name [1/2]", """
+                    net.kyori.adventure.text.Component adventureReason; // Paper - Fix hex colors not working in some kick messages
+                    if (packet.protocolVersion() < SharedConstants.getCurrentVersion().protocolVersion()) { // Spigot - SPIGOT-7546: Handle version check correctly for outdated client message
+                        adventureReason = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(java.text.MessageFormat.format(org.spigotmc.SpigotConfig.outdatedClientMessage.replaceAll("'", "''"), SharedConstants.getCurrentVersion().name())); // Spigot // Paper - Fix hex colors not working in some kick messages
+        """);
+        source.replace("ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call name [2/2]", """
+                        adventureReason = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(java.text.MessageFormat.format(org.spigotmc.SpigotConfig.outdatedServerMessage.replaceAll("'", "''"), SharedConstants.getCurrentVersion().name())); // Spigot // Paper - Fix hex colors not working in some kick messages
+        """);
+        *///?}
         source.insert("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/if [2/2]", """
                     Component reason = io.papermc.paper.adventure.PaperAdventure.asVanilla(adventureReason); // Paper - Fix hex colors not working in some kick messages
         """);
-        if (source.version().equals("26.3")) {
-            source.insert("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call setupInboundProtocol", """
-                        // Paper start - PlayerHandshakeEvent
-                        boolean proxyLogicEnabled = org.spigotmc.SpigotConfig.bungee;
-                        boolean handledByEvent = false;
-                        // Try and handle the handshake through the event
-                        if (com.destroystokyo.paper.event.player.PlayerHandshakeEvent.getHandlerList().getRegisteredListeners().length != 0) { // Hello? Can you hear me?
-                            java.net.SocketAddress socketAddress = this.connection.getRemoteAddress();
-                            String hostnameOfRemote = socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getHostString() : java.net.InetAddress.getLoopbackAddress().getHostAddress();
-                            com.destroystokyo.paper.event.player.PlayerHandshakeEvent event = new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(packet.hostName(), hostnameOfRemote, !proxyLogicEnabled);
-                            if (event.callEvent()) {
-                                // If we've failed somehow, let the client know so and go no further.
-                                if (event.isFailed()) {
-                                    Component message = io.papermc.paper.adventure.PaperAdventure.asVanilla(event.failMessage());
-                                    this.connection.send(new ClientboundLoginDisconnectPacket(message));
-                                    this.connection.disconnect(message);
-                                    return;
-                                }
-
-                                if (event.getServerHostname() != null) {
-                                    // change hostname
-                                    packet = new ClientIntentionPacket(
-                                        packet.protocolVersion(),
-                                        event.getServerHostname(),
-                                        packet.port(),
-                                        packet.intention()
-                                    );
-                                    this.connection.hostname = event.getServerHostname();
-                                }
-                                if (event.getSocketAddressHostname() != null) this.connection.address = new java.net.InetSocketAddress(event.getSocketAddressHostname(), socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getPort() : 0);
-                                this.connection.spoofedUUID = event.getUniqueId();
-                                this.connection.spoofedProfile = gson.fromJson(event.getPropertiesJson(), com.mojang.authlib.properties.Property[].class);
-                                handledByEvent = true; // Hooray, we did it!
-                            }
-                        }
-                        // Paper end
-                        // Spigot start
-                        String[] split = packet.hostName().split("\\00");
-                        if (!handledByEvent && proxyLogicEnabled) { // Paper
-                            // if (org.spigotmc.SpigotConfig.bungee) { // Paper - comment out, we check above!
-                            if ((split.length == 3 || split.length == 4) && (ServerHandshakePacketListenerImpl.BYPASS_HOSTCHECK || ServerHandshakePacketListenerImpl.HOST_PATTERN.matcher(split[1]).matches())) { // Paper - Add bypass host check
-                                // Paper start - Unix domain socket support
-                                java.net.SocketAddress socketAddress = this.connection.getRemoteAddress();
-                                this.connection.hostname = split[0];
-                                this.connection.address = new java.net.InetSocketAddress(split[1], socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getPort() : 0);
-                                // Paper end - Unix domain socket support
-                                this.connection.spoofedUUID = com.mojang.util.UndashedUuid.fromStringLenient(split[2]);
-                            } else {
-                                Component message = Component.literal("If you wish to use IP forwarding, please enable it in your BungeeCord config as well!");
+        //? if >= 26.4.1 {
+        source.insert("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call setupInboundProtocol", """
+                    // Paper start - PlayerHandshakeEvent
+                    boolean proxyLogicEnabled = io.papermc.paper.configuration.GlobalConfiguration.get().proxies.bungeeCord.enabled;
+                    boolean handledByEvent = false;
+                    // Try and handle the handshake through the event
+                    if (com.destroystokyo.paper.event.player.PlayerHandshakeEvent.getHandlerList().getRegisteredListeners().length != 0) { // Hello? Can you hear me?
+                        java.net.SocketAddress socketAddress = this.connection.getRemoteAddress();
+                        String hostnameOfRemote = socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getHostString() : java.net.InetAddress.getLoopbackAddress().getHostAddress();
+                        com.destroystokyo.paper.event.player.PlayerHandshakeEvent event = new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(packet.hostName(), hostnameOfRemote, !proxyLogicEnabled);
+                        if (event.callEvent()) {
+                            // If we've failed somehow, let the client know so and go no further.
+                            if (event.isFailed()) {
+                                Component message = io.papermc.paper.adventure.PaperAdventure.asVanilla(event.failMessage());
                                 this.connection.send(new ClientboundLoginDisconnectPacket(message));
                                 this.connection.disconnect(message);
                                 return;
                             }
-                            if (split.length == 4) {
-                                this.connection.spoofedProfile = ServerHandshakePacketListenerImpl.gson.fromJson(split[3], com.mojang.authlib.properties.Property[].class);
+
+                            if (event.getServerHostname() != null) {
+                                // change hostname
+                                packet = new ClientIntentionPacket(
+                                    packet.protocolVersion(),
+                                    event.getServerHostname(),
+                                    packet.port(),
+                                    packet.intention()
+                                );
+                                this.connection.hostname = event.getServerHostname();
                             }
-                        } else if ((split.length == 3 || split.length == 4) && (ServerHandshakePacketListenerImpl.HOST_PATTERN.matcher(split[1]).matches())) {
-                            Component message = Component.literal("Unknown data in login hostname, did you forget to enable BungeeCord in spigot.yml?");
+                            if (event.getSocketAddressHostname() != null) this.connection.address = new java.net.InetSocketAddress(event.getSocketAddressHostname(), socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getPort() : 0);
+                            this.connection.spoofedUUID = event.getUniqueId();
+                            this.connection.spoofedProfile = gson.fromJson(event.getPropertiesJson(), com.mojang.authlib.properties.Property[].class);
+                            handledByEvent = true; // Hooray, we did it!
+                        }
+                    }
+                    // Paper end
+                    // Spigot start
+                    String[] split = packet.hostName().split("\\00");
+                    if (!handledByEvent && proxyLogicEnabled) { // Paper
+                        // if (io.papermc.paper.configuration.GlobalConfiguration.get().proxies.bungeeCord.enabled) { // Paper - comment out, we check above!
+                        if ((split.length == 3 || split.length == 4) && (ServerHandshakePacketListenerImpl.BYPASS_HOSTCHECK || ServerHandshakePacketListenerImpl.HOST_PATTERN.matcher(split[1]).matches())) { // Paper - Add bypass host check
+                            // Paper start - Unix domain socket support
+                            java.net.SocketAddress socketAddress = this.connection.getRemoteAddress();
+                            this.connection.hostname = split[0];
+                            this.connection.address = new java.net.InetSocketAddress(split[1], socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getPort() : 0);
+                            // Paper end - Unix domain socket support
+                            this.connection.spoofedUUID = com.mojang.util.UndashedUuid.fromStringLenient(split[2]);
+                        } else {
+                            Component message = Component.literal("If you wish to use IP forwarding, please enable it in your BungeeCord config as well!");
                             this.connection.send(new ClientboundLoginDisconnectPacket(message));
                             this.connection.disconnect(message);
+                            return;
                         }
-                        // Spigot end
-            """);
-        } else {
-            source.insert("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call setupInboundProtocol", """
-                        // Paper start - PlayerHandshakeEvent
-                        boolean proxyLogicEnabled = io.papermc.paper.configuration.GlobalConfiguration.get().proxies.bungeeCord.enabled;
-                        boolean handledByEvent = false;
-                        // Try and handle the handshake through the event
-                        if (com.destroystokyo.paper.event.player.PlayerHandshakeEvent.getHandlerList().getRegisteredListeners().length != 0) { // Hello? Can you hear me?
-                            java.net.SocketAddress socketAddress = this.connection.getRemoteAddress();
-                            String hostnameOfRemote = socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getHostString() : java.net.InetAddress.getLoopbackAddress().getHostAddress();
-                            com.destroystokyo.paper.event.player.PlayerHandshakeEvent event = new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(packet.hostName(), hostnameOfRemote, !proxyLogicEnabled);
-                            if (event.callEvent()) {
-                                // If we've failed somehow, let the client know so and go no further.
-                                if (event.isFailed()) {
-                                    Component message = io.papermc.paper.adventure.PaperAdventure.asVanilla(event.failMessage());
-                                    this.connection.send(new ClientboundLoginDisconnectPacket(message));
-                                    this.connection.disconnect(message);
-                                    return;
-                                }
-
-                                if (event.getServerHostname() != null) {
-                                    // change hostname
-                                    packet = new ClientIntentionPacket(
-                                        packet.protocolVersion(),
-                                        event.getServerHostname(),
-                                        packet.port(),
-                                        packet.intention()
-                                    );
-                                    this.connection.hostname = event.getServerHostname();
-                                }
-                                if (event.getSocketAddressHostname() != null) this.connection.address = new java.net.InetSocketAddress(event.getSocketAddressHostname(), socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getPort() : 0);
-                                this.connection.spoofedUUID = event.getUniqueId();
-                                this.connection.spoofedProfile = gson.fromJson(event.getPropertiesJson(), com.mojang.authlib.properties.Property[].class);
-                                handledByEvent = true; // Hooray, we did it!
-                            }
+                        if (split.length == 4) {
+                            this.connection.spoofedProfile = ServerHandshakePacketListenerImpl.gson.fromJson(split[3], com.mojang.authlib.properties.Property[].class);
                         }
-                        // Paper end
-                        // Spigot start
-                        String[] split = packet.hostName().split("\\00");
-                        if (!handledByEvent && proxyLogicEnabled) { // Paper
-                            // if (io.papermc.paper.configuration.GlobalConfiguration.get().proxies.bungeeCord.enabled) { // Paper - comment out, we check above!
-                            if ((split.length == 3 || split.length == 4) && (ServerHandshakePacketListenerImpl.BYPASS_HOSTCHECK || ServerHandshakePacketListenerImpl.HOST_PATTERN.matcher(split[1]).matches())) { // Paper - Add bypass host check
-                                // Paper start - Unix domain socket support
-                                java.net.SocketAddress socketAddress = this.connection.getRemoteAddress();
-                                this.connection.hostname = split[0];
-                                this.connection.address = new java.net.InetSocketAddress(split[1], socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getPort() : 0);
-                                // Paper end - Unix domain socket support
-                                this.connection.spoofedUUID = com.mojang.util.UndashedUuid.fromStringLenient(split[2]);
-                            } else {
-                                Component message = Component.literal("If you wish to use IP forwarding, please enable it in your BungeeCord config as well!");
+                    } else if ((split.length == 3 || split.length == 4) && (ServerHandshakePacketListenerImpl.HOST_PATTERN.matcher(split[1]).matches())) {
+                        Component message = Component.literal("Unknown data in login hostname, did you forget to enable proxies.bungee-cord in paper-global.yml?");
+                        this.connection.send(new ClientboundLoginDisconnectPacket(message));
+                        this.connection.disconnect(message);
+                    }
+                    // Spigot end
+        """);
+        //?} else {
+        /*source.insert("after ServerHandshakePacketListenerImpl/beginLogin(ClientIntentionPacket, boolean)/call setupInboundProtocol", """
+                    // Paper start - PlayerHandshakeEvent
+                    boolean proxyLogicEnabled = org.spigotmc.SpigotConfig.bungee;
+                    boolean handledByEvent = false;
+                    // Try and handle the handshake through the event
+                    if (com.destroystokyo.paper.event.player.PlayerHandshakeEvent.getHandlerList().getRegisteredListeners().length != 0) { // Hello? Can you hear me?
+                        java.net.SocketAddress socketAddress = this.connection.getRemoteAddress();
+                        String hostnameOfRemote = socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getHostString() : java.net.InetAddress.getLoopbackAddress().getHostAddress();
+                        com.destroystokyo.paper.event.player.PlayerHandshakeEvent event = new com.destroystokyo.paper.event.player.PlayerHandshakeEvent(packet.hostName(), hostnameOfRemote, !proxyLogicEnabled);
+                        if (event.callEvent()) {
+                            // If we've failed somehow, let the client know so and go no further.
+                            if (event.isFailed()) {
+                                Component message = io.papermc.paper.adventure.PaperAdventure.asVanilla(event.failMessage());
                                 this.connection.send(new ClientboundLoginDisconnectPacket(message));
                                 this.connection.disconnect(message);
                                 return;
                             }
-                            if (split.length == 4) {
-                                this.connection.spoofedProfile = ServerHandshakePacketListenerImpl.gson.fromJson(split[3], com.mojang.authlib.properties.Property[].class);
+
+                            if (event.getServerHostname() != null) {
+                                // change hostname
+                                packet = new ClientIntentionPacket(
+                                    packet.protocolVersion(),
+                                    event.getServerHostname(),
+                                    packet.port(),
+                                    packet.intention()
+                                );
+                                this.connection.hostname = event.getServerHostname();
                             }
-                        } else if ((split.length == 3 || split.length == 4) && (ServerHandshakePacketListenerImpl.HOST_PATTERN.matcher(split[1]).matches())) {
-                            Component message = Component.literal("Unknown data in login hostname, did you forget to enable proxies.bungee-cord in paper-global.yml?");
+                            if (event.getSocketAddressHostname() != null) this.connection.address = new java.net.InetSocketAddress(event.getSocketAddressHostname(), socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getPort() : 0);
+                            this.connection.spoofedUUID = event.getUniqueId();
+                            this.connection.spoofedProfile = gson.fromJson(event.getPropertiesJson(), com.mojang.authlib.properties.Property[].class);
+                            handledByEvent = true; // Hooray, we did it!
+                        }
+                    }
+                    // Paper end
+                    // Spigot start
+                    String[] split = packet.hostName().split("\\00");
+                    if (!handledByEvent && proxyLogicEnabled) { // Paper
+                        // if (org.spigotmc.SpigotConfig.bungee) { // Paper - comment out, we check above!
+                        if ((split.length == 3 || split.length == 4) && (ServerHandshakePacketListenerImpl.BYPASS_HOSTCHECK || ServerHandshakePacketListenerImpl.HOST_PATTERN.matcher(split[1]).matches())) { // Paper - Add bypass host check
+                            // Paper start - Unix domain socket support
+                            java.net.SocketAddress socketAddress = this.connection.getRemoteAddress();
+                            this.connection.hostname = split[0];
+                            this.connection.address = new java.net.InetSocketAddress(split[1], socketAddress instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socketAddress).getPort() : 0);
+                            // Paper end - Unix domain socket support
+                            this.connection.spoofedUUID = com.mojang.util.UndashedUuid.fromStringLenient(split[2]);
+                        } else {
+                            Component message = Component.literal("If you wish to use IP forwarding, please enable it in your BungeeCord config as well!");
                             this.connection.send(new ClientboundLoginDisconnectPacket(message));
                             this.connection.disconnect(message);
+                            return;
                         }
-                        // Spigot end
-            """);
-        }
+                        if (split.length == 4) {
+                            this.connection.spoofedProfile = ServerHandshakePacketListenerImpl.gson.fromJson(split[3], com.mojang.authlib.properties.Property[].class);
+                        }
+                    } else if ((split.length == 3 || split.length == 4) && (ServerHandshakePacketListenerImpl.HOST_PATTERN.matcher(split[1]).matches())) {
+                        Component message = Component.literal("Unknown data in login hostname, did you forget to enable BungeeCord in spigot.yml?");
+                        this.connection.send(new ClientboundLoginDisconnectPacket(message));
+                        this.connection.disconnect(message);
+                    }
+                    // Spigot end
+        """);
+        *///?}
     }
 }

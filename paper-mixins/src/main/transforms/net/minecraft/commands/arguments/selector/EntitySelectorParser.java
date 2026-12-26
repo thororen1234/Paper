@@ -7,15 +7,15 @@ public final class EntitySelectorParser implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        if (source.version().equals("26.3")) {
-            source.insert("before EntitySelectorParser/allowSelectors(S)/call permissions", """
-                    // Paper start - Fix EntityArgument permissions
-                    if (source instanceof net.minecraft.commands.CommandSourceStack stack) {
-                        return stack.bypassSelectorPermissions || stack.hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS, "minecraft.command.selector");
-                    }
-                    // Paper end - Fix EntityArgument permissions
-            """);
-        }
+        //? if < 26.4.1 {
+        /*source.insert("before EntitySelectorParser/allowSelectors(S)/call permissions", """
+                // Paper start - Fix EntityArgument permissions
+                if (source instanceof net.minecraft.commands.CommandSourceStack stack) {
+                    return stack.bypassSelectorPermissions || stack.hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS, "minecraft.command.selector");
+                }
+                // Paper end - Fix EntityArgument permissions
+        """);
+        *///?}
         source.replace("before EntitySelectorParser/parseSelector()", "after EntitySelectorParser/parseSelector()/access usesSelectors", """
             // CraftBukkit start
             protected void parseSelector(boolean overridePermissions) throws CommandSyntaxException {

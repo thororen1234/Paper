@@ -10,15 +10,15 @@ public final class Bootstrap implements SourceMixin {
         source.insert("before Bootstrap/bootStrap()/call keySet", """
                     io.papermc.paper.plugin.entrypoint.LaunchEntryPointHandler.enterBootstrappers(); // Paper - Entrypoint for bootstrapping
         """);
-        if (source.version().equals("26.3")) {
-            source.replace("Bootstrap/bootStrap()/call bootStrap [5/5]", """
-                        BuiltInRegistries.bootStrap(io.papermc.paper.world.worldgen.OptionallyFlatBedrockCondition::bootstrap); // Paper - Flat bedrock generator settings
-            """);
-        } else {
-            source.replace("Bootstrap/bootStrap()/call bootStrap [4/4]", """
-                        BuiltInRegistries.bootStrap(io.papermc.paper.world.worldgen.OptionallyFlatBedrockCondition::bootstrap); // Paper - Flat bedrock generator settings
-            """);
-        }
+        //? if >= 26.4.1 {
+        source.replace("Bootstrap/bootStrap()/call bootStrap [4/4]", """
+                    BuiltInRegistries.bootStrap(io.papermc.paper.world.worldgen.OptionallyFlatBedrockCondition::bootstrap); // Paper - Flat bedrock generator settings
+        """);
+        //?} else {
+        /*source.replace("Bootstrap/bootStrap()/call bootStrap [5/5]", """
+                    BuiltInRegistries.bootStrap(io.papermc.paper.world.worldgen.OptionallyFlatBedrockCondition::bootstrap); // Paper - Flat bedrock generator settings
+        """);
+        *///?}
         source.insert("after Bootstrap/bootStrap()/call set", """
                     // CraftBukkit start
                     // TODO Check what of this is needed, maybe report it to Mojira. if deemed relevant, move to the respective classes
