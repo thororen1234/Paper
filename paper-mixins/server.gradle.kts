@@ -3,8 +3,8 @@ import java.util.jar.JarFile
 val root = providers.gradleProperty("paperMixins").map { file(it) }.getOrElse(rootProject.file("paper-mixins"))
 apply(from = root.resolve("resources.gradle.kts"))
 val minecraft = providers.gradleProperty("mcVersion").get()
-val archive = minecraft.startsWith("1.21.")
-val spigot = minecraft == "1.21.3"
+val archive = minecraft.startsWith("1.")
+val spigot = archive && minecraft != "1.21.4"
 val targets = root.resolve("targets.txt").readLines().filter(String::isNotBlank)
     .filterNot { archive && it == "net.minecraft.world.effect.MobEffect" }
 val sources = extensions.getByType<SourceSetContainer>()
@@ -17,8 +17,6 @@ val version = root.resolve("versions/$minecraft")
 val local = version.resolve("src/main")
 val shared = version.resolve("build/generated/stonecutter/main")
 val legacy = version.resolve("build/generated/stonecutter/legacy")
-val transforms = listOf(root.resolve("src/main/transforms"), local.resolve("transforms")) +
-    if (archive) listOf(root.resolve("src/legacy/transforms")) else emptyList()
 fun sharedSources(name: String) = files(shared.resolve(name)).apply {
     if (!providers.gradleProperty("paperMixins").isPresent) {
         builtBy(gradle.includedBuild("paper-mixins").task(":$minecraft:stonecutterGenerate"))
@@ -35,13 +33,23 @@ tasks.withType<Checkstyle>().matching { it.name == "checkstyleStructural" }.conf
 }
 
 val compiler = tasks.named<JavaCompile>(structural.compileJavaTaskName)
-val included = version.resolve("shared.txt").takeIf { it.exists() }?.readLines()?.toSet()
-val paths = transforms.flatMap { dir ->
-    fileTree(dir).matching { include("**/*.java") }.files.map { it.relativeTo(dir).invariantSeparatorsPath }
-        .filter { included == null || dir != transforms.first() || "transforms/$it" in included }
-}.toSet()
+val included = version.resolve("shared.txt").takeIf { it.exists() }
+val paths = buildSet {
+    val dirs = mutableListOf(local.resolve("transforms"))
+    if (included == null) {
+        dirs.add(root.resolve("src/main/transforms"))
+    } else {
+        for (path in included.readLines()) {
+            val source = path.removePrefix("legacy/")
+            if (source.startsWith("transforms/")) add(source.removePrefix("transforms/"))
+        }
+    }
+    for (dir in dirs) {
+        fileTree(dir).matching { include("**/*.java") }.files.mapTo(this) { it.relativeTo(dir).invariantSeparatorsPath }
+    }
+}
 val vanilla = if (spigot) {
-    apply(from = version.resolve("spigot.gradle.kts"))
+    apply(from = root.resolve("spigot.gradle.kts"))
     tasks.named<Sync>("prepareSpigotSources") {
         from(zipTree(rootProject.tasks.named("decompileJar").map { it.outputs.files.singleFile })) {
             include(paths)

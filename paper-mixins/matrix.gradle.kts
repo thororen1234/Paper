@@ -10,9 +10,8 @@ abstract class PrepareServer : DefaultTask() {
     @get:Inject
     abstract val archives: ArchiveOperations
 
-    @get:Optional
-    @get:InputDirectory
-    abstract val template: DirectoryProperty
+    @get:InputFiles
+    abstract val templates: ListProperty<Directory>
 
     @get:Optional
     @get:InputFile
@@ -40,7 +39,8 @@ abstract class PrepareServer : DefaultTask() {
     @TaskAction
     fun prepare() {
         val dir = checkout.get().asFile
-        val archive = template.isPresent
+        val layers = templates.get()
+        val archive = layers.isNotEmpty()
         val patches = if (archive) "patches" else "paper-server/patches"
         if (!dir.exists()) {
             exec.exec {
@@ -68,7 +68,7 @@ abstract class PrepareServer : DefaultTask() {
         }
         if (archive) {
             for (module in listOf("Paper-API", "Paper-Server")) {
-                val source = template.dir(module).get().asFile
+                val modules = layers.map { it.dir(module).asFile }
                 val destination = dir.resolve(module)
                 val snapshot = temporaryDir.resolve("$module.zip")
                 exec.exec {
@@ -76,19 +76,30 @@ abstract class PrepareServer : DefaultTask() {
                     commandLine("git", "archive", "--format=zip", "--output=$snapshot",
                         "${apiRevision.get()}:${module.lowercase()}/src")
                 }
-                val overrides = source.resolve("src")
-                val excluded = source.resolve("exclude.txt").readLines().map { it.removePrefix("src/") }
+                val overrides = mutableMapOf<String, File?>()
+                for (layer in modules) {
+                    for (path in layer.resolve("exclude.txt").readLines()) {
+                        overrides[path.removePrefix("src/")] = null
+                    }
+                    val src = layer.resolve("src")
+                    src.walkTopDown().filter { it.isFile }.forEach {
+                        overrides[it.relativeTo(src).invariantSeparatorsPath] = it
+                    }
+                }
                 files.sync {
                     into(destination.resolve("src"))
                     from(archives.zipTree(snapshot)) {
-                        exclude(excluded)
                         exclude("main/java/ca/**")
-                        exclude { !it.isDirectory && overrides.resolve(it.path).exists() }
+                        exclude { !it.isDirectory && it.path in overrides }
                     }
-                    from(overrides)
+                    for (layer in modules) {
+                        from(layer.resolve("src")) {
+                            exclude { !it.isDirectory && overrides[it.path] != it.file }
+                        }
+                    }
                 }
                 files.copy {
-                    from(source.resolve("build.gradle.kts"))
+                    from(modules.last().resolve("build.gradle.kts"))
                     into(destination)
                 }
             }
@@ -105,19 +116,22 @@ abstract class PrepareServer : DefaultTask() {
 val mixins = layout.projectDirectory.dir("paper-mixins")
 val root = layout.projectDirectory
 val toolchains = project(":paper-server").extensions.getByType<JavaToolchainService>()
+val spigotVersions = listOf("1.21.3", "1.21.1", "1.20.6")
 val previous = mapOf(
     "1.21.3" to "d6c81daebcec6c595dda004bdc13f3cfb305c9ed",
+    "1.21.1" to "3cb8529bdbeeec9ff51df2c94e93dbe7e41bb811",
+    "1.20.6" to "a4f0f5ccd05592dc9be040d8c17d6795baa7b1b8",
     "1.21.4" to "d0d0efee028f9c26bacbb14b8c8422adb257baa5",
     "26.3" to "d03ab77e914d61aa060b81646b40ac4221391ba9",
 ).map { (minecraft, commit) ->
-    val archive = minecraft.startsWith("1.21.")
-    val spigot = minecraft == "1.21.3"
+    val archive = minecraft.startsWith("1.")
+    val spigot = minecraft in spigotVersions
     val legacy = layout.buildDirectory.dir("versions/$minecraft")
     val prepare = tasks.register<PrepareServer>("prepareServer$minecraft") {
         revision.set(commit)
         extraImports.convention("")
         if (spigot) {
-            template.set(mixins.dir("versions/$minecraft/project"))
+            templates.set(spigotVersions.take(spigotVersions.indexOf(minecraft) + 1).map { mixins.dir("versions/$it/project") })
             accessRules.set(mixins.file("versions/$minecraft/paper.at"))
         }
         if (archive) {

@@ -53,10 +53,10 @@ gradle.projectsEvaluated {
     val resources = project.extensions.getByType<SourceSetContainer>().getByName("main").resources
     resources.setSrcDirs(resources.srcDirs - project.file("src/minecraft/resources"))
     val minecraft = project.providers.gradleProperty("mcVersion").get()
-    val archive = minecraft.startsWith("1.21.")
-    val task = when (minecraft) {
-        "1.21.3" -> "prepareSpigotResources"
-        "1.21.4" -> "setupMacheResources"
+    val archive = minecraft.startsWith("1.")
+    val task = when {
+        minecraft == "1.21.4" -> "setupMacheResources"
+        archive -> "prepareSpigotResources"
         else -> "extractMacheResources"
     }
     resources.srcDir(project.tasks.named(task))

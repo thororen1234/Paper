@@ -1,0 +1,328 @@
+package io.papermc.paper.transforms.net.minecraft.world.level.chunk.storage;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class ChunkSerializer implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("head ChunkSerializer", """
+            // Paper start - Attempt to recalculate regionfile header if it is corrupt
+            // TODO: Check on update
+            public static long getLastWorldSaveTime(CompoundTag chunkData) {
+                final int dataVersion = ChunkStorage.getVersion(chunkData);
+                if (dataVersion < 2842) { // Level tag is removed after this version
+                    final CompoundTag levelData = chunkData.getCompound("Level");
+                    return levelData.getLong("LastUpdate");
+                } else {
+                    return chunkData.getLong("LastUpdate");
+                }
+            }
+            // Paper end - Attempt to recalculate regionfile header if it is corrupt
+        """);
+        source.replace("before ChunkSerializer/call codecRW", "before ChunkSerializer/LOGGER", """
+            public static final Codec<PalettedContainer<BlockState>> BLOCK_STATE_CODEC = PalettedContainer.codecRW(Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES, Blocks.AIR.defaultBlockState(), null); // Paper - Anti-Xray - Add preset block states
+        """);
+        source.insert("tail ChunkSerializer/<init>()", """
+            // Paper start - Do not let the server load chunks from newer versions
+            private static final int CURRENT_DATA_VERSION = net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+            private static final boolean JUST_CORRUPT_IT = Boolean.getBoolean("Paper.ignoreWorldDataVersion");
+            // Paper end - Do not let the server load chunks from newer versions
+            // Paper start - replace light engine impl
+            private static final int STARLIGHT_LIGHT_VERSION = 9;
+
+            private static final String BLOCKLIGHT_STATE_TAG = "starlight.blocklight_state";
+            private static final String SKYLIGHT_STATE_TAG = "starlight.skylight_state";
+            private static final String STARLIGHT_VERSION_TAG = "starlight.light_version";
+            // Paper end - replace light engine impl
+
+        """);
+        source.insert("before ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)", """
+            // Paper start - guard against serializing mismatching coordinates
+            // TODO Note: This needs to be re-checked each update
+            public static ChunkPos getChunkCoordinate(final CompoundTag chunkData) {
+                final int dataVersion = ChunkStorage.getVersion(chunkData);
+                if (dataVersion < 2842) { // Level tag is removed after this version
+                    final CompoundTag levelData = chunkData.getCompound("Level");
+                    return new ChunkPos(levelData.getInt("xPos"), levelData.getInt("zPos"));
+                } else {
+                    return new ChunkPos(chunkData.getInt("xPos"), chunkData.getInt("zPos"));
+                }
+            }
+            // Paper end - guard against serializing mismatching coordinates
+            // Paper start - rewrite chunk system
+            public static final class InProgressChunkHolder {
+
+                public final ProtoChunk protoChunk;
+
+                public CompoundTag poiData;
+
+                public InProgressChunkHolder(final ProtoChunk protoChunk) {
+                    this.protoChunk = protoChunk;
+                }
+            }
+        """);
+        source.replace("head ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)", "after ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/call getInt", """
+                // Paper start - rewrite chunk system
+                InProgressChunkHolder holder = readInProgressChunkHolder(world, poiStorage, chunkPos, nbt);
+                return holder.protoChunk;
+            }
+
+            public static InProgressChunkHolder readInProgressChunkHolder(ServerLevel world, PoiManager poiStorage, ChunkPos chunkPos, CompoundTag nbt) {
+                // Paper end - rewrite chunk system
+                // Paper start - Do not let the server load chunks from newer versions
+                if (nbt.contains("DataVersion", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
+                    final int dataVersion = nbt.getInt("DataVersion");
+                    if (!JUST_CORRUPT_IT && dataVersion > CURRENT_DATA_VERSION) {
+                        new RuntimeException("Server attempted to load chunk saved with newer version of minecraft! " + dataVersion + " > " + CURRENT_DATA_VERSION).printStackTrace();
+                        System.exit(1);
+                    }
+                }
+                // Paper end - Do not let the server load chunks from newer versions
+                ChunkPos chunkcoordintpair1 = new ChunkPos(nbt.getInt("xPos"), nbt.getInt("zPos")); // Paper - guard against serializing mismatching coordinates; diff on change, see ChunkSerializer#getChunkCoordinate
+        """);
+        source.replace("ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/flag", """
+                boolean flag = getStatus(nbt) != null && getStatus(nbt).isOrAfter(ChunkStatus.LIGHT) && nbt.get("isLightOn") != null && nbt.getInt(STARLIGHT_VERSION_TAG) == STARLIGHT_LIGHT_VERSION; // Paper
+        """);
+        source.insert("before ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/iregistry", """
+                // Paper start
+                ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] blockNibbles = ca.spottedleaf.starlight.common.light.StarLightEngine.getFilledEmptyLight(world);
+                ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] skyNibbles = ca.spottedleaf.starlight.common.light.StarLightEngine.getFilledEmptyLight(world);
+                final int minSection = io.papermc.paper.util.WorldUtil.getMinLightSection(world);
+                final int maxSection = io.papermc.paper.util.WorldUtil.getMaxLightSection(world);
+                boolean canReadSky = world.dimensionType().hasSkyLight();
+                // Paper end
+        """);
+        source.replace("after ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/j", "before ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/b0", """
+                    CompoundTag nbttagcompound1 = nbttaglist.getCompound(j); CompoundTag sectionData = nbttagcompound1; // Paper
+        """);
+        source.insert("after ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/datapaletteblock", """
+                        // Paper start - Anti-Xray - Add preset block states
+                        BlockState[] presetBlockStates = world.chunkPacketBlockController.getPresetBlockStates(world, chunkPos, b0);
+        """);
+        source.replace("ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/access BLOCK_STATE_CODEC", """
+                            Codec<PalettedContainer<BlockState>> blockStateCodec = presetBlockStates == null ? ChunkSerializer.BLOCK_STATE_CODEC : PalettedContainer.codecRW(Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES, Blocks.AIR.defaultBlockState(), presetBlockStates);
+                            datapaletteblock = blockStateCodec.parse(NbtOps.INSTANCE, nbttagcompound1.getCompound("block_states")).promotePartial((s) -> {
+        """);
+        source.replace("ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/call defaultBlockState", """
+                            datapaletteblock = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES, presetBlockStates);
+                            // Paper end
+        """);
+        source.replace("ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/call asHolderIdMap", """
+                            object = new PalettedContainer<>(iregistry.asHolderIdMap(), iregistry.getHolderOrThrow(Biomes.PLAINS), PalettedContainer.Strategy.SECTION_BIOMES, null); // Paper - Anti-Xray - Add preset biomes
+        """);
+        source.replace("ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/call checkConsistencyWithBlocks", """
+                        // Paper - rewrite chunk system - moved to final load stage
+        """);
+        source.replace("before ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/conditional_or", "before ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/if [7/16]", """
+                    // Paper start - rewrite the light engine
+                    if (flag) {
+                        try {
+                        int y = sectionData.getByte("Y");
+                        // Paper end - rewrite the light engine
+        """);
+        source.replace("head ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/block [13/36]", "tail ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/block [13/36]", """
+                            // Paper start - rewrite the light engine
+                            // this is where our diff is
+                            blockNibbles[y - minSection] = new ca.spottedleaf.starlight.common.light.SWMRNibbleArray(sectionData.getByteArray("BlockLight").clone(), sectionData.getInt(BLOCKLIGHT_STATE_TAG)); // clone for data safety
+                        } else {
+                            blockNibbles[y - minSection] = new ca.spottedleaf.starlight.common.light.SWMRNibbleArray(null, sectionData.getInt(BLOCKLIGHT_STATE_TAG));
+                            // Paper end - rewrite the light engine
+        """);
+        source.replace("ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/access SKY", """
+                            // Paper start - rewrite the light engine
+                            // we store under the same key so mod programs editing nbt
+                            // can still read the data, hopefully.
+                            // however, for compatibility we store chunks as unlit so vanilla
+                            // is forced to re-light them if it encounters our data. It's too much of a burden
+                            // to try and maintain compatibility with a broken and inferior skylight management system.
+                            skyNibbles[y - minSection] = new ca.spottedleaf.starlight.common.light.SWMRNibbleArray(sectionData.getByteArray("SkyLight").clone(), sectionData.getInt(SKYLIGHT_STATE_TAG)); // clone for data safety
+                        } else if (flag1) {
+                            skyNibbles[y - minSection] = new ca.spottedleaf.starlight.common.light.SWMRNibbleArray(null, sectionData.getInt(SKYLIGHT_STATE_TAG));
+                            // Paper end - rewrite the light engine
+        """);
+        source.insert("after ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/if [8/16]", """
+
+                        // Paper start - rewrite the light engine
+                        } catch (Exception ex) {
+                            LOGGER.warn("Failed to load light data for chunk " + chunkPos + " in world '" + world.getWorld().getName() + "', light will be regenerated", ex);
+                            flag = false;
+                        }
+                        // Paper end - rewrite light engine
+        """);
+        source.insert("after ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/call getLevel", """
+                    ((LevelChunk)object1).setBlockNibbles(blockNibbles); // Paper - replace light impl
+                    ((LevelChunk)object1).setSkyNibbles(skyNibbles); // Paper - replace light impl
+        """);
+        source.insert("after ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/protochunk", """
+                    protochunk.setBlockNibbles(blockNibbles); // Paper - replace light impl
+                    protochunk.setSkyNibbles(skyNibbles); // Paper - replace light impl
+        """);
+        source.replace("ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/new ImposterProtoChunk", """
+                    return new InProgressChunkHolder(new ImposterProtoChunk((LevelChunk) object1, false)); // Paper - Async chunk loading
+        """);
+        source.insert("before ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/call setBlockEntityNbt", """
+                        // Paper start - do not read tile entities positioned outside the chunk
+                        BlockPos blockposition = BlockEntity.getPosFromTag(nbttagcompound4);
+                        if ((blockposition.getX() >> 4) != chunkPos.x || (blockposition.getZ() >> 4) != chunkPos.z) {
+                            LOGGER.warn("Tile entity serialized in chunk " + chunkPos + " in world '" + world.getWorld().getName() + "' positioned at " + blockposition + " is located outside of the chunk");
+                            continue;
+                        }
+                        // Paper end - do not read tile entities positioned outside the chunk
+        """);
+        source.replace("before ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/return [6/6]", "tail ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)/block [33/36]", """
+                    return new InProgressChunkHolder(protochunk1); // Paper - Async chunk loading
+        """);
+        source.insert("after ChunkSerializer/read(ServerLevel, PoiManager, ChunkPos, CompoundTag)", """
+
+            // Paper start - async chunk save for unload
+            public record AsyncSaveData(
+                Tag blockTickList, // non-null if we had to go to the server's tick list
+                Tag fluidTickList, // non-null if we had to go to the server's tick list
+                ListTag blockEntities,
+                long worldTime
+            ) {}
+
+            // must be called sync
+            public static AsyncSaveData getAsyncSaveData(ServerLevel world, ChunkAccess chunk) {
+                org.spigotmc.AsyncCatcher.catchOp("preparation of chunk data for async save");
+
+                final CompoundTag tickLists = new CompoundTag();
+                ChunkSerializer.saveTicks(world, tickLists, chunk.getTicksForSerialization());
+
+                ListTag blockEntitiesSerialized = new ListTag();
+                for (final BlockPos blockPos : chunk.getBlockEntitiesPos()) {
+                    final CompoundTag blockEntityNbt = chunk.getBlockEntityNbtForSaving(blockPos, world.registryAccess());
+                    if (blockEntityNbt != null) {
+                        blockEntitiesSerialized.add(blockEntityNbt);
+                    }
+                }
+
+                return new AsyncSaveData(
+                    tickLists.get(BLOCK_TICKS_TAG),
+                    tickLists.get(FLUID_TICKS_TAG),
+                    blockEntitiesSerialized,
+                    world.getGameTime()
+                );
+            }
+            // Paper end
+        """);
+        source.replace("head ChunkSerializer/makeBiomeCodecRW(Registry<Biome>)", "tail ChunkSerializer/makeBiomeCodecRW(Registry<Biome>)", """
+                return PalettedContainer.codecRW(iregistry.asHolderIdMap(), iregistry.holderByNameCodec(), PalettedContainer.Strategy.SECTION_BIOMES, iregistry.getHolderOrThrow(Biomes.PLAINS), null); // Paper - Anti-Xray - Add preset biomes
+        """);
+        source.insert("head ChunkSerializer/write(ServerLevel, ChunkAccess)", """
+                // Paper start
+                return saveChunk(world, chunk, null);
+            }
+            public static CompoundTag saveChunk(ServerLevel world, ChunkAccess chunk, @org.checkerframework.checker.nullness.qual.Nullable AsyncSaveData asyncsavedata) {
+                // Paper end
+                // Paper start - rewrite light impl
+                final int minSection = io.papermc.paper.util.WorldUtil.getMinLightSection(world);
+                final int maxSection = io.papermc.paper.util.WorldUtil.getMaxLightSection(world);
+                ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] blockNibbles = chunk.getBlockNibbles();
+                ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] skyNibbles = chunk.getSkyNibbles();
+                // Paper end - rewrite light impl
+        """);
+        source.replace("ChunkSerializer/write(ServerLevel, ChunkAccess)/call getGameTime", """
+                nbttagcompound.putLong("LastUpdate", asyncsavedata != null ? asyncsavedata.worldTime : world.getGameTime()); // Paper - async chunk unloading // Paper - diff on change
+        """);
+        source.replace("after ChunkSerializer/write(ServerLevel, ChunkAccess)/flag1", "after ChunkSerializer/write(ServerLevel, ChunkAccess)/nibblearray1", """
+                    // Paper - replace light engine
+        """);
+        source.replace("before ChunkSerializer/write(ServerLevel, ChunkAccess)/conditional_or", "after ChunkSerializer/write(ServerLevel, ChunkAccess)/nbttagcompound1", """
+                    // Paper start - replace light engine
+                    ca.spottedleaf.starlight.common.light.SWMRNibbleArray.SaveState blockNibble = blockNibbles[i - minSection].getSaveState();
+                    ca.spottedleaf.starlight.common.light.SWMRNibbleArray.SaveState skyNibble = skyNibbles[i - minSection].getSaveState();
+                    if (flag1 || blockNibble != null || skyNibble != null) {
+                        // Paper end - replace light engine
+                        CompoundTag nbttagcompound1 = new CompoundTag(); CompoundTag section = nbttagcompound1; // Paper
+        """);
+        source.replace("before ChunkSerializer/write(ServerLevel, ChunkAccess)/if [6/14]", "tail ChunkSerializer/write(ServerLevel, ChunkAccess)/block [10/21]", """
+                        // Paper start
+                        // we store under the same key so mod programs editing nbt
+                        // can still read the data, hopefully.
+                        // however, for compatibility we store chunks as unlit so vanilla
+                        // is forced to re-light them if it encounters our data. It's too much of a burden
+                        // to try and maintain compatibility with a broken and inferior skylight management system.
+
+                        if (blockNibble != null) {
+                            if (blockNibble.data != null) {
+                                section.putByteArray("BlockLight", blockNibble.data);
+                            }
+                            section.putInt(BLOCKLIGHT_STATE_TAG, blockNibble.state);
+        """);
+        source.replace("before ChunkSerializer/write(ServerLevel, ChunkAccess)/if [7/14]", "tail ChunkSerializer/write(ServerLevel, ChunkAccess)/block [11/21]", """
+                        if (skyNibble != null) {
+                            if (skyNibble.data != null) {
+                                section.putByteArray("SkyLight", skyNibble.data);
+                            }
+                            section.putInt(SKYLIGHT_STATE_TAG, skyNibble.state);
+        """);
+        source.insert("after ChunkSerializer/write(ServerLevel, ChunkAccess)/if [7/14]", """
+                        // Paper end
+        """);
+        source.replace("ChunkSerializer/write(ServerLevel, ChunkAccess)/call putBoolean", """
+                    nbttagcompound.putInt(STARLIGHT_VERSION_TAG, STARLIGHT_LIGHT_VERSION); // Paper
+                    nbttagcompound.putBoolean("isLightOn", false); // Paper - set to false but still store, this allows us to detect --eraseCache (as eraseCache _removes_)
+        """);
+        source.replace("before ChunkSerializer/write(ServerLevel, ChunkAccess)/nbttaglist1", "after ChunkSerializer/write(ServerLevel, ChunkAccess)/iterator", """
+                // Paper start
+                ListTag nbttaglist1;
+                Iterator<BlockPos> iterator;
+                if (asyncsavedata != null) {
+                    nbttaglist1 = asyncsavedata.blockEntities;
+                    iterator = java.util.Collections.emptyIterator();
+                } else {
+                    nbttaglist1 = new ListTag();
+                    iterator = chunk.getBlockEntitiesPos().iterator();
+                }
+                // Paper end
+        """);
+        source.insert("before ChunkSerializer/write(ServerLevel, ChunkAccess)/call saveTicks", """
+                // Paper start
+                if (asyncsavedata != null) {
+                    nbttagcompound.put(BLOCK_TICKS_TAG, asyncsavedata.blockTickList);
+                    nbttagcompound.put(FLUID_TICKS_TAG, asyncsavedata.fluidTickList);
+                } else {
+        """);
+        source.insert("after ChunkSerializer/write(ServerLevel, ChunkAccess)/call saveTicks", """
+                }
+                // Paper end
+        """);
+        source.insert("before ChunkSerializer/getChunkTypeFromTag(CompoundTag)", """
+            // Paper start
+            public static @Nullable ChunkStatus getStatus(@Nullable CompoundTag compound) {
+                if (compound == null) {
+                    return null;
+                }
+
+                // Note: Copied from below
+                return ChunkStatus.getStatus(compound.getString("Status"));
+            }
+            // Paper end
+
+        """);
+        source.replace("after ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/chunk", "before ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/if [1/4]", "");
+        source.replace("ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/call loadEntitiesRecursive", """
+                        world.addLegacyChunkEntities(EntityType.loadEntitiesRecursive(nbttaglist, world), chunk.getPos()); // Paper - rewrite chunk system
+        """);
+        source.replace("after ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/if [1/4]", "after ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/call stopTiming [1/2]", "");
+        source.replace("before ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/call startTiming [2/2]", "before ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/if [2/4]", "");
+        source.insert("before ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/use flag", """
+                            // Paper start - do not read tile entities positioned outside the chunk
+                            BlockPos blockposition = BlockEntity.getPosFromTag(nbttagcompound1); // moved up
+                            ChunkPos chunkPos = chunk.getPos();
+                            if ((blockposition.getX() >> 4) != chunkPos.x || (blockposition.getZ() >> 4) != chunkPos.z) {
+                                LOGGER.warn("Tile entity serialized in chunk " + chunkPos + " in world '" + world.getWorld().getName() + "' positioned at " + blockposition + " is located outside of the chunk");
+                                continue;
+                            }
+                            // Paper end - do not read tile entities positioned outside the chunk
+
+        """);
+        source.replace("before ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/blockposition", "before ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/tileentity", """
+                                // Paper - do not read tile entities positioned outside the chunk; move up
+        """);
+        source.replace("after ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/if [2/4]", "after ChunkSerializer/postLoadChunk(ServerLevel, CompoundTag)/call stopTiming [2/2]", "");
+    }
+}
