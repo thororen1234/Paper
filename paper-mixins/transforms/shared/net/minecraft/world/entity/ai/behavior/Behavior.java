@@ -1,0 +1,30 @@
+package io.papermc.paper.transforms.net.minecraft.world.entity.ai.behavior;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class Behavior implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("after Behavior/maxDuration", "    private final String configKey; // Paper - configurable behavior tick rate and timings\n");
+        source.insert("after Behavior/<init>(Map<MemoryModuleType<?>, MemoryStatus>, int, int)/use entryCondition", """
+                // Paper start - configurable behavior tick rate and timings
+                String key = this.getClass().getName();
+                int lastSeparator = key.lastIndexOf('.');
+                if (lastSeparator != -1) {
+                    key = key.substring(lastSeparator + 1);
+                }
+                this.configKey = key.toLowerCase(java.util.Locale.ROOT);
+                // Paper end - configurable behavior tick rate and timings
+        """);
+        source.insert("before Behavior/tryStart(ServerLevel, E, long)/call hasRequiredMemories", """
+                // Paper start - configurable behavior tick rate and timings
+                int tickRate = java.util.Objects.requireNonNullElse(level.paperConfig().tickRates.behavior.get(body.getType(), this.configKey), -1);
+                if (tickRate > -1 && timestamp < this.endTimestamp + tickRate) {
+                    return false;
+                }
+                // Paper end - configurable behavior tick rate and timings
+        """);
+    }
+}

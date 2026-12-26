@@ -1,0 +1,23 @@
+package io.papermc.paper.transforms.net.minecraft.world.item.component;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class OminousBottleAmplifier implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("OminousBottleAmplifier/onConsume(Level, LivingEntity, ItemStack, Consumable)/call addEffect", """
+                user.addEffect(new MobEffectInstance(MobEffects.BAD_OMEN, EFFECT_DURATION, this.value, false, false, true)); // Paper - properly resend entities - diff on change for below
+        """);
+        source.insert("before OminousBottleAmplifier/addToTooltip(Item.TooltipContext, Consumer<Component>, TooltipFlag, DataComponentGetter)", """
+            // Paper start - properly resend entities - collect packets for bundle
+            @Override
+            public void cancelUsingItem(net.minecraft.server.level.ServerPlayer player, ItemStack stack, List<net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>> collectedPackets) {
+                collectedPackets.add(new net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket(player.getId(), MobEffects.BAD_OMEN));
+            }
+            // Paper end - properly resend entities - collect packets for bundle
+
+        """);
+    }
+}
