@@ -1,6 +1,7 @@
 java/io/papermc/paper/mixin/BubbleColumnBlockMixin.java
 java/io/papermc/paper/mixin/CoralBlockMixin.java
 java/io/papermc/paper/mixin/package-info.java
+legacy/1.21.3/server/alternate/current/wire/WireNode.java
 legacy/resources/paper.mixins.json
 legacy/server/alternate/current/wire/LevelHelper.java
 legacy/server/ca/spottedleaf/concurrentutil/collection/MultiThreadedQueue.java
@@ -273,6 +274,7 @@ legacy/server/ca/spottedleaf/moonrise/patches/blockstate_propertyaccess/Property
 legacy/server/ca/spottedleaf/moonrise/patches/blockstate_propertyaccess/util/ZeroCollidingReferenceStateTable.java
 legacy/server/ca/spottedleaf/moonrise/patches/chunk_system/ChunkSystemConverters.java
 legacy/server/ca/spottedleaf/moonrise/patches/chunk_system/entity/ChunkSystemEntity.java
+legacy/server/ca/spottedleaf/moonrise/patches/chunk_system/io/MoonriseRegionFileIO.java
 legacy/server/ca/spottedleaf/moonrise/patches/chunk_system/io/datacontroller/ChunkDataController.java
 legacy/server/ca/spottedleaf/moonrise/patches/chunk_system/io/datacontroller/EntityDataController.java
 legacy/server/ca/spottedleaf/moonrise/patches/chunk_system/level/ChunkSystemChunkMap.java
@@ -475,9 +477,13 @@ legacy/transforms/net/minecraft/world/level/storage/loot/functions/ExplorationMa
 legacy/transforms/net/minecraft/world/phys/AABB.java
 legacy/transforms/net/minecraft/world/phys/shapes/IndirectMerger.java
 legacy/transforms/net/minecraft/world/scores/ScoreboardSaveData.java
+server/alternate/current/wire/Node.java
 server/alternate/current/wire/PriorityQueue.java
 server/alternate/current/wire/SimpleQueue.java
+server/alternate/current/wire/UpdateOrder.java
+server/alternate/current/wire/WireConnection.java
 server/alternate/current/wire/WireConnectionManager.java
+server/alternate/current/wire/WireHandler.java
 server/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperItemNameV102.java
 server/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperSpawnEggNameV105.java
 server/ca/spottedleaf/dataconverter/minecraft/converters/itemname/ConverterAbstractItemRename.java

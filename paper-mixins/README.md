@@ -36,6 +36,8 @@ The build starts with API and server files from `4ea25cd504`. It applies the dir
 
 Each archive version's `shared.txt` selects files from `src/main`. Entries starting with `legacy/` select files from `src/legacy`. The 1.21.4 through 1.17.1 builds use the bubble column and coral mixins. Their APIs predate `EntityEffectTickEvent`.
 
+When several releases share an older implementation, put it under `src/legacy` and list it in each release's `shared.txt`. Use `api`, `mojangapi`, `server` or `transforms` to match the source type. If a different implementation already occupies the same path, add a directory named for the earliest release using the variant. For example, 1.9.4 selects `legacy/1.8.8/transforms/net/minecraft/server/BlockCake.java`. Stonecutter drops the version directory when generating sources. Only releases that list the file use it.
+
 ## 1.16.5 through 1.8.8
 
 Each version's `classic.json` records the Paper archive revision, upstream commits, Minecraft server hash, dependencies and package relocations. The [classic build](classic/build.gradle) fetches BuildData, Bukkit and CraftBukkit directly from Spigot. It remaps and decompiles the Mojang jar, then applies the version's Java transformations. The `project` directory contains overrides for upstream sources. These builds use the shared [server brand mixin](src/legacy/java/io/papermc/paper/mixin/ServerBrandMixin.java).
