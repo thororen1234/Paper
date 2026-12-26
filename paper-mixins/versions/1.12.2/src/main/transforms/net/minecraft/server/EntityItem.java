@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityItemEdits;
 
 public final class EntityItem implements SourceMixin {
 
@@ -109,60 +110,7 @@ public final class EntityItem implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        source.insert("before EntityItem/d(EntityHuman)/minus", """
-                    // CraftBukkit start - fire PlayerPickupItemEvent
-                    int canHold = entityhuman.inventory.canHold(itemstack);
-                    int remaining = i - canHold;
-                    boolean flyAtPlayer = false; // Paper
-
-                    // Paper start
-                    if (this.pickupDelay <= 0) {
-                        PlayerAttemptPickupItemEvent attemptEvent = new PlayerAttemptPickupItemEvent((org.bukkit.entity.Player) entityhuman.getBukkitEntity(), (org.bukkit.entity.Item) this.getBukkitEntity(), remaining);
-                        this.world.getServer().getPluginManager().callEvent(attemptEvent);
-
-                        flyAtPlayer = attemptEvent.getFlyAtPlayer();
-                        if (attemptEvent.isCancelled()) {
-                            if (flyAtPlayer) {
-                                entityhuman.receive(this, i);
-                            }
-
-                            return;
-                        }
-                    }
-                    // Paper end
-
-                    if (this.pickupDelay <= 0 && canHold > 0) {
-                        itemstack.setCount(canHold);
-                        // Call legacy event
-                        PlayerPickupItemEvent playerEvent = new PlayerPickupItemEvent((org.bukkit.entity.Player) entityhuman.getBukkitEntity(), (org.bukkit.entity.Item) this.getBukkitEntity(), remaining);
-                        playerEvent.setCancelled(!entityhuman.canPickUpLoot);
-                        this.world.getServer().getPluginManager().callEvent(playerEvent);
-                        flyAtPlayer = playerEvent.getFlyAtPlayer(); // Paper
-                        if (playerEvent.isCancelled()) {
-                            // Paper Start
-                            if (flyAtPlayer) {
-                                entityhuman.receive(this, i);
-                            }
-                            // Paper End
-                            return;
-                        }
-
-                        // Call newer event afterwards
-                        EntityPickupItemEvent entityEvent = new EntityPickupItemEvent((org.bukkit.entity.Player) entityhuman.getBukkitEntity(), (org.bukkit.entity.Item) this.getBukkitEntity(), remaining);
-                        entityEvent.setCancelled(!entityhuman.canPickUpLoot);
-                        this.world.getServer().getPluginManager().callEvent(entityEvent);
-                        if (entityEvent.isCancelled()) {
-                            return;
-                        }
-
-                        itemstack.setCount(canHold + remaining);
-
-                        // Possibly < 0; fix here so we do not have to modify code below
-                        this.pickupDelay = 0;
-                    }
-                    // CraftBukkit end
-
-        """);
+        EntityItemEdits.fireLegacyPickupEvent(source);
         source.replace("after EntityItem/d(EntityHuman)/minus", "after EntityItem/d(EntityHuman)/call receive", """
                         // Paper Start
                         if (flyAtPlayer) {

@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.entity;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityEdits;
 
 public final class Entity implements SourceMixin {
 
@@ -221,33 +222,7 @@ public final class Entity implements SourceMixin {
                     && this.getY() >= this.level.paperConfig.netherVoidTopDamageHeight)) {
                     // Paper end
         """);
-        source.insert("before Entity/move(MoverType, Vec3)", """
-            // Paper start - detailed watchdog information
-            public final Object posLock = new Object(); // Paper - log detailed entity tick information
-
-            private Vec3 moveVector;
-            private double moveStartX;
-            private double moveStartY;
-            private double moveStartZ;
-
-            public final Vec3 getMoveVector() {
-                return this.moveVector;
-            }
-
-            public final double getMoveStartX() {
-                return this.moveStartX;
-            }
-
-            public final double getMoveStartY() {
-                return this.moveStartY;
-            }
-
-            public final double getMoveStartZ() {
-                return this.moveStartZ;
-            }
-            // Paper end - detailed watchdog information
-
-        """);
+        EntityEdits.addWatchdogDetails(source);
         source.replace("head Entity/move(MoverType, Vec3)", "after Entity/move(MoverType, Vec3)/call startTiming", """
                 // Paper start - detailed watchdog information
                 io.papermc.paper.util.TickThread.ensureTickThread("Cannot move an entity off-main");

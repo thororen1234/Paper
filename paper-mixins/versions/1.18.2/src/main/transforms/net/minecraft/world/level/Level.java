@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.LevelEdits;
 
 public final class Level implements SourceMixin {
 
@@ -64,78 +65,7 @@ public final class Level implements SourceMixin {
             }
             // Paper end - fix and optimise world upgrading
         """);
-        source.insert("tail Level/getTypeKey()", """
-            // Paper start
-            @Override
-            public boolean hasChunk(int chunkX, int chunkZ) {
-                return this.getChunkIfLoaded(chunkX, chunkZ) != null;
-            }
-            // Paper end
-            // Paper start - optimise checkDespawn
-            public final List<net.minecraft.server.level.ServerPlayer> getNearbyPlayers(@Nullable Entity source, double sourceX, double sourceY,
-                                                                                        double sourceZ, double maxRange, @Nullable Predicate<Entity> predicate) {
-                LevelChunk chunk;
-                if (maxRange < 0.0 || maxRange >= net.minecraft.server.level.ChunkMap.GENERAL_AREA_MAP_ACCEPTABLE_SEARCH_RANGE ||
-                    (chunk = (LevelChunk)this.getChunkIfLoadedImmediately(Mth.floor(sourceX) >> 4, Mth.floor(sourceZ) >> 4)) == null) {
-                    return this.getNearbyPlayersSlow(source, sourceX, sourceY, sourceZ, maxRange, predicate);
-                }
-
-                List<net.minecraft.server.level.ServerPlayer> ret = new java.util.ArrayList<>();
-                chunk.getNearestPlayers(sourceX, sourceY, sourceZ, predicate, maxRange, ret);
-                return ret;
-            }
-
-            private List<net.minecraft.server.level.ServerPlayer> getNearbyPlayersSlow(@Nullable Entity source, double sourceX, double sourceY,
-                                                                                       double sourceZ, double maxRange, @Nullable Predicate<Entity> predicate) {
-                List<net.minecraft.server.level.ServerPlayer> ret = new java.util.ArrayList<>();
-                double maxRangeSquared = maxRange * maxRange;
-
-                for (net.minecraft.server.level.ServerPlayer player : (List<net.minecraft.server.level.ServerPlayer>)this.players()) {
-                    if ((maxRange < 0.0 || player.distanceToSqr(sourceX, sourceY, sourceZ) < maxRangeSquared)) {
-                        if (predicate == null || predicate.test(player)) {
-                            ret.add(player);
-                        }
-                    }
-                }
-
-                return ret;
-            }
-
-            private net.minecraft.server.level.ServerPlayer getNearestPlayerSlow(@Nullable Entity source, double sourceX, double sourceY,
-                                                                                 double sourceZ, double maxRange, @Nullable Predicate<Entity> predicate) {
-                net.minecraft.server.level.ServerPlayer closest = null;
-                double closestRangeSquared = maxRange < 0.0 ? Double.MAX_VALUE : maxRange * maxRange;
-
-                for (net.minecraft.server.level.ServerPlayer player : (List<net.minecraft.server.level.ServerPlayer>)this.players()) {
-                    double distanceSquared = player.distanceToSqr(sourceX, sourceY, sourceZ);
-                    if (distanceSquared < closestRangeSquared && (predicate == null || predicate.test(player))) {
-                        closest = player;
-                        closestRangeSquared = distanceSquared;
-                    }
-                }
-
-                return closest;
-            }
-
-
-            public final net.minecraft.server.level.ServerPlayer getNearestPlayer(@Nullable Entity source, double sourceX, double sourceY,
-                                                                                  double sourceZ, double maxRange, @Nullable Predicate<Entity> predicate) {
-                LevelChunk chunk;
-                if (maxRange < 0.0 || maxRange >= net.minecraft.server.level.ChunkMap.GENERAL_AREA_MAP_ACCEPTABLE_SEARCH_RANGE ||
-                    (chunk = (LevelChunk)this.getChunkIfLoadedImmediately(Mth.floor(sourceX) >> 4, Mth.floor(sourceZ) >> 4)) == null) {
-                    return this.getNearestPlayerSlow(source, sourceX, sourceY, sourceZ, maxRange, predicate);
-                }
-
-                return chunk.findNearestPlayer(sourceX, sourceY, sourceZ, maxRange, predicate);
-            }
-
-            @Override
-            public @Nullable Player getNearestPlayer(double d0, double d1, double d2, double d3, @Nullable Predicate<Entity> predicate) {
-                return this.getNearestPlayer(null, d0, d1, d2, d3, predicate);
-            }
-            // Paper end - optimise checkDespawn
-
-        """);
+        LevelEdits.addNearbyPlayerQueries(source);
         source.replace("before Level/<init>(WritableLevelData, ResourceKey<Level>, Holder<DimensionType>, Supplier<ProfilerFiller>, boolean, boolean, long, org.bukkit.generator.ChunkGenerator, org.bukkit.generator.BiomeProvider, org.bukkit.World.Environment)", "head Level/<init>(WritableLevelData, ResourceKey<Level>, Holder<DimensionType>, Supplier<ProfilerFiller>, boolean, boolean, long, org.bukkit.generator.ChunkGenerator, org.bukkit.generator.BiomeProvider, org.bukkit.World.Environment)", """
             protected Level(WritableLevelData worlddatamutable, ResourceKey<Level> resourcekey, Holder<DimensionType> holder, Supplier<ProfilerFiller> supplier, boolean flag, boolean flag1, long i, org.bukkit.generator.ChunkGenerator gen, org.bukkit.generator.BiomeProvider biomeProvider, org.bukkit.World.Environment env, java.util.concurrent.Executor executor) { // Paper - Async-Anti-Xray - Pass executor
         """);

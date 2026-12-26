@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.WorldServerEdits;
 
 public final class WorldServer implements SourceMixin {
 
@@ -63,91 +64,7 @@ public final class WorldServer implements SourceMixin {
                 // CraftBukkit end
 
         """);
-        source.insert("after WorldServer/b()", """
-
-            // CraftBukkit start
-            @Override
-            public TileEntity getTileEntity(BlockPosition pos) {
-                TileEntity result = super.getTileEntity(pos);
-                Block type = getType(pos).getBlock();
-
-                if (type == Blocks.CHEST || type == Blocks.TRAPPED_CHEST) { // Spigot
-                    if (!(result instanceof TileEntityChest)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                } else if (type == Blocks.FURNACE) {
-                    if (!(result instanceof TileEntityFurnace)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                } else if (type == Blocks.DROPPER) {
-                    if (!(result instanceof TileEntityDropper)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                } else if (type == Blocks.DISPENSER) {
-                    if (!(result instanceof TileEntityDispenser)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                } else if (type == Blocks.JUKEBOX) {
-                    if (!(result instanceof BlockJukeBox.TileEntityRecordPlayer)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                } else if (type == Blocks.NOTEBLOCK) {
-                    if (!(result instanceof TileEntityNote)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                } else if (type == Blocks.MOB_SPAWNER) {
-                    if (!(result instanceof TileEntityMobSpawner)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                } else if ((type == Blocks.STANDING_SIGN) || (type == Blocks.WALL_SIGN)) {
-                    if (!(result instanceof TileEntitySign)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                } else if (type == Blocks.ENDER_CHEST) {
-                    if (!(result instanceof TileEntityEnderChest)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                } else if (type == Blocks.BREWING_STAND) {
-                    if (!(result instanceof TileEntityBrewingStand)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                } else if (type == Blocks.BEACON) {
-                    if (!(result instanceof TileEntityBeacon)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                } else if (type == Blocks.HOPPER) {
-                    if (!(result instanceof TileEntityHopper)) {
-                        result = fixTileEntity(pos, type, result);
-                    }
-                }
-
-                return result;
-            }
-
-            private TileEntity fixTileEntity(BlockPosition pos, Block type, TileEntity found) {
-                this.getServer().getLogger().log(Level.SEVERE, "Block at {0},{1},{2} is {3} but has {4}" + ". "
-                        + "Bukkit will attempt to fix this, but there may be additional damage that we cannot recover.", new Object[]{pos.getX(), pos.getY(), pos.getZ(), org.bukkit.Material.getMaterial(Block.getId(type)).toString(), found});
-
-                if (type instanceof ITileEntity) {
-                    TileEntity replacement = ((ITileEntity) type).a(this, type.toLegacyData(this.getType(pos)));
-                    replacement.world = this;
-                    this.setTileEntity(pos, replacement);
-                    return replacement;
-                } else {
-                    this.getServer().getLogger().severe("Don't know how to fix for this type... Can't do anything! :(");
-                    return found;
-                }
-            }
-
-            private boolean canSpawn(int x, int z) {
-                if (this.generator != null) {
-                    return this.generator.canSpawn(this.getWorld(), x, z);
-                } else {
-                    return this.worldProvider.canSpawn(x, z);
-                }
-            }
-            // CraftBukkit end
-        """);
+        WorldServerEdits.validateTileEntities(source);
         source.replace("before WorldServer/doTick()/call a [1/6]", "after WorldServer/doTick()/equal_to", """
                 // CraftBukkit start - Only call spawner if we have players online and the world allows for mobs or animals
                 long time = this.worldData.getTime();
@@ -410,25 +327,7 @@ public final class WorldServer implements SourceMixin {
 
                 return arraylist;
         """);
-        source.insert("before WorldServer/b(WorldSettings)/not_equal_to", """
-                    // CraftBukkit start
-                    if (this.generator != null) {
-                        Random rand = new Random(this.getSeed());
-                        org.bukkit.Location spawn = this.generator.getFixedSpawnLocation(((WorldServer) this).getWorld(), rand);
-
-                        if (spawn != null) {
-                            if (spawn.getWorld() != ((WorldServer) this).getWorld()) {
-                                throw new IllegalStateException("Cannot set spawn point for " + this.worldData.getName() + " to be in another world (" + spawn.getWorld().getName() + ")");
-                            } else {
-                                this.worldData.setSpawn(new BlockPosition(spawn.getBlockX(), spawn.getBlockY(), spawn.getBlockZ()));
-                                this.isLoading = false;
-                                return;
-                            }
-                        }
-                    }
-                    // CraftBukkit end
-
-        """);
+        WorldServerEdits.useCustomGenerator(source);
         source.replace("before WorldServer/b(WorldSettings)/while_loop", "after WorldServer/b(WorldSettings)/call canSpawn", """
                     while (!this.canSpawn(i, k)) { // CraftBukkit - use our own canSpawn
         """);

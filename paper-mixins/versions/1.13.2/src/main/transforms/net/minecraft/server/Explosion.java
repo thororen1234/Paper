@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.LegacyExplosionEdits;
 
 public final class Explosion implements SourceMixin {
 
@@ -63,52 +64,7 @@ public final class Explosion implements SourceMixin {
         source.replace("Explosion/a()/call u", """
                                     if (!entityhuman.isSpectator() && (!entityhuman.u() && !world.paperConfig.disableExplosionKnockback || !entityhuman.abilities.isFlying)) { // Paper - Disable explosion knockback
         """);
-        source.insert("head Explosion/a(boolean)/block [4/11]", """
-                    // CraftBukkit start
-                    org.bukkit.World bworld = this.world.getWorld();
-                    org.bukkit.entity.Entity explode = this.source == null ? null : this.source.getBukkitEntity();
-                    Location location = new Location(bworld, this.posX, this.posY, this.posZ);
-
-                    List<org.bukkit.block.Block> blockList = Lists.newArrayList();
-                    for (int i1 = this.blocks.size() - 1; i1 >= 0; i1--) {
-                        BlockPosition cpos = (BlockPosition) this.blocks.get(i1);
-                        org.bukkit.block.Block bblock = bworld.getBlockAt(cpos.getX(), cpos.getY(), cpos.getZ());
-                        if (bblock.getType() != org.bukkit.Material.AIR) {
-                            blockList.add(bblock);
-                        }
-                    }
-
-                    boolean cancelled;
-                    List<org.bukkit.block.Block> bukkitBlocks;
-                    float yield;
-
-                    if (explode != null) {
-                        EntityExplodeEvent event = new EntityExplodeEvent(explode, location, blockList, 1.0F / this.size);
-                        this.world.getServer().getPluginManager().callEvent(event);
-                        cancelled = event.isCancelled();
-                        bukkitBlocks = event.blockList();
-                        yield = event.getYield();
-                    } else {
-                        BlockExplodeEvent event = new BlockExplodeEvent(location.getBlock(), blockList, 1.0F / this.size);
-                        this.world.getServer().getPluginManager().callEvent(event);
-                        cancelled = event.isCancelled();
-                        bukkitBlocks = event.blockList();
-                        yield = event.getYield();
-                    }
-
-                    this.blocks.clear();
-
-                    for (org.bukkit.block.Block bblock : bukkitBlocks) {
-                        BlockPosition coords = new BlockPosition(bblock.getX(), bblock.getY(), bblock.getZ());
-                        blocks.add(coords);
-                    }
-
-                    if (cancelled) {
-                        this.wasCanceled = true;
-                        return;
-                    }
-                    // CraftBukkit end
-        """);
+        LegacyExplosionEdits.fireExplosionEvent(source);
         source.replace("Explosion/a(boolean)/call dropNaturally", """
                                 // CraftBukkit - add yield
                                 iblockdata.dropNaturally(this.world, blockposition, yield, 0);

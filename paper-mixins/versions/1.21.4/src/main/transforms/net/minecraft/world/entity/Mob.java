@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.entity;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.MobEdits;
 
 public final class Mob implements SourceMixin {
 
@@ -35,21 +36,7 @@ public final class Mob implements SourceMixin {
             // CraftBukkit end
 
         """);
-        source.insert("before Mob/getMoveControl()", """
-            // Paper start
-            @Override
-            public void inactiveTick() {
-                super.inactiveTick();
-                if (this.goalSelector.inactiveTick()) {
-                    this.goalSelector.tick();
-                }
-                if (this.targetSelector.inactiveTick()) {
-                    this.targetSelector.tick();
-                }
-            }
-            // Paper end
-
-        """);
+        MobEdits.tickInactiveMob(source);
         source.insert("head Mob/setTarget(LivingEntity)", """
                 // CraftBukkit start - fire event
                 this.setTarget(target, EntityTargetEvent.TargetReason.UNKNOWN, true);

@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.PlayerChunkMapEdits;
 
 public final class PlayerChunkMap implements SourceMixin {
 
@@ -166,50 +167,7 @@ public final class PlayerChunkMap implements SourceMixin {
         source.replace("before PlayerChunkMap/a(int)/k", "after PlayerChunkMap/a(int)/if [2/4]", """
                         this.setViewDistance(entityplayer, i, false); // Paper - Split, don't mark sort pending, we'll handle it after
         """);
-        source.insert("after PlayerChunkMap/a(int)", """
-
-            public void setViewDistance(EntityPlayer entityplayer, int i) {
-                this.setViewDistance(entityplayer, i, true); // Mark sort pending by default so we don't have to remember to do so all the time
-            }
-        \s\s\s\s
-            // Copied from above with minor changes
-            public void setViewDistance(EntityPlayer entityplayer, int i, boolean markSort) {
-                i = MathHelper.clamp(i, 3, 32);
-                int oldViewDistance = entityplayer.getViewDistance();
-                if (i != oldViewDistance) {
-                    int j = i - oldViewDistance;
-        \s\s\s\s\s\s\s\s\s\s\s\s
-                    int k = (int) entityplayer.locX >> 4;
-                    int l = (int) entityplayer.locZ >> 4;
-                    int i1;
-                    int j1;
-
-                    if (j > 0) {
-                        for (i1 = k - i; i1 <= k + i; ++i1) {
-                            for (j1 = l - i; j1 <= l + i; ++j1) {
-                                PlayerChunk playerchunk = this.c(i1, j1);
-
-                                if (!playerchunk.d(entityplayer)) {
-                                    playerchunk.a(entityplayer);
-                                }
-                            }
-                        }
-                    } else {
-                        for (i1 = k - oldViewDistance; i1 <= k + oldViewDistance; ++i1) {
-                            for (j1 = l - oldViewDistance; j1 <= l + oldViewDistance; ++j1) {
-                                if (!this.a(i1, j1, k, l, i)) {
-                                    this.c(i1, j1).b(entityplayer);
-                                }
-                            }
-                        }
-                        if (markSort) {
-                            this.e();
-                        }
-                    }
-                }
-            }
-            // Paper end
-        """);
+        PlayerChunkMapEdits.addPlayerViewDistance(source);
         source.insert("head PlayerChunkMap/a(PlayerChunk)", """
                 org.spigotmc.AsyncCatcher.catchOp("Async Player Chunk Add"); // Paper
         """);

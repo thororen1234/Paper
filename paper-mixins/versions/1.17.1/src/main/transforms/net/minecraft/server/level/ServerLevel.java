@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ServerLevelEdits;
 
 public final class ServerLevel implements SourceMixin {
 
@@ -471,20 +472,7 @@ public final class ServerLevel implements SourceMixin {
         source.replace("ServerLevel/stopWeather()/call setThundering", """
                 this.serverLevelData.setThundering(false, org.bukkit.event.weather.ThunderChangeEvent.Cause.SLEEP); // Paper - when passing the night
         """);
-        source.insert("before ServerLevel/tickNonPassenger(Entity)", """
-            // Paper start - log detailed entity tick information
-            // TODO replace with varhandle
-            static final java.util.concurrent.atomic.AtomicReference<Entity> currentlyTickingEntity = new java.util.concurrent.atomic.AtomicReference<>();
-
-            public static List<Entity> getCurrentlyTickingEntities() {
-                Entity ticking = currentlyTickingEntity.get();
-                List<Entity> ret = java.util.Arrays.asList(ticking == null ? new Entity[0] : new Entity[] { ticking });
-
-                return ret;
-            }
-            // Paper end - log detailed entity tick information
-
-        """);
+        ServerLevelEdits.trackEntityTicks(source);
         source.insert("head ServerLevel/tickNonPassenger(Entity)", """
                 // Paper start - log detailed entity tick information
                 io.papermc.paper.util.TickThread.ensureTickThread("Cannot tick an entity off-main");
@@ -688,75 +676,7 @@ public final class ServerLevel implements SourceMixin {
                 for (Player entityhuman : receivers) { // Paper - Particle API Expansion
                     ServerPlayer entityplayer = (ServerPlayer) entityhuman; // Paper - Particle API Expansion
         """);
-        source.insert("before ServerLevel/setDefaultSpawnPos(BlockPos, float)", """
-            // Paper start - helper function for configurable spawn radius
-            public void addTicketsForSpawn(int radiusInBlocks, BlockPos spawn) {
-                // In order to respect vanilla behavior, which is ensuring everything but the spawn border can tick, we add tickets
-                // with level 31 for the non-border spawn chunks
-                ServerChunkCache chunkproviderserver = this.getChunkSource();
-                int tickRadius = radiusInBlocks - 16;
-
-                // add ticking chunks
-                for (int x = -tickRadius; x <= tickRadius; x += 16) {
-                    for (int z = -tickRadius; z <= tickRadius; z += 16) {
-                        // radius of 2 will have the current chunk be level 31
-                        chunkproviderserver.addRegionTicket(TicketType.START, new ChunkPos(spawn.offset(x, 0, z)), 2, Unit.INSTANCE);
-                    }
-                }
-
-                // add border chunks
-
-                // add border along x axis (including corner chunks)
-                for (int x = -radiusInBlocks; x <= radiusInBlocks; x += 16) {
-                    // top
-                    chunkproviderserver.addRegionTicket(TicketType.START, new ChunkPos(spawn.offset(x, 0, radiusInBlocks)), 1, Unit.INSTANCE); // level 32
-                    // bottom
-                    chunkproviderserver.addRegionTicket(TicketType.START, new ChunkPos(spawn.offset(x, 0, -radiusInBlocks)), 1, Unit.INSTANCE); // level 32
-                }
-
-                // add border along z axis (excluding corner chunks)
-                for (int z = -radiusInBlocks + 16; z < radiusInBlocks; z += 16) {
-                    // right
-                    chunkproviderserver.addRegionTicket(TicketType.START, new ChunkPos(spawn.offset(radiusInBlocks, 0, z)), 1, Unit.INSTANCE); // level 32
-                    // left
-                    chunkproviderserver.addRegionTicket(TicketType.START, new ChunkPos(spawn.offset(-radiusInBlocks, 0, z)), 1, Unit.INSTANCE); // level 32
-                }
-            }
-            public void removeTicketsForSpawn(int radiusInBlocks, BlockPos spawn) {
-                // In order to respect vanilla behavior, which is ensuring everything but the spawn border can tick, we added tickets
-                // with level 31 for the non-border spawn chunks
-                ServerChunkCache chunkproviderserver = this.getChunkSource();
-                int tickRadius = radiusInBlocks - 16;
-
-                // remove ticking chunks
-                for (int x = -tickRadius; x <= tickRadius; x += 16) {
-                    for (int z = -tickRadius; z <= tickRadius; z += 16) {
-                        // radius of 2 will have the current chunk be level 31
-                        chunkproviderserver.removeRegionTicket(TicketType.START, new ChunkPos(spawn.offset(x, 0, z)), 2, Unit.INSTANCE);
-                    }
-                }
-
-                // remove border chunks
-
-                // remove border along x axis (including corner chunks)
-                for (int x = -radiusInBlocks; x <= radiusInBlocks; x += 16) {
-                    // top
-                    chunkproviderserver.removeRegionTicket(TicketType.START, new ChunkPos(spawn.offset(x, 0, radiusInBlocks)), 1, Unit.INSTANCE); // level 32
-                    // bottom
-                    chunkproviderserver.removeRegionTicket(TicketType.START, new ChunkPos(spawn.offset(x, 0, -radiusInBlocks)), 1, Unit.INSTANCE); // level 32
-                }
-
-                // remove border along z axis (excluding corner chunks)
-                for (int z = -radiusInBlocks + 16; z < radiusInBlocks; z += 16) {
-                    // right
-                    chunkproviderserver.removeRegionTicket(TicketType.START, new ChunkPos(spawn.offset(radiusInBlocks, 0, z)), 1, Unit.INSTANCE); // level 32
-                    // left
-                    chunkproviderserver.removeRegionTicket(TicketType.START, new ChunkPos(spawn.offset(-radiusInBlocks, 0, z)), 1, Unit.INSTANCE); // level 32
-                }
-            }
-            // Paper end
-
-        """);
+        ServerLevelEdits.addSpawnRadius(source);
         source.replace("head ServerLevel/setDefaultSpawnPos(BlockPos, float)", "after ServerLevel/setDefaultSpawnPos(BlockPos, float)/new BlockPos", """
                 // Paper - configurable spawn radius
                 BlockPos prevSpawn = this.getSharedSpawnPos();

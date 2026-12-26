@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.LegacyDedicatedServerEdits;
 
 public final class DedicatedServer implements SourceMixin {
 
@@ -211,32 +212,7 @@ public final class DedicatedServer implements SourceMixin {
         source.insert("tail DedicatedServer/handleCommandQueue()", """
                 MinecraftTimings.serverCommandTimer.stopTiming(); // Spigot
         """);
-        source.replace("head DedicatedServer/getPlugins()", "tail DedicatedServer/getPlugins()", """
-                // CraftBukkit start - Whole method
-                StringBuilder result = new StringBuilder();
-                org.bukkit.plugin.Plugin[] plugins = server.getPluginManager().getPlugins();
-
-                result.append(server.getName());
-                result.append(" on Bukkit ");
-                result.append(server.getBukkitVersion());
-
-                if (plugins.length > 0 && server.getQueryPlugins()) {
-                    result.append(": ");
-
-                    for (int i = 0; i < plugins.length; i++) {
-                        if (i > 0) {
-                            result.append("; ");
-                        }
-
-                        result.append(plugins[i].getDescription().getName());
-                        result.append(" ");
-                        result.append(plugins[i].getDescription().getVersion().replaceAll(";", ","));
-                    }
-                }
-
-                return result.toString();
-                // CraftBukkit end
-        """);
+        LegacyDedicatedServerEdits.reportPlugins(source, "head DedicatedServer/getPlugins()", "tail DedicatedServer/getPlugins()");
         source.replace("before DedicatedServer/executeRemoteCommand(String)", "tail DedicatedServer/executeRemoteCommand(String)", """
             // CraftBukkit start - fire RemoteServerCommandEvent
             public String executeRemoteCommand(final String s) {

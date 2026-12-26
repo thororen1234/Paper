@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityLivingEdits;
 
 public final class EntityLiving implements SourceMixin {
 
@@ -260,18 +261,7 @@ public final class EntityLiving implements SourceMixin {
         source.insert("before EntityLiving/heal(float)", """
             // CraftBukkit start - Delegate so we can handle providing a reason for health being regained
         """);
-        source.insert("head EntityLiving/heal(float)", """
-                heal(f, EntityRegainHealthEvent.RegainReason.CUSTOM);
-            }
-
-            public void heal(float f, EntityRegainHealthEvent.RegainReason regainReason) {
-                // Paper start - Forward
-                heal(f, regainReason, false);
-            }
-
-            public void heal(float f, EntityRegainHealthEvent.RegainReason regainReason, boolean isFastRegen) {
-                // Paper end
-        """);
+        EntityLivingEdits.fireRegainHealthEvent(source);
         source.replace("EntityLiving/heal(float)/plus", """
                     EntityRegainHealthEvent event = new EntityRegainHealthEvent(this.getBukkitEntity(), f, regainReason, isFastRegen); // Paper
                     // Suppress during worldgen
@@ -684,34 +674,7 @@ public final class EntityLiving implements SourceMixin {
                         }
                         // CraftBukkit end
         """);
-        source.replace("after EntityLiving/damageEntity0(DamageSource, float)/call trackDamage", "tail EntityLiving/damageEntity0(DamageSource, float)/block [4/4]", """
-                        // CraftBukkit start
-                        if (!human) {
-                            this.setAbsorptionHearts(this.getAbsorptionHearts() - f);
-                        }
-
-                        return true;
-                    } else {
-                        // Duplicate triggers if blocking
-                        if (event.getDamage(DamageModifier.BLOCKING) < 0) {
-                            if (this instanceof EntityPlayer) {
-                                CriterionTriggers.h.a((EntityPlayer) this, damagesource, f, originalDamage, true);
-                                f2 = (float) -event.getDamage(DamageModifier.BLOCKING);
-                                if (f2 > 0.0F && f2 < 3.4028235E37F) {
-                                    ((EntityPlayer) this).a(StatisticList.DAMAGE_BLOCKED_BY_SHIELD, Math.round(originalDamage * 10.0F));
-                                }
-                            }
-
-                            if (damagesource.getEntity() instanceof EntityPlayer) {
-                                CriterionTriggers.g.a((EntityPlayer) damagesource.getEntity(), this, damagesource, f, originalDamage, true);
-                            }
-
-                            return false;
-                        } else {
-                            return originalDamage > 0;
-                        }
-                        // CraftBukkit end
-        """);
+        EntityLivingEdits.applyAbsorption(source);
         source.insert("tail EntityLiving/damageEntity0(DamageSource, float)", """
                 return false; // CraftBukkit
         """);

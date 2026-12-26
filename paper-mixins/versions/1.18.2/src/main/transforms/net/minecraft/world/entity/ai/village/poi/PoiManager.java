@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.entity.ai.village.poi;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.PoiManagerEdits;
 
 public final class PoiManager implements SourceMixin {
 
@@ -181,23 +182,7 @@ public final class PoiManager implements SourceMixin {
                 return Optional.of(ret.getPos());
                 // Paper end - re-route to faster logic
         """);
-        source.replace("head PoiManager/getRandom(Predicate<PoiType>, Predicate<BlockPos>, PoiManager.Occupancy, BlockPos, int, Random)", "tail PoiManager/getRandom(Predicate<PoiType>, Predicate<BlockPos>, PoiManager.Occupancy, BlockPos, int, Random)", """
-                // Paper start - re-route to faster logic
-                List<PoiRecord> list = new java.util.ArrayList<>();
-                io.papermc.paper.util.PoiAccess.findAnyPoiRecords(
-                    this, typePredicate, positionPredicate, pos, radius, occupationStatus, false, Integer.MAX_VALUE, list
-                );
-
-                // the old method shuffled the list and then tried to find the first element in it that
-                // matched positionPredicate, however we moved positionPredicate into the poi search. This means we can avoid a
-                // shuffle entirely, and just pick a random element from list
-                if (list.isEmpty()) {
-                    return Optional.empty();
-                }
-
-                return Optional.of(list.get(random.nextInt(list.size())).getPos());
-                // Paper end - re-route to faster logic
-        """);
+        PoiManagerEdits.findRandomPointOfInterest(source, "head PoiManager/getRandom(Predicate<PoiType>, Predicate<BlockPos>, PoiManager.Occupancy, BlockPos, int, Random)", "tail PoiManager/getRandom(Predicate<PoiType>, Predicate<BlockPos>, PoiManager.Occupancy, BlockPos, int, Random)");
         source.replace("head PoiManager/sectionsToVillage(SectionPos)", "tail PoiManager/sectionsToVillage(SectionPos)", """
                 this.villageDistanceTracker.propagateUpdates(); // Paper - replace distance tracking util
                 return convertBetweenLevels(this.villageDistanceTracker.getLevel(io.papermc.paper.util.CoordinateUtils.getChunkSectionKey(pos))); // Paper - replace distance tracking util

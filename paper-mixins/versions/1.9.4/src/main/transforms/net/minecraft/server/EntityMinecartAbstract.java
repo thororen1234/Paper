@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityMinecartAbstractEdits;
 
 public final class EntityMinecartAbstract implements SourceMixin {
 
@@ -35,32 +36,8 @@ public final class EntityMinecartAbstract implements SourceMixin {
 
                 this.world.getServer().getPluginManager().callEvent(new org.bukkit.event.vehicle.VehicleCreateEvent((Vehicle) this.getBukkitEntity())); // CraftBukkit
         """);
-        source.insert("before EntityMinecartAbstract/damageEntity(DamageSource, float)/call e", """
-                        // CraftBukkit start - fire VehicleDamageEvent
-                        Vehicle vehicle = (Vehicle) this.getBukkitEntity();
-                        org.bukkit.entity.Entity passenger = (damagesource.getEntity() == null) ? null : damagesource.getEntity().getBukkitEntity();
-
-                        VehicleDamageEvent event = new VehicleDamageEvent(vehicle, passenger, f);
-                        this.world.getServer().getPluginManager().callEvent(event);
-
-                        if (event.isCancelled()) {
-                            return true;
-                        }
-
-                        f = (float) event.getDamage();
-                        // CraftBukkit end
-        """);
-        source.insert("before EntityMinecartAbstract/damageEntity(DamageSource, float)/call az", """
-                            // CraftBukkit start
-                            VehicleDestroyEvent destroyEvent = new VehicleDestroyEvent(vehicle, passenger);
-                            this.world.getServer().getPluginManager().callEvent(destroyEvent);
-
-                            if (destroyEvent.isCancelled()) {
-                                this.setDamage(40); // Maximize damage so this doesn't get triggered again right away
-                                return true;
-                            }
-                            // CraftBukkit end
-        """);
+        EntityMinecartAbstractEdits.fireDamageEvent(source, "before EntityMinecartAbstract/damageEntity(DamageSource, float)/call e");
+        EntityMinecartAbstractEdits.fireDestroyEvent(source, "before EntityMinecartAbstract/damageEntity(DamageSource, float)/call az");
         source.replace("before EntityMinecartAbstract/a(DamageSource)/not_equal_to", "before EntityMinecartAbstract/a(DamageSource)/call c", """
                     if (this.hasCustomName()) { // Paper - Only set item name if custom name is set. Workaround for MC-68446
         """);
@@ -130,29 +107,6 @@ public final class EntityMinecartAbstract implements SourceMixin {
                             // CraftBukkit - collision
                             if (d2 >= 9.999999747378752E-5D && !collisionEvent.isCollisionCancelled()) {
         """);
-        source.insert("tail EntityMinecartAbstract", """
-
-            // CraftBukkit start - Methods for getting and setting flying and derailed velocity modifiers
-            public Vector getFlyingVelocityMod() {
-                return new Vector(flyingX, flyingY, flyingZ);
-            }
-
-            public void setFlyingVelocityMod(Vector flying) {
-                flyingX = flying.getX();
-                flyingY = flying.getY();
-                flyingZ = flying.getZ();
-            }
-
-            public Vector getDerailedVelocityMod() {
-                return new Vector(derailedX, derailedY, derailedZ);
-            }
-
-            public void setDerailedVelocityMod(Vector derailed) {
-                derailedX = derailed.getX();
-                derailedY = derailed.getY();
-                derailedZ = derailed.getZ();
-            }
-            // CraftBukkit end
-        """);
+        EntityMinecartAbstractEdits.addVelocityModifiers(source);
     }
 }

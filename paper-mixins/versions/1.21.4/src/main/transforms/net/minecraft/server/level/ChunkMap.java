@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ChunkMapEdits;
 
 public final class ChunkMap implements SourceMixin {
 
@@ -523,92 +524,7 @@ public final class ChunkMap implements SourceMixin {
         source.replace("before ChunkMap/TrackedEntity", "head ChunkMap/TrackedEntity", """
             public class TrackedEntity implements ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity { // Paper - optimise entity tracker
         """);
-        source.replace("ChunkMap/TrackedEntity/seenBy", """
-                public final Set<ServerPlayerConnection> seenBy = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(); // Paper - Perf: optimise map impl
-
-                // Paper start - optimise entity tracker
-                private long lastChunkUpdate = -1L;
-                private ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk lastTrackedChunk;
-
-                @Override
-                public final void moonrise$tick(final ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk chunk) {
-                    if (chunk == null) {
-                        this.moonrise$clearPlayers();
-                        return;
-                    }
-
-                    final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerPlayer> players = chunk.getPlayers(ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.VIEW_DISTANCE);
-
-                    if (players == null) {
-                        this.moonrise$clearPlayers();
-                        return;
-                    }
-
-                    final long lastChunkUpdate = this.lastChunkUpdate;
-                    final long currChunkUpdate = chunk.getUpdateCount();
-                    final ca.spottedleaf.moonrise.common.misc.NearbyPlayers.TrackedChunk lastTrackedChunk = this.lastTrackedChunk;
-                    this.lastChunkUpdate = currChunkUpdate;
-                    this.lastTrackedChunk = chunk;
-
-                    final ServerPlayer[] playersRaw = players.getRawDataUnchecked();
-
-                    for (int i = 0, len = players.size(); i < len; ++i) {
-                        final ServerPlayer player = playersRaw[i];
-                        this.updatePlayer(player);
-                    }
-
-                    if (lastChunkUpdate != currChunkUpdate || lastTrackedChunk != chunk) {
-                        // need to purge any players possible not in the chunk list
-                        for (final ServerPlayerConnection conn : new java.util.ArrayList<>(this.seenBy)) {
-                            final ServerPlayer player = conn.getPlayer();
-                            if (!players.contains(player)) {
-                                this.removePlayer(player);
-                            }
-                        }
-                    }
-                }
-
-                @Override
-                public final void moonrise$removeNonTickThreadPlayers() {
-                    boolean foundToRemove = false;
-                    for (final ServerPlayerConnection conn : this.seenBy) {
-                        if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(conn.getPlayer())) {
-                            foundToRemove = true;
-                            break;
-                        }
-                    }
-
-                    if (!foundToRemove) {
-                        return;
-                    }
-
-                    for (final ServerPlayerConnection conn : new java.util.ArrayList<>(this.seenBy)) {
-                        ServerPlayer player = conn.getPlayer();
-                        if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(player)) {
-                            this.removePlayer(player);
-                        }
-                    }
-                }
-
-                @Override
-                public final void moonrise$clearPlayers() {
-                    this.lastChunkUpdate = -1;
-                    this.lastTrackedChunk = null;
-                    if (this.seenBy.isEmpty()) {
-                        return;
-                    }
-                    for (final ServerPlayerConnection conn : new java.util.ArrayList<>(this.seenBy)) {
-                        ServerPlayer player = conn.getPlayer();
-                        this.removePlayer(player);
-                    }
-                }
-
-                @Override
-                public final boolean moonrise$hasPlayers() {
-                    return !this.seenBy.isEmpty();
-                }
-                // Paper end - optimise entity tracker
-        """);
+        ChunkMapEdits.trackViewers(source);
         source.replace("head ChunkMap/TrackedEntity/<init>(Entity, int, int, boolean)", "after ChunkMap/TrackedEntity/<init>(Entity, int, int, boolean)/access this", """
                     this.serverEntity = new ServerEntity(ChunkMap.this.level, entity, updateInterval, trackDelta, this::broadcast, this.seenBy); // CraftBukkit
         """);

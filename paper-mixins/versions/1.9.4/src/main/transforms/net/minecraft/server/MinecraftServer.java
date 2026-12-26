@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.MinecraftServerEdits;
 
 public final class MinecraftServer implements SourceMixin {
 
@@ -581,27 +582,7 @@ public final class MinecraftServer implements SourceMixin {
         source.insert("before MinecraftServer/main(String[])/if [9/14]", """
                     /* CraftBukkit start
         """);
-        source.insert("after MinecraftServer/main(String[])/anonymous", """
-                    */
-
-                    if (options.has("port")) {
-                        int port = (Integer) options.valueOf("port");
-                        if (port > 0) {
-                            dedicatedserver.setPort(port);
-                        }
-                    }
-
-                    if (options.has("universe")) {
-                        dedicatedserver.universe = (File) options.valueOf("universe");
-                    }
-
-                    if (options.has("world")) {
-                        dedicatedserver.setWorld((String) options.valueOf("world"));
-                    }
-
-                    dedicatedserver.primaryThread.start();
-                    // CraftBukkit end
-        """);
+        MinecraftServerEdits.applyLaunchOptions(source);
         source.insert("head MinecraftServer/F()", """
                 /* CraftBukkit start - prevent abuse
         """);

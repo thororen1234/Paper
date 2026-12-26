@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.TileEntitySkullEdits;
 
 public final class TileEntitySkull implements SourceMixin {
 
@@ -27,60 +28,7 @@ public final class TileEntitySkull implements SourceMixin {
 
         public class TileEntitySkull extends TileEntity /*implements ITickable*/ { // Paper - remove tickable
         """);
-        source.insert("after TileEntitySkull/sessionService", """
-            // Spigot start
-            public static final ExecutorService executor = Executors.newFixedThreadPool(3,
-                    new ThreadFactoryBuilder()
-                            .setNameFormat("Head Conversion Thread - %1$d")
-                            .build()
-            );
-            public static final LoadingCache<String, GameProfile> skinCache = CacheBuilder.newBuilder()
-                    .maximumSize( 5000 )
-                    .expireAfterAccess( 60, TimeUnit.MINUTES )
-                    .build( new CacheLoader<String, GameProfile>()
-                    {
-                        @Override
-                        public GameProfile load(String key) throws Exception
-                        {
-                            final GameProfile[] profiles = new GameProfile[1];
-                            ProfileLookupCallback gameProfileLookup = new ProfileLookupCallback() {
-
-                                @Override
-                                public void onProfileLookupSucceeded(GameProfile gp) {
-                                    profiles[0] = gp;
-                                }
-
-                                @Override
-                                public void onProfileLookupFailed(GameProfile gp, Exception excptn) {
-                                    profiles[0] = gp;
-                                }
-                            };
-
-                            MinecraftServer.getServer().getGameProfileRepository().findProfilesByNames(new String[] { key }, Agent.MINECRAFT, gameProfileLookup);
-
-                            GameProfile profile = profiles[ 0 ];
-                            if (profile == null) {
-                                UUID uuid = EntityHuman.a(new GameProfile(null, key));
-                                profile = new GameProfile(uuid, key);
-
-                                gameProfileLookup.onProfileLookupSucceeded(profile);
-                            } else
-                            {
-
-                                Property property = Iterables.getFirst( profile.getProperties().get( "textures" ), null );
-
-                                if ( property == null )
-                                {
-                                    profile = TileEntitySkull.sessionService.fillProfileProperties( profile, true );
-                                }
-                            }
-
-
-                            return profile;
-                        }
-                    } );
-            // Spigot end
-        """);
+        TileEntitySkullEdits.addProfileCache(source);
         source.replace("before TileEntitySkull/tick()", "head TileEntitySkull/tick()", """
             // Paper - remove override
         """);

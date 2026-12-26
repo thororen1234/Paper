@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.PlayerConnectionEdits;
 
 public final class PlayerConnection implements SourceMixin {
 
@@ -302,71 +303,7 @@ public final class PlayerConnection implements SourceMixin {
         source.replace("PlayerConnection/a(PacketPlayInFlying)/call isCreative", """
                                     if (!this.player.K() && d11 > org.spigotmc.SpigotConfig.movedWronglyThreshold && !this.player.isSleeping() && !this.player.playerInteractManager.isCreative() && this.player.playerInteractManager.getGameMode() != EnumGamemode.SPECTATOR) { // Spigot
         """);
-        source.insert("after PlayerConnection/a(PacketPlayInFlying)/if [15/16]", """
-
-                                    // CraftBukkit start - fire PlayerMoveEvent
-                                    // Rest to old location first
-                                    this.player.setLocation(prevX, prevY, prevZ, prevYaw, prevPitch);
-
-                                    Player player = this.getPlayer();
-                                    Location from = new Location(player.getWorld(), lastPosX, lastPosY, lastPosZ, lastYaw, lastPitch); // Get the Players previous Event location.
-                                    Location to = player.getLocation().clone(); // Start off the To location as the Players current location.
-
-                                    // If the packet contains movement information then we update the To location with the correct XYZ.
-                                    if (packetplayinflying.hasPos) {
-                                        to.setX(packetplayinflying.x);
-                                        to.setY(packetplayinflying.y);
-                                        to.setZ(packetplayinflying.z);
-                                    }
-
-                                    // If the packet contains look information then we update the To location with the correct Yaw & Pitch.
-                                    if (packetplayinflying.hasLook) {
-                                        to.setYaw(packetplayinflying.yaw);
-                                        to.setPitch(packetplayinflying.pitch);
-                                    }
-
-                                    // Prevent 40 event-calls for less than a single pixel of movement >.>
-                                    double delta = Math.pow(this.lastPosX - to.getX(), 2) + Math.pow(this.lastPosY - to.getY(), 2) + Math.pow(this.lastPosZ - to.getZ(), 2);
-                                    float deltaAngle = Math.abs(this.lastYaw - to.getYaw()) + Math.abs(this.lastPitch - to.getPitch());
-
-                                    if ((delta > 1f / 256 || deltaAngle > 10f) && !this.player.isFrozen()) {
-                                        this.lastPosX = to.getX();
-                                        this.lastPosY = to.getY();
-                                        this.lastPosZ = to.getZ();
-                                        this.lastYaw = to.getYaw();
-                                        this.lastPitch = to.getPitch();
-
-                                        // Skip the first time we do this
-                                        if (from.getX() != Double.MAX_VALUE) {
-                                            Location oldTo = to.clone();
-                                            PlayerMoveEvent event = new PlayerMoveEvent(player, from, to);
-                                            this.server.getPluginManager().callEvent(event);
-
-                                            // If the event is cancelled we move the player back to their old location.
-                                            if (event.isCancelled()) {
-                                                teleport(from);
-                                                return;
-                                            }
-
-                                            // If a Plugin has changed the To destination then we teleport the Player
-                                            // there to avoid any 'Moved wrongly' or 'Moved too quickly' errors.
-                                            // We only do this if the Event was not cancelled.
-                                            if (!oldTo.equals(event.getTo()) && !event.isCancelled()) {
-                                                this.player.getBukkitEntity().teleport(event.getTo(), PlayerTeleportEvent.TeleportCause.PLUGIN);
-                                                return;
-                                            }
-
-                                            // Check to see if the Players Location has some how changed during the call of the event.
-                                            // This can happen due to a plugin teleporting the player instead of using .setTo()
-                                            if (!from.equals(this.getPlayer().getLocation()) && this.justTeleported) {
-                                                this.justTeleported = false;
-                                                return;
-                                            }
-                                        }
-                                    }
-                                    this.player.setLocation(d4, d5, d6, f, f1); // Copied from above
-                                    // CraftBukkit end
-        """);
+        PlayerConnectionEdits.firePlayerMoveEvent(source);
         source.replace("head PlayerConnection/a(double, double, double, float, float)", "tail PlayerConnection/a(double, double, double, float, float)", """
                 this.a(d0, d1, d2, f, f1, Collections.<PacketPlayOutPosition.EnumPlayerTeleportFlags>emptySet());
             }
@@ -462,23 +399,7 @@ public final class PlayerConnection implements SourceMixin {
                         this.player.a(EnumHand.OFF_HAND, CraftItemStack.asNMSCopy(swapItemsEvent.getOffHandItem()));
                         // CraftBukkit end
         """);
-        source.insert("head PlayerConnection/a(PacketPlayInBlockDig)/block [3/14]", """
-                        // limit how quickly items can be dropped
-                        // If the ticks aren't the same then the count starts from 0 and we update the lastDropTick.
-                        if (this.lastDropTick != MinecraftServer.currentTick) {
-                            this.dropCount = 0;
-                            this.lastDropTick = MinecraftServer.currentTick;
-                        } else {
-                            // Else we increment the drop count and check the amount.
-                            this.dropCount++;
-                            if (this.dropCount >= 20) {
-                                LOGGER.warn(this.player.getName() + " dropped their items too quickly!");
-                                this.disconnect("You dropped your items too quickly (Hacking?)");
-                                return;
-                            }
-                        }
-                        // CraftBukkit end
-        """);
+        PlayerConnectionEdits.limitItemDrops(source, "head PlayerConnection/a(PacketPlayInBlockDig)/block [3/14]");
         source.insert("after PlayerConnection/a(PacketPlayInBlockDig)/greater_than", """
                         this.sendPacket(new PacketPlayOutBlockChange(worldserver, blockposition)); // Paper - Fix block break desync
         """);
@@ -497,28 +418,7 @@ public final class PlayerConnection implements SourceMixin {
         source.insert("tail PlayerConnection/a(PacketPlayInBlockDig)", """
                 // CraftBukkit end
         """);
-        source.insert("after PlayerConnection/a(PacketPlayInBlockDig)", """
-
-            // Spigot start - limit place/interactions
-            private int limitedPackets;
-            private long lastLimitedPacket = -1;
-            private static final int THRESHOLD = com.destroystokyo.paper.PaperConfig.packetInSpamThreshold; // Paper - Configurable threshold
-
-            private boolean checkLimit(long timestamp) {
-                if (lastLimitedPacket != -1 && timestamp - lastLimitedPacket < THRESHOLD && limitedPackets++ >= 8) { // Paper - Use threshold, raise packet limit to 8
-                    return false;
-                }
-
-                if (lastLimitedPacket == -1 || timestamp - lastLimitedPacket >= THRESHOLD) { // Paper
-                    lastLimitedPacket = timestamp;
-                    limitedPackets = 0;
-                    return true;
-                }
-
-                return true;
-            }
-            // Spigot end
-        """);
+        PlayerConnectionEdits.limitInteractions(source);
         source.insert("after PlayerConnection/a(PacketPlayInUseItem)/call x", """
                 if (this.player.isFrozen()) return; // CraftBukkit
                 if (!checkLimit(packetplayinuseitem.timestamp)) return; // Spigot - check limit
@@ -662,102 +562,9 @@ public final class PlayerConnection implements SourceMixin {
                 // CraftBukkit end
                 if (this.player.dead || this.player.getChatFlags() == EntityHuman.EnumChatVisibility.HIDDEN) { // CraftBukkit - dead men tell no tales
         """);
-        source.replace("after PlayerConnection/a(PacketPlayInChat)/call charAt", "before PlayerConnection/a(PacketPlayInChat)/return", """
-                            // CraftBukkit start - threadsafety
-                            if (!isSync) {
-                                Waitable waitable = new Waitable() {
-                                    @Override
-                                    protected Object evaluate() {
-                                        PlayerConnection.this.disconnect("Illegal characters in chat");
-                                        return null;
-                                    }
-                                };
-
-                                this.minecraftServer.processQueue.add(waitable);
-
-                                try {
-                                    waitable.get();
-                                } catch (InterruptedException e) {
-                                    Thread.currentThread().interrupt();
-                                } catch (ExecutionException e) {
-                                    throw new RuntimeException(e);
-                                }
-                            } else {
-                                this.disconnect("Illegal characters in chat");
-                            }
-                            // CraftBukkit end
-        """);
-        source.replace("before PlayerConnection/a(PacketPlayInChat)/call startsWith", "after PlayerConnection/a(PacketPlayInChat)/call handleCommand", """
-                    // CraftBukkit start
-                    if (isSync) {
-                        try {
-                            this.minecraftServer.server.playerCommandState = true;
-                            this.handleCommand(s);
-                        } finally {
-                            this.minecraftServer.server.playerCommandState = false;
-                        }
-                    } else if (s.isEmpty()) {
-                        LOGGER.warn(this.player.getName() + " tried to send an empty message");
-                    } else if (getPlayer().isConversing()) {
-                        // Spigot start
-                        final String message = s;
-                        this.minecraftServer.processQueue.add( new Waitable()
-                        {
-                            @Override
-                            protected Object evaluate()
-                            {
-                                getPlayer().acceptConversationInput( message );
-                                return null;
-                            }
-                        } );
-                        // Spigot end
-                    } else if (this.player.getChatFlags() == EntityHuman.EnumChatVisibility.SYSTEM) { // Re-add "Command Only" flag check
-                        ChatMessage chatmessage = new ChatMessage("chat.cannotSend", new Object[0]);
-
-                        chatmessage.getChatModifier().setColor(EnumChatFormat.RED);
-                        this.sendPacket(new PacketPlayOutChat(chatmessage));
-                    } else if (true) {
-                        this.chat(s, true);
-                        // CraftBukkit end - the below is for reference. :)
-        """);
-        source.replace("before PlayerConnection/a(PacketPlayInChat)/plus_assignment", "tail PlayerConnection/a(PacketPlayInChat)/block [8/8]", """
-                    // Spigot start - spam exclusions
-                    boolean counted = true;
-                    for ( String exclude : org.spigotmc.SpigotConfig.spamExclusions )
-                    {
-                        if ( exclude != null && s.startsWith( exclude ) )
-                        {
-                            counted = false;
-                            break;
-                        }
-                    }
-                    // Spigot end
-                    // CraftBukkit start - replaced with thread safe throttle
-                    // this.chatThrottle += 20;
-                    if (counted && chatSpamField.addAndGet(this, 20) > 200 && !this.minecraftServer.getPlayerList().isOp(this.player.getProfile())) { // Spigot
-                        if (!isSync) {
-                            Waitable waitable = new Waitable() {
-                                @Override
-                                protected Object evaluate() {
-                                    PlayerConnection.this.disconnect("disconnect.spam");
-                                    return null;
-                                }
-                            };
-
-                            this.minecraftServer.processQueue.add(waitable);
-
-                            try {
-                                waitable.get();
-                            } catch (InterruptedException e) {
-                                Thread.currentThread().interrupt();
-                            } catch (ExecutionException e) {
-                                throw new RuntimeException(e);
-                            }
-                        } else {
-                            this.disconnect("disconnect.spam");
-                        }
-                        // CraftBukkit end
-        """);
+        PlayerConnectionEdits.validateLegacyChat(source);
+        PlayerConnectionEdits.dispatchChatCommands(source);
+        PlayerConnectionEdits.filterLegacySpam(source);
         source.replace("before PlayerConnection/handleCommand(String)", "tail PlayerConnection/handleCommand(String)", """
             // CraftBukkit start - add method
             public void chat(String s, boolean async) {
@@ -897,61 +704,8 @@ public final class PlayerConnection implements SourceMixin {
         source.insert("after PlayerConnection/a(PacketPlayInArmAnimation)/call x", """
                 if (this.player.isFrozen()) return; // CraftBukkit
         """);
-        source.insert("before PlayerConnection/a(PacketPlayInArmAnimation)/call a", """
-                // CraftBukkit start - Raytrace to look for 'rogue armswings'
-                float f1 = this.player.pitch;
-                float f2 = this.player.yaw;
-                double d0 = this.player.locX;
-                double d1 = this.player.locY + (double) this.player.getHeadHeight();
-                double d2 = this.player.locZ;
-                Vec3D vec3d = new Vec3D(d0, d1, d2);
-
-                float f3 = MathHelper.cos(-f2 * 0.017453292F - 3.1415927F);
-                float f4 = MathHelper.sin(-f2 * 0.017453292F - 3.1415927F);
-                float f5 = -MathHelper.cos(-f1 * 0.017453292F);
-                float f6 = MathHelper.sin(-f1 * 0.017453292F);
-                float f7 = f4 * f5;
-                float f8 = f3 * f5;
-                double d3 = player.playerInteractManager.getGameMode()== EnumGamemode.CREATIVE ? 5.0D : 4.5D;
-                Vec3D vec3d1 = vec3d.add((double) f7 * d3, (double) f6 * d3, (double) f8 * d3);
-                MovingObjectPosition movingobjectposition = this.player.world.rayTrace(vec3d, vec3d1, false);
-
-                if (movingobjectposition == null || movingobjectposition.type != MovingObjectPosition.EnumMovingObjectType.BLOCK) {
-                    CraftEventFactory.callPlayerInteractEvent(this.player, Action.LEFT_CLICK_AIR, this.player.inventory.getItemInHand(), EnumHand.MAIN_HAND);
-                }
-
-                // Arm swing animation
-                PlayerAnimationEvent event = new PlayerAnimationEvent(this.getPlayer());
-                this.server.getPluginManager().callEvent(event);
-
-                if (event.isCancelled()) return;
-                // CraftBukkit end
-        """);
-        source.insert("after PlayerConnection/a(PacketPlayInEntityAction)/call x", """
-                // CraftBukkit start
-                if (this.player.dead) return;
-                switch (packetplayinentityaction.b()) {
-                    case START_SNEAKING:
-                    case STOP_SNEAKING:
-                        PlayerToggleSneakEvent event = new PlayerToggleSneakEvent(this.getPlayer(), packetplayinentityaction.b() == PacketPlayInEntityAction.EnumPlayerAction.START_SNEAKING);
-                        this.server.getPluginManager().callEvent(event);
-
-                        if (event.isCancelled()) {
-                            return;
-                        }
-                        break;
-                    case START_SPRINTING:
-                    case STOP_SPRINTING:
-                        PlayerToggleSprintEvent e2 = new PlayerToggleSprintEvent(this.getPlayer(), packetplayinentityaction.b() == PacketPlayInEntityAction.EnumPlayerAction.START_SPRINTING);
-                        this.server.getPluginManager().callEvent(e2);
-
-                        if (e2.isCancelled()) {
-                            return;
-                        }
-                        break;
-                }
-                // CraftBukkit end
-        """);
+        PlayerConnectionEdits.checkArmSwing(source);
+        PlayerConnectionEdits.fireToggleEvents(source, "after PlayerConnection/a(PacketPlayInEntityAction)/call x");
         source.insert("after PlayerConnection/a(PacketPlayInUseEntity)/call x", """
                 if (this.player.isFrozen()) return; // CraftBukkit
         """);
@@ -964,40 +718,7 @@ public final class PlayerConnection implements SourceMixin {
                 }
                 // Spigot End
         """);
-        source.insert("before PlayerConnection/a(PacketPlayInUseEntity)/access INTERACT", """
-                        ItemStack itemInHand = this.player.b(packetplayinuseentity.b() == null ? EnumHand.MAIN_HAND : packetplayinuseentity.b()); // CraftBukkit
-
-                        if (packetplayinuseentity.a() == PacketPlayInUseEntity.EnumEntityUseAction.INTERACT
-                                || packetplayinuseentity.a() == PacketPlayInUseEntity.EnumEntityUseAction.INTERACT_AT) {
-                            // CraftBukkit start
-                            boolean triggerLeashUpdate = itemInHand != null && itemInHand.getItem() == Items.LEAD && entity instanceof EntityInsentient;
-                            Item origItem = this.player.inventory.getItemInHand() == null ? null : this.player.inventory.getItemInHand().getItem();
-                            PlayerInteractEntityEvent event;
-                            if (packetplayinuseentity.a() == PacketPlayInUseEntity.EnumEntityUseAction.INTERACT) {
-                                event = new PlayerInteractEntityEvent((Player) this.getPlayer(), entity.getBukkitEntity(), (packetplayinuseentity.b() == EnumHand.OFF_HAND) ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND);
-                            } else {
-                                Vec3D target = packetplayinuseentity.c();
-                                event = new PlayerInteractAtEntityEvent((Player) this.getPlayer(), entity.getBukkitEntity(), new org.bukkit.util.Vector(target.x, target.y, target.z), (packetplayinuseentity.b() == EnumHand.OFF_HAND) ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND);
-                            }
-                            this.server.getPluginManager().callEvent(event);
-
-                            if (triggerLeashUpdate && (event.isCancelled() || this.player.inventory.getItemInHand() == null || this.player.inventory.getItemInHand().getItem() != Items.LEAD)) {
-                                // Refresh the current leash state
-                                this.sendPacket(new PacketPlayOutAttachEntity(entity, ((EntityInsentient) entity).getLeashHolder()));
-                            }
-
-                            if (event.isCancelled() || this.player.inventory.getItemInHand() == null || this.player.inventory.getItemInHand().getItem() != origItem) {
-                                // Refresh the current entity metadata
-                                this.sendPacket(new PacketPlayOutEntityMetadata(entity.getId(), entity.datawatcher, true));
-                            }
-
-                            if (event.isCancelled()) {
-                                return;
-                            }
-                            // CraftBukkit end
-                        }
-
-        """);
+        PlayerConnectionEdits.fireInteractionEvent(source);
         source.insert("before PlayerConnection/a(PacketPlayInUseEntity)/access INTERACT_AT", """
                             // CraftBukkit start
                             if (!itemInHand.isEmpty() && itemInHand.getCount() <= -1) {
@@ -1059,271 +780,7 @@ public final class PlayerConnection implements SourceMixin {
                             return;
                         }
         """);
-        source.insert("before PlayerConnection/a(PacketPlayInWindowClick)/call e", """
-                        InventoryView inventory = this.player.activeContainer.getBukkitView();
-                        SlotType type = CraftInventoryView.getSlotType(inventory, packetplayinwindowclick.b());
-
-                        InventoryClickEvent event;
-                        ClickType click = ClickType.UNKNOWN;
-                        InventoryAction action = InventoryAction.UNKNOWN;
-
-                        ItemStack itemstack = ItemStack.a;
-
-                        switch (packetplayinwindowclick.f()) {
-                            case PICKUP:
-                                if (packetplayinwindowclick.c() == 0) {
-                                    click = ClickType.LEFT;
-                                } else if (packetplayinwindowclick.c() == 1) {
-                                    click = ClickType.RIGHT;
-                                }
-                                if (packetplayinwindowclick.c() == 0 || packetplayinwindowclick.c() == 1) {
-                                    action = InventoryAction.NOTHING; // Don't want to repeat ourselves
-                                    if (packetplayinwindowclick.b() == -999) {
-                                        if (!player.inventory.getCarried().isEmpty()) {
-                                            action = packetplayinwindowclick.c() == 0 ? InventoryAction.DROP_ALL_CURSOR : InventoryAction.DROP_ONE_CURSOR;
-                                        }
-                                    } else if (packetplayinwindowclick.b() < 0)  {
-                                        action = InventoryAction.NOTHING;
-                                    } else {
-                                        Slot slot = this.player.activeContainer.getSlot(packetplayinwindowclick.b());
-                                        if (slot != null) {
-                                            ItemStack clickedItem = slot.getItem();
-                                            ItemStack cursor = player.inventory.getCarried();
-                                            if (clickedItem.isEmpty()) {
-                                                if (!cursor.isEmpty()) {
-                                                    action = packetplayinwindowclick.c() == 0 ? InventoryAction.PLACE_ALL : InventoryAction.PLACE_ONE;
-                                                }
-                                            } else if (slot.isAllowed(player)) {
-                                                if (cursor.isEmpty()) {
-                                                    action = packetplayinwindowclick.c() == 0 ? InventoryAction.PICKUP_ALL : InventoryAction.PICKUP_HALF;
-                                                } else if (slot.isAllowed(cursor)) {
-                                                    if (clickedItem.doMaterialsMatch(cursor) && ItemStack.equals(clickedItem, cursor)) {
-                                                        int toPlace = packetplayinwindowclick.c() == 0 ? cursor.getCount() : 1;
-                                                        toPlace = Math.min(toPlace, clickedItem.getMaxStackSize() - clickedItem.getCount());
-                                                        toPlace = Math.min(toPlace, slot.inventory.getMaxStackSize() - clickedItem.getCount());
-                                                        if (toPlace == 1) {
-                                                            action = InventoryAction.PLACE_ONE;
-                                                        } else if (toPlace == cursor.getCount()) {
-                                                            action = InventoryAction.PLACE_ALL;
-                                                        } else if (toPlace < 0) {
-                                                            action = toPlace != -1 ? InventoryAction.PICKUP_SOME : InventoryAction.PICKUP_ONE; // this happens with oversized stacks
-                                                        } else if (toPlace != 0) {
-                                                            action = InventoryAction.PLACE_SOME;
-                                                        }
-                                                    } else if (cursor.getCount() <= slot.getMaxStackSize()) {
-                                                        action = InventoryAction.SWAP_WITH_CURSOR;
-                                                    }
-                                                } else if (cursor.getItem() == clickedItem.getItem() && (!cursor.usesData() || cursor.getData() == clickedItem.getData()) && ItemStack.equals(cursor, clickedItem)) {
-                                                    if (clickedItem.getCount() >= 0) {
-                                                        if (clickedItem.getCount() + cursor.getCount() <= cursor.getMaxStackSize()) {
-                                                            // As of 1.5, this is result slots only
-                                                            action = InventoryAction.PICKUP_ALL;
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                break;
-                            // TODO check on updates
-                            case QUICK_MOVE:
-                                if (packetplayinwindowclick.c() == 0) {
-                                    click = ClickType.SHIFT_LEFT;
-                                } else if (packetplayinwindowclick.c() == 1) {
-                                    click = ClickType.SHIFT_RIGHT;
-                                }
-                                if (packetplayinwindowclick.c() == 0 || packetplayinwindowclick.c() == 1) {
-                                    if (packetplayinwindowclick.b() < 0) {
-                                        action = InventoryAction.NOTHING;
-                                    } else {
-                                        Slot slot = this.player.activeContainer.getSlot(packetplayinwindowclick.b());
-                                        if (slot != null && slot.isAllowed(this.player) && slot.hasItem()) {
-                                            action = InventoryAction.MOVE_TO_OTHER_INVENTORY;
-                                        } else {
-                                            action = InventoryAction.NOTHING;
-                                        }
-                                    }
-                                }
-                                break;
-                            case SWAP:
-                                if (packetplayinwindowclick.c() >= 0 && packetplayinwindowclick.c() < 9) {
-                                    click = ClickType.NUMBER_KEY;
-                                    Slot clickedSlot = this.player.activeContainer.getSlot(packetplayinwindowclick.b());
-                                    if (clickedSlot.isAllowed(player)) {
-                                        ItemStack hotbar = this.player.inventory.getItem(packetplayinwindowclick.c());
-                                        boolean canCleanSwap = hotbar.isEmpty() || (clickedSlot.inventory == player.inventory && clickedSlot.isAllowed(hotbar)); // the slot will accept the hotbar item
-                                        if (clickedSlot.hasItem()) {
-                                            if (canCleanSwap) {
-                                                action = InventoryAction.HOTBAR_SWAP;
-                                            } else {
-                                                action = InventoryAction.HOTBAR_MOVE_AND_READD;
-                                            }
-                                        } else if (!clickedSlot.hasItem() && !hotbar.isEmpty() && clickedSlot.isAllowed(hotbar)) {
-                                            action = InventoryAction.HOTBAR_SWAP;
-                                        } else {
-                                            action = InventoryAction.NOTHING;
-                                        }
-                                    } else {
-                                        action = InventoryAction.NOTHING;
-                                    }
-                                }
-                                break;
-                            case CLONE:
-                                if (packetplayinwindowclick.c() == 2) {
-                                    click = ClickType.MIDDLE;
-                                    if (packetplayinwindowclick.b() < 0) { // Paper - GH-404
-                                        action = InventoryAction.NOTHING;
-                                    } else {
-                                        Slot slot = this.player.activeContainer.getSlot(packetplayinwindowclick.b());
-                                        if (slot != null && slot.hasItem() && player.abilities.canInstantlyBuild && player.inventory.getCarried().isEmpty()) {
-                                            action = InventoryAction.CLONE_STACK;
-                                        } else {
-                                            action = InventoryAction.NOTHING;
-                                        }
-                                    }
-                                } else {
-                                    click = ClickType.UNKNOWN;
-                                    action = InventoryAction.UNKNOWN;
-                                }
-                                break;
-                            case THROW:
-                                if (packetplayinwindowclick.b() >= 0) {
-                                    if (packetplayinwindowclick.c() == 0) {
-                                        click = ClickType.DROP;
-                                        Slot slot = this.player.activeContainer.getSlot(packetplayinwindowclick.b());
-                                        if (slot != null && slot.hasItem() && slot.isAllowed(player) && !slot.getItem().isEmpty() && slot.getItem().getItem() != Item.getItemOf(Blocks.AIR)) {
-                                            action = InventoryAction.DROP_ONE_SLOT;
-                                        } else {
-                                            action = InventoryAction.NOTHING;
-                                        }
-                                    } else if (packetplayinwindowclick.c() == 1) {
-                                        click = ClickType.CONTROL_DROP;
-                                        Slot slot = this.player.activeContainer.getSlot(packetplayinwindowclick.b());
-                                        if (slot != null && slot.hasItem() && slot.isAllowed(player) && !slot.getItem().isEmpty() && slot.getItem().getItem() != Item.getItemOf(Blocks.AIR)) {
-                                            action = InventoryAction.DROP_ALL_SLOT;
-                                        } else {
-                                            action = InventoryAction.NOTHING;
-                                        }
-                                    }
-                                } else {
-                                    // Sane default (because this happens when they are holding nothing. Don't ask why.)
-                                    click = ClickType.LEFT;
-                                    if (packetplayinwindowclick.c() == 1) {
-                                        click = ClickType.RIGHT;
-                                    }
-                                    action = InventoryAction.NOTHING;
-                                }
-                                break;
-                            case QUICK_CRAFT:
-                                itemstack = this.player.activeContainer.a(packetplayinwindowclick.b(), packetplayinwindowclick.c(), packetplayinwindowclick.f(), this.player);
-                                break;
-                            case PICKUP_ALL:
-                                click = ClickType.DOUBLE_CLICK;
-                                action = InventoryAction.NOTHING;
-                                if (packetplayinwindowclick.b() >= 0 && !this.player.inventory.getCarried().isEmpty()) {
-                                    ItemStack cursor = this.player.inventory.getCarried();
-                                    action = InventoryAction.NOTHING;
-                                    // Quick check for if we have any of the item
-                                    if (inventory.getTopInventory().contains(org.bukkit.Material.getMaterial(Item.getId(cursor.getItem()))) || inventory.getBottomInventory().contains(org.bukkit.Material.getMaterial(Item.getId(cursor.getItem())))) {
-                                        action = InventoryAction.COLLECT_TO_CURSOR;
-                                    }
-                                }
-                                break;
-                            default:
-                                break;
-                        }
-
-                        if (packetplayinwindowclick.f() != InventoryClickType.QUICK_CRAFT) {
-                            if (click == ClickType.NUMBER_KEY) {
-                                event = new InventoryClickEvent(inventory, type, packetplayinwindowclick.b(), click, action, packetplayinwindowclick.c());
-                            } else {
-                                event = new InventoryClickEvent(inventory, type, packetplayinwindowclick.b(), click, action);
-                            }
-
-                            org.bukkit.inventory.Inventory top = inventory.getTopInventory();
-                            if (packetplayinwindowclick.b() == 0 && top instanceof CraftingInventory) {
-                                org.bukkit.inventory.Recipe recipe = ((CraftingInventory) top).getRecipe();
-                                if (recipe != null) {
-                                    if (click == ClickType.NUMBER_KEY) {
-                                        event = new CraftItemEvent(recipe, inventory, type, packetplayinwindowclick.b(), click, action, packetplayinwindowclick.c());
-                                    } else {
-                                        event = new CraftItemEvent(recipe, inventory, type, packetplayinwindowclick.b(), click, action);
-                                    }
-                                }
-                            }
-
-                            event.setCancelled(cancelled);
-                            Container oldContainer = this.player.activeContainer; // SPIGOT-1224
-                            server.getPluginManager().callEvent(event);
-                            if (this.player.activeContainer != oldContainer) {
-                                return;
-                            }
-
-                            switch (event.getResult()) {
-                                case ALLOW:
-                                case DEFAULT:
-                                    itemstack = this.player.activeContainer.a(packetplayinwindowclick.b(), packetplayinwindowclick.c(), packetplayinwindowclick.f(), this.player);
-                                    break;
-                                case DENY:
-                                    /* Needs enum constructor in InventoryAction
-                                    if (action.modifiesOtherSlots()) {
-
-                                    } else {
-                                        if (action.modifiesCursor()) {
-                                            this.player.playerConnection.sendPacket(new Packet103SetSlot(-1, -1, this.player.inventory.getCarried()));
-                                        }
-                                        if (action.modifiesClicked()) {
-                                            this.player.playerConnection.sendPacket(new Packet103SetSlot(this.player.activeContainer.windowId, packet102windowclick.slot, this.player.activeContainer.getSlot(packet102windowclick.slot).getItem()));
-                                        }
-                                    }*/
-                                    switch (action) {
-                                        // Modified other slots
-                                        case PICKUP_ALL:
-                                        case MOVE_TO_OTHER_INVENTORY:
-                                        case HOTBAR_MOVE_AND_READD:
-                                        case HOTBAR_SWAP:
-                                        case COLLECT_TO_CURSOR:
-                                        case UNKNOWN:
-                                            this.player.updateInventory(this.player.activeContainer);
-                                            break;
-                                        // Modified cursor and clicked
-                                        case PICKUP_SOME:
-                                        case PICKUP_HALF:
-                                        case PICKUP_ONE:
-                                        case PLACE_ALL:
-                                        case PLACE_SOME:
-                                        case PLACE_ONE:
-                                        case SWAP_WITH_CURSOR:
-                                            this.player.playerConnection.sendPacket(new PacketPlayOutSetSlot(-1, -1, this.player.inventory.getCarried()));
-                                            this.player.playerConnection.sendPacket(new PacketPlayOutSetSlot(this.player.activeContainer.windowId, packetplayinwindowclick.b(), this.player.activeContainer.getSlot(packetplayinwindowclick.b()).getItem()));
-                                            break;
-                                        // Modified clicked only
-                                        case DROP_ALL_SLOT:
-                                        case DROP_ONE_SLOT:
-                                            this.player.playerConnection.sendPacket(new PacketPlayOutSetSlot(this.player.activeContainer.windowId, packetplayinwindowclick.b(), this.player.activeContainer.getSlot(packetplayinwindowclick.b()).getItem()));
-                                            break;
-                                        // Modified cursor only
-                                        case DROP_ALL_CURSOR:
-                                        case DROP_ONE_CURSOR:
-                                        case CLONE_STACK:
-                                            this.player.playerConnection.sendPacket(new PacketPlayOutSetSlot(-1, -1, this.player.inventory.getCarried()));
-                                            break;
-                                        // Nothing
-                                        case NOTHING:
-                                            break;
-                                    }
-                                    return;
-                            }
-
-                            if (event instanceof CraftItemEvent) {
-                                // Need to update the inventory on crafting to
-                                // correctly support custom recipes
-                                player.updateInventory(player.activeContainer);
-                            }
-                        }
-                        // CraftBukkit end
-        """);
+        PlayerConnectionEdits.handleLegacyInventoryClick(source);
         source.insert("after PlayerConnection/a(PacketPlayInEnchantItem)/call x", """
                 if (this.player.isFrozen()) return; // CraftBukkit
         """);
@@ -1390,29 +847,8 @@ public final class PlayerConnection implements SourceMixin {
         source.replace("after PlayerConnection/a(PacketPlayInUpdateSign)/i", "after PlayerConnection/a(PacketPlayInUpdateSign)/assignment", """
                         lines[i] = EnumChatFormat.a(new ChatComponentText(EnumChatFormat.a(astring[i])).toPlainText());
         """);
-        source.insert("after PlayerConnection/a(PacketPlayInUpdateSign)/for_loop", """
-                    SignChangeEvent event = new SignChangeEvent((org.bukkit.craftbukkit.block.CraftBlock) player.getWorld().getBlockAt(x, y, z), this.server.getPlayer(this.player), lines);
-                    this.server.getPluginManager().callEvent(event);
-
-                    if (!event.isCancelled()) {
-                        System.arraycopy(org.bukkit.craftbukkit.block.CraftSign.sanitizeLines(event.getLines()), 0, tileentitysign.lines, 0, 4);
-                        tileentitysign.isEditable = false;
-                     }
-                    // CraftBukkit end
-        """);
-        source.replace("after PlayerConnection/a(PacketPlayInAbilities)/call x", "tail PlayerConnection/a(PacketPlayInAbilities)", """
-                // CraftBukkit start
-                if (this.player.abilities.canFly && this.player.abilities.isFlying != packetplayinabilities.isFlying()) {
-                    PlayerToggleFlightEvent event = new PlayerToggleFlightEvent(this.server.getPlayer(this.player), packetplayinabilities.isFlying());
-                    this.server.getPluginManager().callEvent(event);
-                    if (!event.isCancelled()) {
-                        this.player.abilities.isFlying = packetplayinabilities.isFlying(); // Actually set the player's flying status
-                    } else {
-                        this.player.updateAbilities(); // Tell the player their ability was reverted
-                    }
-                }
-                // CraftBukkit end
-        """);
+        PlayerConnectionEdits.fireSignChangeEvent(source);
+        PlayerConnectionEdits.fireFlightEvent(source, "after PlayerConnection/a(PacketPlayInAbilities)/call x", "tail PlayerConnection/a(PacketPlayInAbilities)");
         source.insert("after PlayerConnection/a(PacketPlayInTabComplete)/call x", """
                 // CraftBukkit start
                 if (chatSpamField.addAndGet(this, 10) > 500 && !this.minecraftServer.getPlayerList().isOp(this.player.getProfile())) {

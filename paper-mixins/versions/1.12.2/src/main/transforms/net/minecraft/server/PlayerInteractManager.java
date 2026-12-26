@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.PlayerInteractManagerEdits;
 
 public final class PlayerInteractManager implements SourceMixin {
 
@@ -62,28 +63,7 @@ public final class PlayerInteractManager implements SourceMixin {
                         // Allow fire punching to be blocked
                         this.world.douseFire((EntityHuman) null, blockposition, enumdirection);
         """);
-        source.insert("after PlayerInteractManager/a(BlockPosition, EnumDirection)/if [8/9]", """
-
-                    if (event.useItemInHand() == Event.Result.DENY) {
-                        // If we 'insta destroyed' then the client needs to be informed.
-                        if (f > 1.0f) {
-                            ((EntityPlayer) this.player).playerConnection.sendPacket(new PacketPlayOutBlockChange(this.world, blockposition));
-                        }
-                        return;
-                    }
-                    org.bukkit.event.block.BlockDamageEvent blockEvent = CraftEventFactory.callBlockDamageEvent(this.player, blockposition.getX(), blockposition.getY(), blockposition.getZ(), this.player.inventory.getItemInHand(), f >= 1.0f);
-
-                    if (blockEvent.isCancelled()) {
-                        // Let the client know the block still exists
-                        ((EntityPlayer) this.player).playerConnection.sendPacket(new PacketPlayOutBlockChange(this.world, blockposition));
-                        return;
-                    }
-
-                    if (blockEvent.getInstaBreak()) {
-                        f = 2.0f;
-                    }
-                    // CraftBukkit end
-        """);
+        PlayerInteractManagerEdits.fireBlockDamageEvent(source);
         source.insert("after PlayerInteractManager/a(BlockPosition, EnumDirection)/call getId", """
                         this.player.playerConnection.sendPacket(new PacketPlayOutBlockChange(world, blockposition)); // Paper - MC-54026 - backport from 1.13
         """);

@@ -2,33 +2,13 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.WorldGenRegionEdits;
 
 public final class WorldGenRegion implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("before WorldGenRegion/getBlockState(BlockPos)", """
-            // Paper start - if loaded util
-            @Nullable
-            @Override
-            public ChunkAccess getChunkIfLoadedImmediately(int x, int z) {
-                return this.getChunk(x, z, ChunkStatus.FULL, false);
-            }
-
-            @Override
-            public final BlockState getBlockStateIfLoaded(BlockPos blockposition) {
-                ChunkAccess chunk = this.getChunkIfLoadedImmediately(blockposition.getX() >> 4, blockposition.getZ() >> 4);
-                return chunk == null ? null : chunk.getBlockState(blockposition);
-            }
-
-            @Override
-            public final FluidState getFluidIfLoaded(BlockPos blockposition) {
-                ChunkAccess chunk = this.getChunkIfLoadedImmediately(blockposition.getX() >> 4, blockposition.getZ() >> 4);
-                return chunk == null ? null : chunk.getFluidState(blockposition);
-            }
-            // Paper end
-
-        """);
+        WorldGenRegionEdits.addLoadedBlockAccess(source);
         //? if >= 1.19.4 {
         source.insert("before WorldGenRegion/destroyBlock(BlockPos, boolean, Entity, int)/if [2/2]", """
                     if (drop) LOGGER.warn("Potential async entity add during worldgen", new Throwable()); // Paper - log when this happens

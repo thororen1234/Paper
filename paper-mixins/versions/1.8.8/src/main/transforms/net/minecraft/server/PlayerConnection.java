@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.PlayerConnectionEdits;
 
 public final class PlayerConnection implements SourceMixin {
 
@@ -532,31 +533,7 @@ public final class PlayerConnection implements SourceMixin {
                 // CraftBukkit end
                 if (this.player.dead || this.player.getChatFlags() == EntityHuman.EnumChatVisibility.HIDDEN) { // CraftBukkit - dead men tell no tales
         """);
-        source.replace("after PlayerConnection/a(PacketPlayInChat)/call charAt", "before PlayerConnection/a(PacketPlayInChat)/return", """
-                            // CraftBukkit start - threadsafety
-                            if (!isSync) {
-                                Waitable waitable = new Waitable() {
-                                    @Override
-                                    protected Object evaluate() {
-                                        PlayerConnection.this.disconnect("Illegal characters in chat");
-                                        return null;
-                                    }
-                                };
-
-                                this.minecraftServer.processQueue.add(waitable);
-
-                                try {
-                                    waitable.get();
-                                } catch (InterruptedException e) {
-                                    Thread.currentThread().interrupt();
-                                } catch (ExecutionException e) {
-                                    throw new RuntimeException(e);
-                                }
-                            } else {
-                                this.disconnect("Illegal characters in chat");
-                            }
-                            // CraftBukkit end
-        """);
+        PlayerConnectionEdits.validateLegacyChat(source);
         source.replace("before PlayerConnection/a(PacketPlayInChat)/call startsWith", "after PlayerConnection/a(PacketPlayInChat)/call handleCommand", """
                     // CraftBukkit start
                     if (isSync) {
@@ -590,44 +567,7 @@ public final class PlayerConnection implements SourceMixin {
                         this.chat(s, true);
                         // CraftBukkit end - the below is for reference. :)
         """);
-        source.replace("before PlayerConnection/a(PacketPlayInChat)/plus_assignment", "tail PlayerConnection/a(PacketPlayInChat)/block [8/8]", """
-                    // Spigot start - spam exclusions
-                    boolean counted = true;
-                    for ( String exclude : org.spigotmc.SpigotConfig.spamExclusions )
-                    {
-                        if ( exclude != null && s.startsWith( exclude ) )
-                        {
-                            counted = false;
-                            break;
-                        }
-                    }
-                    // Spigot end
-                    // CraftBukkit start - replaced with thread safe throttle
-                    // this.chatThrottle += 20;
-                    if (counted && chatSpamField.addAndGet(this, 20) > 200 && !this.minecraftServer.getPlayerList().isOp(this.player.getProfile())) { // Spigot
-                        if (!isSync) {
-                            Waitable waitable = new Waitable() {
-                                @Override
-                                protected Object evaluate() {
-                                    PlayerConnection.this.disconnect("disconnect.spam");
-                                    return null;
-                                }
-                            };
-
-                            this.minecraftServer.processQueue.add(waitable);
-
-                            try {
-                                waitable.get();
-                            } catch (InterruptedException e) {
-                                Thread.currentThread().interrupt();
-                            } catch (ExecutionException e) {
-                                throw new RuntimeException(e);
-                            }
-                        } else {
-                            this.disconnect("disconnect.spam");
-                        }
-                        // CraftBukkit end
-        """);
+        PlayerConnectionEdits.filterLegacySpam(source);
         source.replace("before PlayerConnection/handleCommand(String)", "tail PlayerConnection/handleCommand(String)", """
             // CraftBukkit start - add method
             public void chat(String s, boolean async) {
@@ -790,31 +730,7 @@ public final class PlayerConnection implements SourceMixin {
                 if (event.isCancelled()) return;
                 // CraftBukkit end
         """);
-        source.insert("after PlayerConnection/a(PacketPlayInEntityAction)/call u", """
-                // CraftBukkit start
-                if (this.player.dead) return;
-                switch (packetplayinentityaction.b()) {
-                    case START_SNEAKING:
-                    case STOP_SNEAKING:
-                        PlayerToggleSneakEvent event = new PlayerToggleSneakEvent(this.getPlayer(), packetplayinentityaction.b() == PacketPlayInEntityAction.EnumPlayerAction.START_SNEAKING);
-                        this.server.getPluginManager().callEvent(event);
-
-                        if (event.isCancelled()) {
-                            return;
-                        }
-                        break;
-                    case START_SPRINTING:
-                    case STOP_SPRINTING:
-                        PlayerToggleSprintEvent e2 = new PlayerToggleSprintEvent(this.getPlayer(), packetplayinentityaction.b() == PacketPlayInEntityAction.EnumPlayerAction.START_SPRINTING);
-                        this.server.getPluginManager().callEvent(e2);
-
-                        if (e2.isCancelled()) {
-                            return;
-                        }
-                        break;
-                }
-                // CraftBukkit end
-        """);
+        PlayerConnectionEdits.fireToggleEvents(source, "after PlayerConnection/a(PacketPlayInEntityAction)/call u");
         source.replace("after PlayerConnection/a(PacketPlayInEntityAction)/call a", "after PlayerConnection/a(PacketPlayInEntityAction)/assignment", """
                     // this.checkMovement = false; // CraftBukkit - this is handled in teleport
         """);
@@ -1192,47 +1108,7 @@ public final class PlayerConnection implements SourceMixin {
                     // CraftBukkit - Add invalidItems check
                     boolean flag2 = itemstack == null || itemstack.getItem() != null && (!invalidItems.contains(Item.getId(itemstack.getItem())) || !org.spigotmc.SpigotConfig.filterCreativeItems); // Spigot
         """);
-        source.insert("after PlayerConnection/a(PacketPlayInSetCreativeSlot)/flag3", """
-                    // CraftBukkit start - Call click event
-                    if (flag || (flag1 && !ItemStack.matches(this.player.defaultContainer.getSlot(packetplayinsetcreativeslot.a()).getItem(), packetplayinsetcreativeslot.getItemStack()))) { // Insist on valid slot
-
-                        org.bukkit.entity.HumanEntity player = this.player.getBukkitEntity();
-                        InventoryView inventory = new CraftInventoryView(player, player.getInventory(), this.player.defaultContainer);
-                        org.bukkit.inventory.ItemStack item = CraftItemStack.asBukkitCopy(packetplayinsetcreativeslot.getItemStack());
-
-                        SlotType type = SlotType.QUICKBAR;
-                        if (flag) {
-                            type = SlotType.OUTSIDE;
-                        } else if (packetplayinsetcreativeslot.a() < 36) {
-                            if (packetplayinsetcreativeslot.a() >= 5 && packetplayinsetcreativeslot.a() < 9) {
-                                type = SlotType.ARMOR;
-                            } else {
-                                type = SlotType.CONTAINER;
-                            }
-                        }
-                        InventoryCreativeEvent event = new InventoryCreativeEvent(inventory, type, flag ? -999 : packetplayinsetcreativeslot.a(), item);
-                        server.getPluginManager().callEvent(event);
-
-                        itemstack = CraftItemStack.asNMSCopy(event.getCursor());
-
-                        switch (event.getResult()) {
-                        case ALLOW:
-                            // Plugin cleared the id / stacksize checks
-                            flag2 = flag3 = true;
-                            break;
-                        case DEFAULT:
-                            break;
-                        case DENY:
-                            // Reset the slot
-                            if (packetplayinsetcreativeslot.a() >= 0) {
-                                this.player.playerConnection.sendPacket(new PacketPlayOutSetSlot(this.player.defaultContainer.windowId, packetplayinsetcreativeslot.a(), this.player.defaultContainer.getSlot(packetplayinsetcreativeslot.a()).getItem()));
-                                this.player.playerConnection.sendPacket(new PacketPlayOutSetSlot(-1, -1, null));
-                            }
-                            return;
-                        }
-                    }
-                    // CraftBukkit end
-        """);
+        PlayerConnectionEdits.fireLegacyCreativeClick(source);
         source.insert("head PlayerConnection/a(PacketPlayInTransaction)", """
                 if (this.player.dead) return; // CraftBukkit
         """);
@@ -1254,29 +1130,8 @@ public final class PlayerConnection implements SourceMixin {
         source.replace("after PlayerConnection/a(PacketPlayInUpdateSign)/i", "after PlayerConnection/a(PacketPlayInUpdateSign)/assignment", """
                         lines[i] = EnumChatFormat.a(aichatbasecomponent[i].c());
         """);
-        source.insert("after PlayerConnection/a(PacketPlayInUpdateSign)/for_loop", """
-                    SignChangeEvent event = new SignChangeEvent((org.bukkit.craftbukkit.block.CraftBlock) player.getWorld().getBlockAt(x, y, z), this.server.getPlayer(this.player), lines);
-                    this.server.getPluginManager().callEvent(event);
-
-                    if (!event.isCancelled()) {
-                        System.arraycopy(org.bukkit.craftbukkit.block.CraftSign.sanitizeLines(event.getLines()), 0, tileentitysign.lines, 0, 4);
-                        tileentitysign.isEditable = false;
-                     }
-                    // CraftBukkit end
-        """);
-        source.replace("after PlayerConnection/a(PacketPlayInAbilities)/call u", "tail PlayerConnection/a(PacketPlayInAbilities)", """
-                // CraftBukkit start
-                if (this.player.abilities.canFly && this.player.abilities.isFlying != packetplayinabilities.isFlying()) {
-                    PlayerToggleFlightEvent event = new PlayerToggleFlightEvent(this.server.getPlayer(this.player), packetplayinabilities.isFlying());
-                    this.server.getPluginManager().callEvent(event);
-                    if (!event.isCancelled()) {
-                        this.player.abilities.isFlying = packetplayinabilities.isFlying(); // Actually set the player's flying status
-                    } else {
-                        this.player.updateAbilities(); // Tell the player their ability was reverted
-                    }
-                }
-                // CraftBukkit end
-        """);
+        PlayerConnectionEdits.fireSignChangeEvent(source);
+        PlayerConnectionEdits.fireFlightEvent(source, "after PlayerConnection/a(PacketPlayInAbilities)/call u", "tail PlayerConnection/a(PacketPlayInAbilities)");
         source.insert("after PlayerConnection/a(PacketPlayInTabComplete)/call u", """
                 // CraftBukkit start
                 if (chatSpamField.addAndGet(this, 10) > 500 && !this.minecraftServer.getPlayerList().isOp(this.player.getProfile())) {

@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.WorldEdits;
 
 public final class World implements SourceMixin {
 
@@ -476,22 +477,7 @@ public final class World implements SourceMixin {
                     // Paper end
                     //this.tileEntityList.removeAll(this.tileEntityListUnload); // Paper - remove unused list
         """);
-        source.replace("before World/tickBlockEntities()/iterator", "after World/tickBlockEntities()/call next", """
-                // Spigot start
-                // Iterator iterator = this.tileEntityListTick.iterator();
-                int tilesThisCycle = 0;
-                for (tileTickPosition = 0; tileTickPosition < tileEntityListTick.size(); tileTickPosition++) { // Paper - Disable tick limiters
-                    tileTickPosition = (tileTickPosition < tileEntityListTick.size()) ? tileTickPosition : 0;
-                    TileEntity tileentity = (TileEntity) this.tileEntityListTick.get(tileTickPosition);
-                    // Spigot start
-                    if (tileentity == null) {
-                        getServer().getLogger().severe("Spigot has detected a null entity and has removed it, preventing a crash");
-                        tilesThisCycle--;
-                        this.tileEntityListTick.remove(tileTickPosition--);
-                        continue;
-                    }
-                    // Spigot end
-        """);
+        WorldEdits.tickTileEntities(source, "before World/tickBlockEntities()/iterator", "after World/tickBlockEntities()/call next");
         source.insert("before World/tickBlockEntities()/call getBlock", """
                                 tileentity.tickTimer.startTiming(); // Spigot
         """);

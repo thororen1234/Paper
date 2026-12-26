@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityWolfEdits;
 
 public final class EntityWolf implements SourceMixin {
 
@@ -17,24 +18,7 @@ public final class EntityWolf implements SourceMixin {
         source.replace("EntityWolf/initPathfinder()/new_array", """
                 this.targetSelector.a(3, (new PathfinderGoalHurtByTarget(this, new Class[0])).a(new Class[0])); // CraftBukkit - decompile error
         """);
-        source.insert("after EntityWolf/initAttributes()", """
-
-            // CraftBukkit - add overriden version
-            @Override
-            public boolean setGoalTarget(EntityLiving entityliving, org.bukkit.event.entity.EntityTargetEvent.TargetReason reason, boolean fire) {
-                if (!super.setGoalTarget(entityliving, reason, fire)) {
-                    return false;
-                }
-                entityliving = getGoalTarget();
-                if (entityliving == null) {
-                    this.setAngry(false);
-                } else if (!this.isTamed()) {
-                    this.setAngry(true);
-                }
-                return true;
-            }
-            // CraftBukkit end
-        """);
+        EntityWolfEdits.overrideGoalTarget(source);
         source.insert("before EntityWolf/a(NBTTagCompound)/if", """
                 // CraftBukkit start - moved from below, SPIGOT-4893
                 if (this.getGoalTarget() == null && this.isAngry()) {

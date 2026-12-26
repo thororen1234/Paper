@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ChunkHolderEdits;
 
 public final class ChunkHolder implements SourceMixin {
 
@@ -16,102 +17,7 @@ public final class ChunkHolder implements SourceMixin {
         source.replace("ChunkHolder/onLevelChange", """
             // Paper - rewrite chunk system
         """);
-        source.replace("before ChunkHolder/wasAccessibleSinceLastSave", "after ChunkHolder/saveSync", """
-            // Paper - rewrite chunk system
-
-            // Paper start - rewrite chunk system
-            private ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder newChunkHolder;
-
-            private static final ServerPlayer[] EMPTY_PLAYER_ARRAY = new ServerPlayer[0];
-            private final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerPlayer> playersSentChunkTo = new ca.spottedleaf.moonrise.common.list.ReferenceList<>(EMPTY_PLAYER_ARRAY);
-
-            private ChunkMap getChunkMap() {
-                return (ChunkMap)this.playerProvider;
-            }
-
-            @Override
-            public final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder moonrise$getRealChunkHolder() {
-                return this.newChunkHolder;
-            }
-
-            @Override
-            public final void moonrise$setRealChunkHolder(final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder newChunkHolder) {
-                this.newChunkHolder = newChunkHolder;
-            }
-
-            @Override
-            public final void moonrise$addReceivedChunk(final ServerPlayer player) {
-                if (!this.playersSentChunkTo.add(player)) {
-                    throw new IllegalStateException("Already sent chunk " + this.pos + " in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(this.getChunkMap().level) + "' to player " + player);
-                }
-            }
-
-            @Override
-            public final void moonrise$removeReceivedChunk(final ServerPlayer player) {
-                if (!this.playersSentChunkTo.remove(player)) {
-                    throw new IllegalStateException("Already sent chunk " + this.pos + " in world '" + ca.spottedleaf.moonrise.common.util.WorldUtil.getWorldName(this.getChunkMap().level) + "' to player " + player);
-                }
-            }
-
-            @Override
-            public final boolean moonrise$hasChunkBeenSent() {
-                return this.playersSentChunkTo.size() != 0;
-            }
-
-            @Override
-            public final boolean moonrise$hasChunkBeenSent(final ServerPlayer to) {
-                return this.playersSentChunkTo.contains(to);
-            }
-
-            @Override
-            public final List<ServerPlayer> moonrise$getPlayers(final boolean onlyOnWatchDistanceEdge) {
-                final List<ServerPlayer> ret = new java.util.ArrayList<>();
-                final ServerPlayer[] raw = this.playersSentChunkTo.getRawDataUnchecked();
-                for (int i = 0, len = this.playersSentChunkTo.size(); i < len; ++i) {
-                    final ServerPlayer player = raw[i];
-                    if (onlyOnWatchDistanceEdge && !((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.getChunkMap().level).moonrise$getPlayerChunkLoader().isChunkSent(player, this.pos.x, this.pos.z, onlyOnWatchDistanceEdge)) {
-                        continue;
-                    }
-                    ret.add(player);
-                }
-
-                return ret;
-            }
-
-            @Override
-            public final LevelChunk moonrise$getFullChunk() {
-                if (this.newChunkHolder.isFullChunkReady()) {
-                    if (this.newChunkHolder.getCurrentChunk() instanceof LevelChunk levelChunk) {
-                        return levelChunk;
-                    } // else: race condition: chunk unload
-                }
-                return null;
-            }
-
-            private boolean isRadiusLoaded(final int radius) {
-                final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager manager = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.getChunkMap().level).moonrise$getChunkTaskScheduler()
-                    .chunkHolderManager;
-                final ChunkPos pos = this.pos;
-                final int chunkX = pos.x;
-                final int chunkZ = pos.z;
-                for (int dz = -radius; dz <= radius; ++dz) {
-                    for (int dx = -radius; dx <= radius; ++dx) {
-                        if ((dx | dz) == 0) {
-                            continue;
-                        }
-
-                        final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder holder = manager.getChunkHolder(dx + chunkX, dz + chunkZ);
-
-                        if (holder == null || !holder.isFullChunkReady()) {
-                            return false;
-                        }
-                    }
-                }
-
-                return true;
-            }
-            // Paper end - rewrite chunk system
-        """);
+        ChunkHolderEdits.addChunkSystemState(source, "before ChunkHolder/wasAccessibleSinceLastSave", "after ChunkHolder/saveSync");
         source.replace("before ChunkHolder/<init>(ChunkPos, int, LevelHeightAccessor, LevelLightEngine, ChunkHolder.LevelChangeListener, ChunkHolder.PlayerProvider)/access fullChunkFuture", "after ChunkHolder/<init>(ChunkPos, int, LevelHeightAccessor, LevelLightEngine, ChunkHolder.LevelChangeListener, ChunkHolder.PlayerProvider)/access entityTickingChunkFuture", """
                 // Paper - rewrite chunk system
         """);

@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.PlayerInteractManagerEdits;
 
 public final class PlayerInteractManager implements SourceMixin {
 
@@ -134,60 +135,7 @@ public final class PlayerInteractManager implements SourceMixin {
                 org.bukkit.block.Block bblock = CraftBlock.at(world, blockposition);
                 BlockBreakEvent event = null;
         """);
-        source.replace("PlayerInteractManager/breakBlock(BlockPosition)/call getItem", """
-                if (this.player instanceof EntityPlayer) {
-                    // Sword + Creative mode pre-cancel
-                    boolean isSwordNoBreak = !this.player.getItemInMainHand().getItem().a(iblockdata, this.world, blockposition, (EntityHuman) this.player);
-
-                    // Tell client the block is gone immediately then process events
-                    // Don't tell the client if its a creative sword break because its not broken!
-                    if (world.getTileEntity(blockposition) == null && !isSwordNoBreak) {
-                        PacketPlayOutBlockChange packet = new PacketPlayOutBlockChange(this.world, blockposition);
-                        packet.block = Blocks.AIR.getBlockData();
-                        this.player.playerConnection.sendPacket(packet);
-                    }
-
-                    event = new BlockBreakEvent(bblock, this.player.getBukkitEntity());
-
-                    // Sword + Creative mode pre-cancel
-                    event.setCancelled(isSwordNoBreak);
-
-                    // Calculate default block experience
-                    IBlockData nmsData = this.world.getType(blockposition);
-                    Block nmsBlock = nmsData.getBlock();
-
-                    ItemStack itemstack = this.player.getEquipment(EnumItemSlot.MAINHAND);
-
-                    if (nmsBlock != null && !event.isCancelled() && !this.isCreative() && this.player.hasBlock(nmsBlock.getBlockData())) {
-                        event.setExpToDrop(nmsBlock.getExpDrop(nmsData, this.world, blockposition, itemstack));
-                    }
-
-                    this.world.getServer().getPluginManager().callEvent(event);
-
-                    if (event.isCancelled()) {
-                        if (isSwordNoBreak) {
-                            return false;
-                        }
-                        // Let the client know the block still exists
-                        this.player.playerConnection.sendPacket(new PacketPlayOutBlockChange(this.world, blockposition));
-
-                        // Brute force all possible updates
-                        for (EnumDirection dir : EnumDirection.values()) {
-                            this.player.playerConnection.sendPacket(new PacketPlayOutBlockChange(world, blockposition.shift(dir)));
-                        }
-
-                        // Update any tile entity data for this block
-                        TileEntity tileentity = this.world.getTileEntity(blockposition);
-                        if (tileentity != null) {
-                            this.player.playerConnection.sendPacket(tileentity.getUpdatePacket());
-                        }
-                        return false;
-                    }
-                }
-                // CraftBukkit end
-
-                if (false && !this.player.getItemInMainHand().getItem().a(iblockdata, (World) this.world, blockposition, (EntityHuman) this.player)) { // CraftBukkit - false
-        """);
+        PlayerInteractManagerEdits.fireBreakEvent(source);
         source.insert("before PlayerInteractManager/breakBlock(BlockPosition)/tileentity", """
                     iblockdata = this.world.getType(blockposition); // CraftBukkit - update state from plugins
                     if (iblockdata.isAir()) return false; // CraftBukkit - A plugin set block to air without cancelling

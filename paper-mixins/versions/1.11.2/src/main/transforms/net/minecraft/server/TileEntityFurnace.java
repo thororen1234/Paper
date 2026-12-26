@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.TileEntityFurnaceEdits;
 
 public final class TileEntityFurnace implements SourceMixin {
 
@@ -102,33 +103,7 @@ public final class TileEntityFurnace implements SourceMixin {
                         // CraftBukkit - consider resultant count instead of current count
                         return itemstack1.isEmpty() ? true : (!itemstack1.doMaterialsMatch(itemstack) ? false : (itemstack1.getCount() + itemstack.getCount() <= this.getMaxStackSize() && itemstack1.getCount() + itemstack.getCount() < itemstack1.getMaxStackSize() ? true : itemstack1.getCount() + itemstack.getCount() <= itemstack.getMaxStackSize()));
         """);
-        source.insert("before TileEntityFurnace/burn()/if [2/4]", """
-                    // CraftBukkit start - fire FurnaceSmeltEvent
-                    CraftItemStack source = CraftItemStack.asCraftMirror(itemstack);
-                    org.bukkit.inventory.ItemStack result = CraftItemStack.asBukkitCopy(itemstack1);
-
-                    FurnaceSmeltEvent furnaceSmeltEvent = new FurnaceSmeltEvent(this.world.getWorld().getBlockAt(position.getX(), position.getY(), position.getZ()), source, result);
-                    this.world.getServer().getPluginManager().callEvent(furnaceSmeltEvent);
-
-                    if (furnaceSmeltEvent.isCancelled()) {
-                        return;
-                    }
-
-                    result = furnaceSmeltEvent.getResult();
-                    itemstack1 = CraftItemStack.asNMSCopy(result);
-
-                    if (!itemstack1.isEmpty()) {
-                        if (itemstack2.isEmpty()) {
-                            this.items.set(2, itemstack1.cloneItemStack());
-                        } else if (CraftItemStack.asCraftMirror(itemstack2).isSimilar(result)) {
-                            itemstack2.add(itemstack1.getCount());
-                        } else {
-                            return;
-                        }
-                    }
-
-                    /*
-        """);
+        TileEntityFurnaceEdits.fireSmeltEvent(source, "before TileEntityFurnace/burn()/if [2/4]");
         source.insert("after TileEntityFurnace/burn()/if [2/3]", """
                     */
                     // CraftBukkit end

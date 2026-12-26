@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.WorldServerEdits;
 
 public final class WorldServer implements SourceMixin {
 
@@ -449,25 +450,7 @@ public final class WorldServer implements SourceMixin {
                 */
                 // CraftBukkit end
         """);
-        source.insert("before WorldServer/b(WorldSettings)/not_equal_to", """
-                    // CraftBukkit start
-                    if (this.generator != null) {
-                        Random rand = new Random(this.getSeed());
-                        org.bukkit.Location spawn = this.generator.getFixedSpawnLocation(((WorldServer) this).getWorld(), rand);
-
-                        if (spawn != null) {
-                            if (spawn.getWorld() != ((WorldServer) this).getWorld()) {
-                                throw new IllegalStateException("Cannot set spawn point for " + this.worldData.getName() + " to be in another world (" + spawn.getWorld().getName() + ")");
-                            } else {
-                                this.worldData.setSpawn(new BlockPosition(spawn.getBlockX(), spawn.getBlockY(), spawn.getBlockZ()));
-                                this.isLoading = false;
-                                return;
-                            }
-                        }
-                    }
-                    // CraftBukkit end
-
-        """);
+        WorldServerEdits.useCustomGenerator(source);
         source.replace("before WorldServer/b(WorldSettings)/while_loop", "after WorldServer/b(WorldSettings)/call canSpawn", """
                     while (!this.canSpawn(i, k)) { // CraftBukkit - use our own canSpawn
         """);

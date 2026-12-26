@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityPlayerEdits;
 
 public final class EntityPlayer implements SourceMixin {
 
@@ -271,64 +272,12 @@ public final class EntityPlayer implements SourceMixin {
                     // CraftBukkit end
 
         """);
-        source.insert("before EntityPlayer/playerTick()/catch", """
-                    // CraftBukkit start - initialize oldLevel and fire PlayerLevelChangeEvent
-                    if (this.oldLevel == -1) {
-                        this.oldLevel = this.expLevel;
-                    }
-
-                    if (this.oldLevel != this.expLevel) {
-                        CraftEventFactory.callPlayerLevelChangeEvent(this.world.getServer().getPlayer((EntityPlayer) this), this.oldLevel, this.expLevel);
-                        this.oldLevel = this.expLevel;
-                    }
-                    // CraftBukkit end
-        """);
+        EntityPlayerEdits.fireLevelChangeEvent(source, "before EntityPlayer/playerTick()/catch");
         source.replace("head EntityPlayer/a(IScoreboardCriteria, int)", "after EntityPlayer/a(IScoreboardCriteria, int)/call getName", """
                 // CraftBukkit - Use our scores instead
                 this.world.getServer().getScoreboardManager().getScoreboardScores(iscoreboardcriteria, this.getName(), (scoreboardscore) -> {
         """);
-        source.insert("before EntityPlayer/die(DamageSource)", """
-            // Paper start - process inventory
-            private static void processKeep(org.bukkit.event.entity.PlayerDeathEvent event, NonNullList<ItemStack> inv) {
-                List<org.bukkit.inventory.ItemStack> itemsToKeep = event.getItemsToKeep();
-                if (inv == null) {
-                    // remainder of items left in toKeep - plugin added stuff on death that wasn't in the initial loot?
-                    if (!itemsToKeep.isEmpty()) {
-                        for (org.bukkit.inventory.ItemStack itemStack : itemsToKeep) {
-                            event.getEntity().getInventory().addItem(itemStack);
-                        }
-                    }
-
-                    return;
-                }
-
-                for (int i = 0; i < inv.size(); ++i) {
-                    ItemStack item = inv.get(i);
-                    if (EnchantmentManager.shouldNotDrop(item) || itemsToKeep.isEmpty() || item.isEmpty()) {
-                        inv.set(i, ItemStack.NULL_ITEM);
-                        continue;
-                    }
-
-                    final org.bukkit.inventory.ItemStack bukkitStack = item.getBukkitStack();
-                    boolean keep = false;
-                    final Iterator<org.bukkit.inventory.ItemStack> iterator = itemsToKeep.iterator();
-                    while (iterator.hasNext()) {
-                        final org.bukkit.inventory.ItemStack itemStack = iterator.next();
-                        if (bukkitStack.equals(itemStack)) {
-                            iterator.remove();
-                            keep = true;
-                            break;
-                        }
-                    }
-
-                    if (!keep) {
-                        inv.set(i, ItemStack.NULL_ITEM);
-                    }
-                }
-            }
-            // Paper end
-
-        """);
+        EntityPlayerEdits.processDeathInventory(source);
         source.insert("after EntityPlayer/die(DamageSource)/flag", """
                 // CraftBukkit start - fire PlayerDeathEvent
                 if (this.dead) {
@@ -703,16 +652,7 @@ public final class EntityPlayer implements SourceMixin {
         source.insert("tail EntityPlayer/triggerHealthUpdate()", """
                 this.lastSentExp = -1; // CraftBukkit - Added to reset
         """);
-        source.insert("after EntityPlayer/triggerHealthUpdate()", """
-
-            // CraftBukkit start - Support multi-line messages
-            public void sendMessage(IChatBaseComponent[] ichatbasecomponent) {
-                for (IChatBaseComponent component : ichatbasecomponent) {
-                    this.sendMessage(component);
-                }
-            }
-            // CraftBukkit end
-        """);
+        EntityPlayerEdits.sendMultilineMessages(source);
         source.replace("before EntityPlayer/copyFrom(EntityPlayer, boolean)/type_cast", "after EntityPlayer/copyFrom(EntityPlayer, boolean)/call addAll", """
                 // this.recipeBook.a((RecipeBook) entityplayer.recipeBook); // CraftBukkit
                 // Paper start - Optimize remove queue - vanilla copies player objects, but CB doesn't. This method currently only

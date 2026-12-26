@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.entity;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityEdits;
 
 public final class Entity implements SourceMixin {
 
@@ -226,33 +227,7 @@ public final class Entity implements SourceMixin {
                     && this.getY() >= this.level.paperConfig.netherVoidTopDamageHeight)) {
                     // Paper end
         """);
-        source.insert("before Entity/move(MoverType, Vec3)", """
-            // Paper start - detailed watchdog information
-            public final Object posLock = new Object(); // Paper - log detailed entity tick information
-
-            private Vec3 moveVector;
-            private double moveStartX;
-            private double moveStartY;
-            private double moveStartZ;
-
-            public final Vec3 getMoveVector() {
-                return this.moveVector;
-            }
-
-            public final double getMoveStartX() {
-                return this.moveStartX;
-            }
-
-            public final double getMoveStartY() {
-                return this.moveStartY;
-            }
-
-            public final double getMoveStartZ() {
-                return this.moveStartZ;
-            }
-            // Paper end - detailed watchdog information
-
-        """);
+        EntityEdits.addWatchdogDetails(source);
         source.replace("head Entity/move(MoverType, Vec3)", "after Entity/move(MoverType, Vec3)/call startTiming", """
                 // Paper start - detailed watchdog information
                 io.papermc.paper.util.TickThread.ensureTickThread("Cannot move an entity off-main");
@@ -278,46 +253,7 @@ public final class Entity implements SourceMixin {
                     }
                     // Paper end
         """);
-        source.replace("before Entity/move(MoverType, Vec3)/iblockdata1", "before Entity/move(MoverType, Vec3)/int_literal", """
-                        // Paper start - remove expensive streams from here
-                        boolean noneMatch = true;
-                        AABB fireSearchBox = this.getBoundingBox().deflate(1.0E-6D);
-                        {
-                            int minX = Mth.floor(fireSearchBox.minX);
-                            int minY = Mth.floor(fireSearchBox.minY);
-                            int minZ = Mth.floor(fireSearchBox.minZ);
-                            int maxX = Mth.floor(fireSearchBox.maxX);
-                            int maxY = Mth.floor(fireSearchBox.maxY);
-                            int maxZ = Mth.floor(fireSearchBox.maxZ);
-                            fire_search_loop:
-                            for (int fz = minZ; fz <= maxZ; ++fz) {
-                                for (int fx = minX; fx <= maxX; ++fx) {
-                                    for (int fy = minY; fy <= maxY; ++fy) {
-                                        net.minecraft.world.level.chunk.LevelChunk chunk = (net.minecraft.world.level.chunk.LevelChunk)this.level.getChunkIfLoadedImmediately(fx >> 4, fz >> 4);
-                                        if (chunk == null) {
-                                            // Vanilla rets an empty stream if all the chunks are not loaded, so noneMatch will be true
-                                            // even if we're in lava/fire
-                                            noneMatch = true;
-                                            break fire_search_loop;
-                                        }
-                                        if (!noneMatch) {
-                                            // don't do get type, we already know we're in fire - we just need to check the chunks
-                                            // loaded state
-                                            continue;
-                                        }
-
-                                        BlockState type = chunk.getBlockStateFinal(fx, fy, fz);
-                                        if (type.is(BlockTags.FIRE) || type.is(Blocks.LAVA)) {
-                                            noneMatch = false;
-                                            // can't break, we need to retain vanilla behavior by ensuring ALL chunks are loaded
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if (noneMatch) {
-                            // Paper end - remove expensive streams from here
-        """);
+        EntityEdits.simplifyMovement(source, "before Entity/move(MoverType, Vec3)/iblockdata1", "before Entity/move(MoverType, Vec3)/int_literal");
         source.replace("before Entity/move(MoverType, Vec3)/call stopTiming", "tail Entity/move(MoverType, Vec3)", """
                 // Paper start - detailed watchdog information
                 } finally {

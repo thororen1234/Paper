@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.MinecraftServerEdits;
 
 public final class MinecraftServer implements SourceMixin {
 
@@ -49,34 +50,7 @@ public final class MinecraftServer implements SourceMixin {
         source.replace("after MinecraftServer/<init>(File, Proxy, File)/call h", "before MinecraftServer/<init>(File, Proxy, File)/call toString", """
                 // this.convertable = new WorldLoaderServer(file); // CraftBukkit - moved to DedicatedServer.init
         """);
-        source.insert("tail MinecraftServer/<init>(File, Proxy, File)", """
-                // CraftBukkit start
-                this.options = options;
-                // Try to see if we're actually running in a terminal, disable jline if not
-                if (System.console() == null && System.getProperty("jline.terminal") == null) {
-                    System.setProperty("jline.terminal", "jline.UnsupportedTerminal");
-                    Main.useJline = false;
-                }
-
-                try {
-                    reader = new ConsoleReader(System.in, System.out);
-                    reader.setExpandEvents(false); // Avoid parsing exceptions for uncommonly used event designators
-                } catch (Throwable e) {
-                    try {
-                        // Try again with jline disabled for Windows users without C++ 2008 Redistributable
-                        System.setProperty("jline.terminal", "jline.UnsupportedTerminal");
-                        System.setProperty("user.language", "en");
-                        Main.useJline = false;
-                        reader = new ConsoleReader(System.in, System.out);
-                        reader.setExpandEvents(false);
-                    } catch (IOException ex) {
-                        LOGGER.warn((String) null, ex);
-                    }
-                }
-                Runtime.getRuntime().addShutdownHook(new org.bukkit.craftbukkit.util.ServerShutdownThread(this));
-
-                this.serverThread = primaryThread = new Thread(this, "Server thread"); // Moved from main
-        """);
+        MinecraftServerEdits.storeLaunchOptions(source, "tail MinecraftServer/<init>(File, Proxy, File)");
         source.insert("after MinecraftServer/<init>(File, Proxy, File)", """
 
             public abstract PropertyManager getPropertyManager();

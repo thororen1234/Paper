@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ServerLevelEdits;
 
 public final class ServerLevel implements SourceMixin {
 
@@ -457,60 +458,7 @@ public final class ServerLevel implements SourceMixin {
                 return holder != null && holder.isTickingReady();
                 // Paper end - rewrite chunk system
         """);
-        source.insert("before ServerLevel/tickChunk(LevelChunk, int)", """
-            // Paper start - optimise random ticking
-            private final ca.spottedleaf.moonrise.common.util.SimpleThreadUnsafeRandom simpleRandom = new ca.spottedleaf.moonrise.common.util.SimpleThreadUnsafeRandom(net.minecraft.world.level.levelgen.RandomSupport.generateUniqueSeed());
-
-            private void optimiseRandomTick(final LevelChunk chunk, final int tickSpeed) {
-                final LevelChunkSection[] sections = chunk.getSections();
-                final int minSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection((ServerLevel)(Object)this);
-                final ca.spottedleaf.moonrise.common.util.SimpleThreadUnsafeRandom simpleRandom = this.simpleRandom;
-                final boolean doubleTickFluids = !ca.spottedleaf.moonrise.common.PlatformHooks.get().configFixMC224294();
-
-                final ChunkPos cpos = chunk.getPos();
-                final int offsetX = cpos.x << 4;
-                final int offsetZ = cpos.z << 4;
-
-                for (int sectionIndex = 0, sectionsLen = sections.length; sectionIndex < sectionsLen; sectionIndex++) {
-                    final int offsetY = (sectionIndex + minSection) << 4;
-                    final LevelChunkSection section = sections[sectionIndex];
-                    final net.minecraft.world.level.chunk.PalettedContainer<net.minecraft.world.level.block.state.BlockState> states = section.states;
-                    if (!section.isRandomlyTickingBlocks()) {
-                        continue;
-                    }
-
-                    final ca.spottedleaf.moonrise.common.list.ShortList tickList = ((ca.spottedleaf.moonrise.patches.block_counting.BlockCountingChunkSection)section).moonrise$getTickingBlockList();
-
-                    for (int i = 0; i < tickSpeed; ++i) {
-                        final int tickingBlocks = tickList.size();
-                        final int index = simpleRandom.nextInt() & ((16 * 16 * 16) - 1);
-
-                        if (index >= tickingBlocks) {
-                            // most of the time we fall here
-                            continue;
-                        }
-
-                        final int location = (int)tickList.getRaw(index) & 0xFFFF;
-                        final BlockState state = states.get(location);
-
-                        // do not use a mutable pos, as some random tick implementations store the input without calling immutable()!
-                        final BlockPos pos = new BlockPos((location & 15) | offsetX, ((location >>> (4 + 4)) & 15) | offsetY, ((location >>> 4) & 15) | offsetZ);
-
-                        state.randomTick((ServerLevel)(Object)this, pos, simpleRandom);
-                        if (doubleTickFluids) {
-                            final FluidState fluidState = state.getFluidState();
-                            if (fluidState.isRandomlyTicking()) {
-                                fluidState.randomTick((ServerLevel)(Object)this, pos, simpleRandom);
-                            }
-                        }
-                    }
-                }
-
-                return;
-            }
-            // Paper end - optimise random ticking
-
-        """);
+        ServerLevelEdits.optimizeRandomTicks(source);
         source.insert("head ServerLevel/tickChunk(LevelChunk, int)", """
                 final ca.spottedleaf.moonrise.common.util.SimpleThreadUnsafeRandom simpleRandom = this.simpleRandom; // Paper - optimise random ticking
         """);

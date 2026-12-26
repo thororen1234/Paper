@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.TileEntitySkullEdits;
 
 public final class TileEntitySkull implements SourceMixin {
 
@@ -116,34 +117,7 @@ public final class TileEntitySkull implements SourceMixin {
         source.replace("before TileEntitySkull/b(GameProfile)/if [4/5]", "tail TileEntitySkull/b(GameProfile)/block [5/9]", """
                             return Futures.immediateFuture(profile);
         """);
-        source.replace("before TileEntitySkull/b(GameProfile)/property", "after TileEntitySkull/b(GameProfile)/assignment", """
-                            Callable<GameProfile> callable = new Callable<GameProfile>() {
-                                @Override
-                                public GameProfile call() {
-                                    final GameProfile profile = skinCache.getUnchecked(gameprofile.getName().toLowerCase(java.util.Locale.ROOT));
-                                    MinecraftServer.getServer().processQueue.add(new Runnable() {
-                                        @Override
-                                        public void run() {
-                                            if (profile == null) {
-                                                callback.apply(gameprofile);
-                                            } else {
-                                                callback.apply(profile);
-                                            }
-                                        }
-                                    });
-                                    return profile;
-                                }
-                            };
-                            if (sync) {
-                                try {
-                                    return Futures.immediateFuture(callable.call());
-                                } catch (Exception ex) {
-                                    com.google.common.base.Throwables.throwIfUnchecked(ex);
-                                    throw new RuntimeException(ex); // Not possible
-                                }
-                            } else {
-                                return executor.submit(callable);
-        """);
+        TileEntitySkullEdits.resolveProfileAsync(source);
         source.replace("after TileEntitySkull/b(GameProfile)/if [4/4]", "tail TileEntitySkull/b(GameProfile)/block [6/9]", "");
         source.replace("after TileEntitySkull/b(GameProfile)/if [3/4]", "tail TileEntitySkull/b(GameProfile)/block [8/9]", "");
         source.replace("head TileEntitySkull/b(GameProfile)/block [9/9]", "tail TileEntitySkull/b(GameProfile)/block [9/9]", """

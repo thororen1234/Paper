@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.level.chunk.storage;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.RegionFileEdits;
 
 public final class RegionFile implements SourceMixin {
 
@@ -529,20 +530,8 @@ public final class RegionFile implements SourceMixin {
                                 return ret;
                                 // Paper end - recalculate header on regionfile corruption
         """);
-        source.insert("before RegionFile/getChunkDataInputStream(ChunkPos)/return [5/7]", """
-                                // Paper start - recalculate header on regionfile corruption
-                                if (this.canRecalcHeader && this.recalculateHeader()) {
-                                    return this.getChunkDataInputStream(pos);
-                                }
-                                // Paper end - recalculate header on regionfile corruption
-        """);
-        source.insert("before RegionFile/getChunkDataInputStream(ChunkPos)/return [6/7]", """
-                                // Paper start - recalculate header on regionfile corruption
-                                if (this.canRecalcHeader && this.recalculateHeader()) {
-                                    return this.getChunkDataInputStream(pos);
-                                }
-                                // Paper end - recalculate header on regionfile corruption
-        """);
+        RegionFileEdits.recoverCorruptChunk(source, "before RegionFile/getChunkDataInputStream(ChunkPos)/return [5/7]");
+        RegionFileEdits.recoverCorruptChunk(source, "before RegionFile/getChunkDataInputStream(ChunkPos)/return [6/7]");
         source.replace("RegionFile/getChunkDataInputStream(ChunkPos)/call createStream", """
                                 // Paper start - recalculate header on regionfile corruption
                                 final DataInputStream ret = this.createChunkInputStream(pos, b0, RegionFile.createStream(bytebuffer, j1));
@@ -673,25 +662,7 @@ public final class RegionFile implements SourceMixin {
                 // Paper end - rewrite chunk system
 
         """);
-        source.insert("after RegionFile/ChunkBuffer/<init>(ChunkPos)", """
-                // Paper start - don't write garbage data to disk if writing serialization fails
-                @Override
-                public void write(final int b) {
-                    if (this.count > MAX_CHUNK_SIZE) {
-                        throw new RegionFileStorage.RegionFileSizeException("Region file too large: " + this.count);
-                    }
-                    super.write(b);
-                }
-
-                @Override
-                public void write(final byte[] b, final int off, final int len) {
-                    if (this.count + len > MAX_CHUNK_SIZE) {
-                        throw new RegionFileStorage.RegionFileSizeException("Region file too large: " + (this.count + len));
-                    }
-                    super.write(b, off, len);
-                }
-                // Paper end - don't write garbage data to disk if writing serialization fails
-        """);
+        RegionFileEdits.rejectOversizedChunks(source);
         source.replace("before RegionFile/ChunkBuffer/close()/call write", "tail RegionFile/ChunkBuffer/close()", """
                     if (this.writeOnClose) { RegionFile.this.write(this.pos, bytebuffer); } // Paper - rewrite chunk system
         """);

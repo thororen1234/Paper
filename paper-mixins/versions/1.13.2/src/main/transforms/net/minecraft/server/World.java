@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.WorldEdits;
 
 public final class World implements SourceMixin {
 
@@ -165,42 +166,7 @@ public final class World implements SourceMixin {
                 this.ticksPerMonsterSpawns = this.getServer().getTicksPerMonsterSpawns(); // CraftBukkit
                 // CraftBukkit end
         """);
-        source.insert("tail World/<init>(IDataManager, PersistentCollection, WorldData, WorldProvider, MethodProfiler, boolean)", """
-                // CraftBukkit start
-                getWorldBorder().world = (WorldServer) this;
-                // From PlayerList.setPlayerFileData
-                getWorldBorder().a(new IWorldBorderListener() {
-                    public void a(WorldBorder worldborder, double d0) {
-                        getServer().getHandle().sendAll(new PacketPlayOutWorldBorder(worldborder, PacketPlayOutWorldBorder.EnumWorldBorderAction.SET_SIZE), worldborder.world);
-                    }
-
-                    public void a(WorldBorder worldborder, double d0, double d1, long i) {
-                        getServer().getHandle().sendAll(new PacketPlayOutWorldBorder(worldborder, PacketPlayOutWorldBorder.EnumWorldBorderAction.LERP_SIZE), worldborder.world);
-                    }
-
-                    public void a(WorldBorder worldborder, double d0, double d1) {
-                        getServer().getHandle().sendAll(new PacketPlayOutWorldBorder(worldborder, PacketPlayOutWorldBorder.EnumWorldBorderAction.SET_CENTER), worldborder.world);
-                    }
-
-                    public void a(WorldBorder worldborder, int i) {
-                        getServer().getHandle().sendAll(new PacketPlayOutWorldBorder(worldborder, PacketPlayOutWorldBorder.EnumWorldBorderAction.SET_WARNING_TIME), worldborder.world);
-                    }
-
-                    public void b(WorldBorder worldborder, int i) {
-                        getServer().getHandle().sendAll(new PacketPlayOutWorldBorder(worldborder, PacketPlayOutWorldBorder.EnumWorldBorderAction.SET_WARNING_BLOCKS), worldborder.world);
-                    }
-
-                    public void b(WorldBorder worldborder, double d0) {}
-
-                    public void c(WorldBorder worldborder, double d0) {}
-                });
-                this.getServer().addWorld(this.world);
-                // CraftBukkit end
-                timings = new co.aikar.timings.WorldTimingsHandler(this); // Paper - code below can generate new world and access timings
-                this.keepSpawnInMemory = this.paperConfig.keepSpawnInMemory; // Paper
-                        this.entityLimiter = new org.spigotmc.TickLimiter(spigotConfig.entityMaxTickTime);
-                this.tileLimiter = new org.spigotmc.TickLimiter(spigotConfig.tileMaxTickTime);
-        """);
+        WorldEdits.attachWorldBorder(source, "tail World/<init>(IDataManager, PersistentCollection, WorldData, WorldProvider, MethodProfiler, boolean)");
         source.replace("head World/isValidLocation(BlockPosition)", "tail World/isValidLocation(BlockPosition)", """
                 return blockposition.isValidLocation(); // Paper
         """);
@@ -732,22 +698,7 @@ public final class World implements SourceMixin {
                     // Paper end
                     //this.tileEntityList.removeAll(this.tileEntityListUnload); // Paper - remove unused list
         """);
-        source.replace("before World/tickEntities()/iterator", "after World/tickEntities()/call next", """
-                // Spigot start
-                // Iterator iterator = this.tileEntityListTick.iterator();
-                int tilesThisCycle = 0;
-                for (tileTickPosition = 0; tileTickPosition < tileEntityListTick.size(); tileTickPosition++) { // Paper - Disable tick limiters
-                    tileTickPosition = (tileTickPosition < tileEntityListTick.size()) ? tileTickPosition : 0;
-                    TileEntity tileentity = (TileEntity) this.tileEntityListTick.get(tileTickPosition);
-                    // Spigot start
-                    if (tileentity == null) {
-                        getServer().getLogger().severe("Spigot has detected a null entity and has removed it, preventing a crash");
-                        tilesThisCycle--;
-                        this.tileEntityListTick.remove(tileTickPosition--);
-                        continue;
-                    }
-                    // Spigot end
-        """);
+        WorldEdits.tickTileEntities(source, "before World/tickEntities()/iterator", "after World/tickEntities()/call next");
         source.replace("World/tickEntities()/access K", """
                         // Paper start - Skip ticking in chunks scheduled for unload
                         net.minecraft.server.Chunk chunk = tileentity.getCurrentChunk();
@@ -1049,18 +1000,7 @@ public final class World implements SourceMixin {
                 return entity instanceof EntityHuman ? (EntityHuman) entity : null;
                 // Paper end
         """);
-        source.insert("head World/everyoneSleeping()", """
-
-            // CraftBukkit start
-            // Calls the method that checks to see if players are sleeping
-            // Called by CraftPlayer.setPermanentSleeping()
-            public void checkSleepStatus() {
-                if (!this.isClientSide) {
-                    this.everyoneSleeping();
-                }
-            }
-            // CraftBukkit end
-        """);
+        WorldEdits.checkSleepingPlayers(source);
         source.insert("before World/e(int, int)", """
             public boolean isSpawnChunk(int i,  int j) { return e(i, j); } // Paper - OBFHELPER
         """);

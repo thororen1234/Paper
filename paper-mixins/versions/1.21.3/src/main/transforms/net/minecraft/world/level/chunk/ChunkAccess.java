@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.level.chunk;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ChunkAccessEdits;
 
 public final class ChunkAccess implements SourceMixin {
 
@@ -16,59 +17,7 @@ public final class ChunkAccess implements SourceMixin {
         source.replace("ChunkAccess/skyLightSources", """
             // Paper - rewrite chunk system
         """);
-        source.insert("before ChunkAccess/<init>(ChunkPos, UpgradeData, LevelHeightAccessor, Registry<Biome>, long, LevelChunkSection[], BlendingData)", """
-            // Paper start - rewrite chunk system
-            private volatile ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] blockNibbles;
-            private volatile ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] skyNibbles;
-            private volatile boolean[] skyEmptinessMap;
-            private volatile boolean[] blockEmptinessMap;
-
-            @Override
-            public ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] starlight$getBlockNibbles() {
-                return this.blockNibbles;
-            }
-
-            @Override
-            public void starlight$setBlockNibbles(final ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] nibbles) {
-                this.blockNibbles = nibbles;
-            }
-
-            @Override
-            public ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] starlight$getSkyNibbles() {
-                return this.skyNibbles;
-            }
-
-            @Override
-            public void starlight$setSkyNibbles(final ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] nibbles) {
-                this.skyNibbles = nibbles;
-            }
-
-            @Override
-            public boolean[] starlight$getSkyEmptinessMap() {
-                return this.skyEmptinessMap;
-            }
-
-            @Override
-            public void starlight$setSkyEmptinessMap(final boolean[] emptinessMap) {
-                this.skyEmptinessMap = emptinessMap;
-            }
-
-            @Override
-            public boolean[] starlight$getBlockEmptinessMap() {
-                return this.blockEmptinessMap;
-            }
-
-            @Override
-            public void starlight$setBlockEmptinessMap(final boolean[] emptinessMap) {
-                this.blockEmptinessMap = emptinessMap;
-            }
-            // Paper end - rewrite chunk system
-            // Paper start - get block chunk optimisation
-            private final int minSection;
-            private final int maxSection;
-            // Paper end - get block chunk optimisation
-
-        """);
+        ChunkAccessEdits.cacheSectionBounds(source);
         source.replace("head ChunkAccess/<init>(ChunkPos, UpgradeData, LevelHeightAccessor, Registry<Biome>, long, LevelChunkSection[], BlendingData)", "after ChunkAccess/<init>(ChunkPos, UpgradeData, LevelHeightAccessor, Registry<Biome>, long, LevelChunkSection[], BlendingData)/use pos", """
                 this.locX = pos.x; this.locZ = pos.z; // Paper - reduce need for field lookups
                 this.chunkPos = pos; this.coordinateKey = ChunkPos.asLong(locX, locZ); // Paper - cache long key

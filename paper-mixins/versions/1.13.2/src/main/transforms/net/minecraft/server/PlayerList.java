@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.PlayerListEdits;
 
 public final class PlayerList implements SourceMixin {
 
@@ -70,29 +71,7 @@ public final class PlayerList implements SourceMixin {
         source.insert("head PlayerList/a(NetworkManager, EntityPlayer)", """
                 entityplayer.loginTime = System.currentTimeMillis(); // Paper
         """);
-        source.insert("after PlayerList/a(NetworkManager, EntityPlayer)/nbttagcompound", """
-                // CraftBukkit start - Better rename detection
-                if (nbttagcompound != null && nbttagcompound.hasKey("bukkit")) {
-                    NBTTagCompound bukkit = nbttagcompound.getCompound("bukkit");
-                    s = bukkit.hasKeyOfType("lastKnownName", 8) ? bukkit.getString("lastKnownName") : s;
-                }
-                // CraftBukkit end
-
-                // Paper start - support PlayerInitialSpawnEvent
-                Location originalLoc = new Location(entityplayer.world.getWorld(), entityplayer.locX, entityplayer.locY, entityplayer.locZ, entityplayer.yaw, entityplayer.pitch);
-                com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent event = new com.destroystokyo.paper.event.player.PlayerInitialSpawnEvent(entityplayer.getBukkitEntity(), originalLoc);
-                this.server.server.getPluginManager().callEvent(event);
-
-                Location newLoc = event.getSpawnLocation();
-                entityplayer.world = ((CraftWorld) newLoc.getWorld()).getHandle();
-                entityplayer.locX = newLoc.getX();
-                entityplayer.locY = newLoc.getY();
-                entityplayer.locZ = newLoc.getZ();
-                entityplayer.yaw = newLoc.getYaw();
-                entityplayer.pitch = newLoc.getPitch();
-                entityplayer.dimension = ((CraftWorld) newLoc.getWorld()).getHandle().dimension;
-                // Paper end
-        """);
+        PlayerListEdits.detectRenamedPlayers(source);
         source.replace("PlayerList/a(NetworkManager, EntityPlayer)/call info", """
                 // Spigot start - spawn location event
                 Player bukkitPlayer = entityplayer.getBukkitEntity();
@@ -257,27 +236,7 @@ public final class PlayerList implements SourceMixin {
                     // this.p.remove(uuid);
                     // CraftBukkit end
         """);
-        source.replace("before PlayerList/disconnect(EntityPlayer)/new_array", "tail PlayerList/disconnect(EntityPlayer)", """
-                // CraftBukkit start
-                //  this.sendAll(new PacketPlayOutPlayerInfo(EnumPlayerInfoAction.REMOVE_PLAYER, new EntityPlayer[] { entityplayer}));
-                PacketPlayOutPlayerInfo packet = new PacketPlayOutPlayerInfo(PacketPlayOutPlayerInfo.EnumPlayerInfoAction.REMOVE_PLAYER, entityplayer);
-                for (int i = 0; i < players.size(); i++) {
-                    EntityPlayer entityplayer2 = (EntityPlayer) this.players.get(i);
-
-                    if (entityplayer2.getBukkitEntity().canSee(entityplayer.getBukkitEntity())) {
-                        entityplayer2.playerConnection.sendPacket(packet);
-                    } else {
-                        entityplayer2.getBukkitEntity().removeDisconnectingPlayer(entityplayer.getBukkitEntity());
-                    }
-                }
-                // This removes the scoreboard (and player reference) for the specific player in the manager
-                cserver.getScoreboardManager().removePlayer(entityplayer.getBukkitEntity());
-                // CraftBukkit end
-
-                ChunkIOExecutor.adjustPoolSize(this.getPlayerCount()); // CraftBukkit
-
-                return playerQuitEvent.getQuitMessage(); // CraftBukkit
-        """);
+        PlayerListEdits.handleDisconnect(source);
         source.replace("before PlayerList/attemptLogin(SocketAddress, GameProfile)", "after PlayerList/attemptLogin(SocketAddress, GameProfile)/modifiers", """
             // CraftBukkit start - Whole method, SocketAddress to LoginListener, added hostname to signature, return EntityPlayer
             public EntityPlayer attemptLogin(LoginListener loginlistener, GameProfile gameprofile, String hostname) {
@@ -702,27 +661,7 @@ public final class PlayerList implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        source.insert("after PlayerList/sendAll(Packet<?>)", """
-
-            // CraftBukkit start - add a world/entity limited version
-            public void sendAll(Packet packet, EntityHuman entityhuman) {
-                for (int i = 0; i < this.players.size(); ++i) {
-                    EntityPlayer entityplayer =  this.players.get(i);
-                    if (entityhuman != null && entityhuman instanceof EntityPlayer && !entityplayer.getBukkitEntity().canSee(((EntityPlayer) entityhuman).getBukkitEntity())) {
-                        continue;
-                    }
-                    ((EntityPlayer) this.players.get(i)).playerConnection.sendPacket(packet);
-                }
-            }
-
-            public void sendAll(Packet packet, World world) {
-                for (int i = 0; i < world.players.size(); ++i) {
-                    ((EntityPlayer) world.players.get(i)).playerConnection.sendPacket(packet);
-                }
-
-            }
-            // CraftBukkit end
-        """);
+        PlayerListEdits.broadcastToWorld(source, "after PlayerList/sendAll(Packet<?>)");
         source.insert("before PlayerList/a(EntityPlayer, int)/call a", """
                 entityplayer.getBukkitEntity().recalculatePermissions(); // CraftBukkit
         """);

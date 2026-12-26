@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.SpawnerCreatureEdits;
 
 public final class SpawnerCreature implements SourceMixin {
 
@@ -85,31 +86,7 @@ public final class SpawnerCreature implements SourceMixin {
                                                 this.b.add(chunkCoords);
                                                 // CraftBukkit end
         """);
-        source.insert("before SpawnerCreature/a(WorldServer, boolean, boolean, boolean)/call d", """
-                       // CraftBukkit start - Use per-world spawn limits
-                        int limit = enumcreaturetype.b();
-                        switch (enumcreaturetype) {
-                            case MONSTER:
-                                limit = worldserver.getWorld().getMonsterSpawnLimit();
-                                break;
-                            case CREATURE:
-                                limit = worldserver.getWorld().getAnimalSpawnLimit();
-                                break;
-                            case WATER_CREATURE:
-                                limit = worldserver.getWorld().getWaterAnimalSpawnLimit();
-                                break;
-                            case AMBIENT:
-                                limit = worldserver.getWorld().getAmbientSpawnLimit();
-                                break;
-                        }
-
-                        if (limit == 0) {
-                            continue;
-                        }
-                        int mobcnt = 0; // Spigot
-                        // CraftBukkit end
-
-        """);
+        SpawnerCreatureEdits.applyWorldSpawnLimits(source);
         source.insert("after SpawnerCreature/a(WorldServer, boolean, boolean, boolean)/call d", """
                             /* Paper start - As far as I can tell neither of these are even used
         """);

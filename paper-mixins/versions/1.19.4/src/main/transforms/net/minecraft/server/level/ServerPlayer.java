@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ServerPlayerEdits;
 
 public final class ServerPlayer implements SourceMixin {
 
@@ -118,48 +119,7 @@ public final class ServerPlayer implements SourceMixin {
         source.replace("ServerPlayer/doTick()/call isSpectator", """
                     if (valid && !this.isSpectator() || !this.touchingUnloadedChunk()) { // Paper - don't tick dead players that are not in the world currently (pending respawn)
         """);
-        source.insert("before ServerPlayer/die(DamageSource)", """
-            // Paper start - process inventory
-            private static void processKeep(org.bukkit.event.entity.PlayerDeathEvent event, NonNullList<ItemStack> inv) {
-                List<org.bukkit.inventory.ItemStack> itemsToKeep = event.getItemsToKeep();
-                if (inv == null) {
-                    // remainder of items left in toKeep - plugin added stuff on death that wasn't in the initial loot?
-                    if (!itemsToKeep.isEmpty()) {
-                        for (org.bukkit.inventory.ItemStack itemStack : itemsToKeep) {
-                            event.getEntity().getInventory().addItem(itemStack);
-                        }
-                    }
-
-                    return;
-                }
-
-                for (int i = 0; i < inv.size(); ++i) {
-                    ItemStack item = inv.get(i);
-                    if (EnchantmentHelper.hasVanishingCurse(item) || itemsToKeep.isEmpty() || item.isEmpty()) {
-                        inv.set(i, ItemStack.EMPTY);
-                        continue;
-                    }
-
-                    final org.bukkit.inventory.ItemStack bukkitStack = item.getBukkitStack();
-                    boolean keep = false;
-                    final Iterator<org.bukkit.inventory.ItemStack> iterator = itemsToKeep.iterator();
-                    while (iterator.hasNext()) {
-                        final org.bukkit.inventory.ItemStack itemStack = iterator.next();
-                        if (bukkitStack.equals(itemStack)) {
-                            iterator.remove();
-                            keep = true;
-                            break;
-                        }
-                    }
-
-                    if (!keep) {
-                        inv.set(i, ItemStack.EMPTY);
-                    }
-                }
-            }
-            // Paper end
-
-        """);
+        ServerPlayerEdits.processDeathInventory(source);
         source.insert("after ServerPlayer/die(DamageSource)/if [2/11]", """
                 if (this.shouldDropLoot() && this.level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) { // Paper - preserve this check from vanilla
         """);
@@ -257,20 +217,7 @@ public final class ServerPlayer implements SourceMixin {
                 CraftEventFactory.handleInventoryCloseEvent(this, reason); // CraftBukkit
                 // Paper end
         """);
-        source.insert("after ServerPlayer/closeContainer()", """
-            // Paper start - special close for unloaded inventory
-            @Override
-            public void closeUnloadedInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
-                // copied from above
-                CraftEventFactory.handleInventoryCloseEvent(this, reason); // CraftBukkit
-                // Paper end
-                // copied from below
-                this.connection.send(new ClientboundContainerClosePacket(this.containerMenu.containerId));
-                this.containerMenu = this.inventoryMenu;
-                // do not run close logic
-            }
-            // Paper end - special close for unloaded inventory
-        """);
+        ServerPlayerEdits.closeUnloadedInventory(source);
         source.insert("before ServerPlayer/disconnect()/if", """
 
                 // Paper start - Workaround an issue where the vehicle doesn't track the passenger disconnection dismount.

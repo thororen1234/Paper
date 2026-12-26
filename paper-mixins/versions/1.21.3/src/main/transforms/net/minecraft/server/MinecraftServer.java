@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.MinecraftServerEdits;
 
 public final class MinecraftServer implements SourceMixin {
 
@@ -68,79 +69,7 @@ public final class MinecraftServer implements SourceMixin {
         source.insert("before MinecraftServer/spin(Function<Thread, S>)/if", """
                 thread.setPriority(Thread.NORM_PRIORITY+2); // Paper - Perf: Boost priority
         """);
-        source.insert("before MinecraftServer/<init>(OptionSet, WorldLoader.DataLoadContext, Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Proxy, DataFixer, Services, ChunkProgressListenerFactory)", """
-            // Paper start - rewrite chunk system
-            private volatile Throwable chunkSystemCrash;
-
-            @Override
-            public final void moonrise$setChunkSystemCrash(final Throwable throwable) {
-                this.chunkSystemCrash = throwable;
-            }
-
-            private static final long CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME = 25L * 1000L; // 25us
-            private static final long MAX_CHUNK_EXEC_TIME = 1000L; // 1us
-            private static final long TASK_EXECUTION_FAILURE_BACKOFF = 5L * 1000L; // 5us
-
-            private long lastMidTickExecute;
-            private long lastMidTickExecuteFailure;
-
-            private boolean tickMidTickTasks() {
-                // give all worlds a fair chance at by targeting them all.
-                // if we execute too many tasks, that's fine - we have logic to correctly handle overuse of allocated time.
-                boolean executed = false;
-                for (final ServerLevel world : this.getAllLevels()) {
-                    long currTime = System.nanoTime();
-                    if (currTime - ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$getLastMidTickFailure() <= TASK_EXECUTION_FAILURE_BACKOFF) {
-                        continue;
-                    }
-                    if (!world.getChunkSource().pollTask()) {
-                        // we need to back off if this fails
-                        ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)world).moonrise$setLastMidTickFailure(currTime);
-                    } else {
-                        executed = true;
-                    }
-                }
-
-                return executed;
-            }
-
-            @Override
-            public final void moonrise$executeMidTickTasks() {
-                final long startTime = System.nanoTime();
-                if ((startTime - this.lastMidTickExecute) <= CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME || (startTime - this.lastMidTickExecuteFailure) <= TASK_EXECUTION_FAILURE_BACKOFF) {
-                    // it's shown to be bad to constantly hit the queue (chunk loads slow to a crawl), even if no tasks are executed.
-                    // so, backoff to prevent this
-                    return;
-                }
-
-                for (;;) {
-                    final boolean moreTasks = this.tickMidTickTasks();
-                    final long currTime = System.nanoTime();
-                    final long diff = currTime - startTime;
-
-                    if (!moreTasks || diff >= MAX_CHUNK_EXEC_TIME) {
-                        if (!moreTasks) {
-                            this.lastMidTickExecuteFailure = currTime;
-                        }
-
-                        // note: negative values reduce the time
-                        long overuse = diff - MAX_CHUNK_EXEC_TIME;
-                        if (overuse >= (10L * 1000L * 1000L)) { // 10ms
-                            // make sure something like a GC or dumb plugin doesn't screw us over...
-                            overuse = 10L * 1000L * 1000L; // 10ms
-                        }
-
-                        final double overuseCount = (double)overuse/(double)MAX_CHUNK_EXEC_TIME;
-                        final long extraSleep = (long)Math.round(overuseCount*CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME);
-
-                        this.lastMidTickExecute = currTime + extraSleep;
-                        return;
-                    }
-                }
-            }
-            // Paper end - rewrite chunk system
-
-        """);
+        MinecraftServerEdits.addChunkSystemTasks(source, "before MinecraftServer/<init>(OptionSet, WorldLoader.DataLoadContext, Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Proxy, DataFixer, Services, ChunkProgressListenerFactory)");
         source.insert("before MinecraftServer/<init>(OptionSet, WorldLoader.DataLoadContext, Thread, LevelStorageSource.LevelStorageAccess, PackRepository, WorldStem, Proxy, DataFixer, Services, ChunkProgressListenerFactory)/access INSTANCE", """
                 SERVER = this; // Paper - better singleton
         """);
@@ -296,59 +225,7 @@ public final class MinecraftServer implements SourceMixin {
                 if (isDebugging()) io.papermc.paper.util.TraceUtil.dumpTraceForThread("Server stopped"); // Paper - Debugging
                 // Paper end
         """);
-        source.insert("after MinecraftServer/calcTps(double, double, double)", """
-
-            // Paper start - Further improve server tick loop
-            private static final long SEC_IN_NANO = 1000000000;
-            private static final long MAX_CATCHUP_BUFFER = TICK_TIME * TPS * 60L;
-            private long lastTick = 0;
-            private long catchupTime = 0;
-            public final RollingAverage tps1 = new RollingAverage(60);
-            public final RollingAverage tps5 = new RollingAverage(60 * 5);
-            public final RollingAverage tps15 = new RollingAverage(60 * 15);
-
-            public static class RollingAverage {
-                private final int size;
-                private long time;
-                private java.math.BigDecimal total;
-                private int index = 0;
-                private final java.math.BigDecimal[] samples;
-                private final long[] times;
-
-                RollingAverage(int size) {
-                    this.size = size;
-                    this.time = size * SEC_IN_NANO;
-                    this.total = dec(TPS).multiply(dec(SEC_IN_NANO)).multiply(dec(size));
-                    this.samples = new java.math.BigDecimal[size];
-                    this.times = new long[size];
-                    for (int i = 0; i < size; i++) {
-                        this.samples[i] = dec(TPS);
-                        this.times[i] = SEC_IN_NANO;
-                    }
-                }
-
-                private static java.math.BigDecimal dec(long t) {
-                    return new java.math.BigDecimal(t);
-                }
-                public void add(java.math.BigDecimal x, long t) {
-                    time -= times[index];
-                    total = total.subtract(samples[index].multiply(dec(times[index])));
-                    samples[index] = x;
-                    times[index] = t;
-                    time += t;
-                    total = total.add(x.multiply(dec(t)));
-                    if (++index == size) {
-                        index = 0;
-                    }
-                }
-
-                public double getAverage() {
-                    return total.divide(dec(time), 30, java.math.RoundingMode.HALF_UP).doubleValue();
-                }
-            }
-            private static final java.math.BigDecimal TPS_BASE = new java.math.BigDecimal(1E9).multiply(new java.math.BigDecimal(SAMPLE_INTERVAL));
-            // Paper end
-        """);
+        MinecraftServerEdits.replaceTickAverages(source);
         source.insert("before MinecraftServer/runServer()/call initServer", """
                     long serverStartTime = Util.getNanos(); // Paper
         """);
@@ -433,14 +310,7 @@ public final class MinecraftServer implements SourceMixin {
                         //io.papermc.paper.log.CustomLogManager.forceReset(); // Paper - Reset loggers after shutdown
                         //this.onServerExit(); // Paper - moved into stop
         """);
-        source.insert("head MinecraftServer/wrapRunnable(Runnable)/block", """
-                // Paper start - anything that does try to post to main during watchdog crash, run on watchdog
-                if (this.hasStopped && Thread.currentThread().equals(shutdownThread)) {
-                    runnable.run();
-                    runnable = () -> {};
-                }
-                // Paper end
-        """);
+        MinecraftServerEdits.postDuringShutdown(source, "head MinecraftServer/wrapRunnable(Runnable)/block");
         source.insert("after MinecraftServer/pollTaskInternal()/use super", """
                     this.moonrise$executeMidTickTasks(); // Paper - rewrite chunk system
         """);

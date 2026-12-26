@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.PlayerChunkMapEdits;
 
 public final class PlayerChunkMap implements SourceMixin {
 
@@ -743,62 +744,7 @@ public final class PlayerChunkMap implements SourceMixin {
                 int queueTarget = Math.min(this.z.size() - 100, (int) (this.z.size() * UNLOAD_QUEUE_RESIZE_FACTOR)); // Paper - Target this queue as well
                 while ((booleansupplier.getAsBoolean() || this.z.size() > queueTarget) && (runnable = (Runnable) this.z.poll()) != null) { // Paper - Target this queue as well
         """);
-        source.insert("before PlayerChunkMap/a(long, PlayerChunk)", """
-            // Paper start - async chunk save for unload
-            // Note: This is very unsafe to call if the chunk is still in use.
-            // This is also modeled after PlayerChunkMap#saveChunk(IChunkAccess, boolean), with the intentional difference being
-            // serializing the chunk is left to a worker thread.
-            private void asyncSave(IChunkAccess chunk) {
-                ChunkCoordIntPair chunkPos = chunk.getPos();
-                NBTTagCompound poiData;
-                try (Timing ignored = this.world.timings.chunkUnloadPOISerialization.startTiming()) {
-                    poiData = this.getVillagePlace().getData(chunk.getPos());
-                }
-
-                com.destroystokyo.paper.io.PaperFileIOThread.Holder.INSTANCE.scheduleSave(this.world, chunkPos.x, chunkPos.z,
-                    poiData, null, com.destroystokyo.paper.io.PrioritizedTaskQueue.LOW_PRIORITY);
-
-                if (!chunk.isNeedsSaving()) {
-                    return;
-                }
-
-                ChunkStatus chunkstatus = chunk.getChunkStatus();
-
-                // Copied from PlayerChunkMap#saveChunk(IChunkAccess, boolean)
-                if (chunkstatus.getType() != ChunkStatus.Type.LEVELCHUNK) {
-                    try (co.aikar.timings.Timing ignored1 = this.world.timings.chunkSaveOverwriteCheck.startTiming()) { // Paper
-                        // Paper start - Optimize save by using status cache
-                        try {
-                            ChunkStatus statusOnDisk = this.getChunkStatusOnDisk(chunkPos);
-                            if (statusOnDisk != null && statusOnDisk.getType() == ChunkStatus.Type.LEVELCHUNK) {
-                                // Paper end
-                                return;
-                            }
-
-                            if (chunkstatus == ChunkStatus.EMPTY && chunk.h().values().stream().noneMatch(StructureStart::e)) {
-                                return;
-                            }
-                        } catch (IOException ex) {
-                            ex.printStackTrace();
-                            return;
-                        }
-                    }
-                }
-
-                ChunkRegionLoader.AsyncSaveData asyncSaveData;
-                try (Timing ignored = this.world.timings.chunkUnloadPrepareSave.startTiming()) {
-                    asyncSaveData = ChunkRegionLoader.getAsyncSaveData(this.world, chunk);
-                }
-
-                this.world.asyncChunkTaskManager.scheduleChunkSave(chunkPos.x, chunkPos.z, com.destroystokyo.paper.io.PrioritizedTaskQueue.LOW_PRIORITY,
-                    asyncSaveData, chunk);
-
-                chunk.setLastSaved(this.world.getTime());
-                chunk.setNeedsSaving(false);
-            }
-            // Paper end
-
-        """);
+        PlayerChunkMapEdits.saveUnloadingChunks(source);
         source.replace("before PlayerChunkMap/a(long, PlayerChunk)/consumer", "after PlayerChunkMap/a(long, PlayerChunk)/ichunkaccess", """
                 Consumer<IChunkAccess> consumer = (ichunkaccess) -> { // CraftBukkit - decompile error
         """);

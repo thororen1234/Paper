@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.TileEntityHopperEdits;
 
 public final class TileEntityHopper implements SourceMixin {
 
@@ -18,33 +19,7 @@ public final class TileEntityHopper implements SourceMixin {
         import org.bukkit.inventory.Inventory;
         // CraftBukkit end
         """);
-        source.insert("after TileEntityHopper/g", """
-
-            // CraftBukkit start - add fields and methods
-            public List<HumanEntity> transaction = new java.util.ArrayList<HumanEntity>();
-            private int maxStack = MAX_STACK;
-
-            public ItemStack[] getContents() {
-                return this.items;
-            }
-
-            public void onOpen(CraftHumanEntity who) {
-                transaction.add(who);
-            }
-
-            public void onClose(CraftHumanEntity who) {
-                transaction.remove(who);
-            }
-
-            public List<HumanEntity> getViewers() {
-                return transaction;
-            }
-
-            public void setMaxStackSize(int size) {
-                maxStack = size;
-            }
-            // CraftBukkit end
-        """);
+        TileEntityHopperEdits.addLegacyInventory(source);
         source.replace("head TileEntityHopper/getMaxStackSize()", "tail TileEntityHopper/getMaxStackSize()", """
                 return maxStack; // CraftBukkit
         """);

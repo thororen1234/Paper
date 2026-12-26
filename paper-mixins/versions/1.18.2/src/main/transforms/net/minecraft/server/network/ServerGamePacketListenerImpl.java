@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.network;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ServerGamePacketListenerImplEdits;
 
 public final class ServerGamePacketListenerImpl implements SourceMixin {
 
@@ -198,18 +199,7 @@ public final class ServerGamePacketListenerImpl implements SourceMixin {
                             flag2 = true; // Paper - diff on change, this should be moved wrongly
         """);
         source.replace("ServerGamePacketListenerImpl/handleMoveVehicle(ServerboundMoveVehiclePacket)/flag3", "");
-        source.replace("ServerGamePacketListenerImpl/handleMoveVehicle(ServerboundMoveVehiclePacket)/use flag", """
-                        // Paper start - optimise out extra getCubes
-                        boolean teleportBack = flag2; // violating this is always a fail
-                        if (!teleportBack) {
-                            // note: only call after setLocation, or else getBoundingBox is wrong
-                            AABB newBox = entity.getBoundingBox();
-                            if (didCollide || !oldBox.equals(newBox)) {
-                                teleportBack = this.hasNewCollision(worldserver, entity, oldBox, newBox);
-                            } // else: no collision at all detected, why do we care?
-                        }
-                        if (teleportBack) { // Paper end - optimise out extra getCubes
-        """);
+        ServerGamePacketListenerImplEdits.checkVehicleCollisions(source);
         source.replace("head ServerGamePacketListenerImpl/noBlocksAround(Entity)", "tail ServerGamePacketListenerImpl/noBlocksAround(Entity)", """
                 // Paper start - stop using streams, this is already a known fixed problem in Entity#move
                 AABB box = entity.getBoundingBox().inflate(0.0625D).expandTowards(0.0D, -0.55D, 0.0D);

@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ChunkMapEdits;
 
 public final class ChunkMap implements SourceMixin {
 
@@ -605,66 +606,7 @@ public final class ChunkMap implements SourceMixin {
         source.insert("after ChunkMap/close()/access queueSorter", """
                     this.level.asyncChunkTaskManager.close(true); // Paper - Required since we're closing regionfiles in the next line
         """);
-        source.insert("before ChunkMap/saveAllChunks(boolean)", """
-            // Paper start - incremental autosave
-            final ObjectRBTreeSet<ChunkHolder> autoSaveQueue = new ObjectRBTreeSet<>((playerchunk1, playerchunk2) -> {
-                int timeCompare =  Long.compare(playerchunk1.lastAutoSaveTime, playerchunk2.lastAutoSaveTime);
-                if (timeCompare != 0) {
-                    return timeCompare;
-                }
-
-                return Long.compare(MCUtil.getCoordinateKey(playerchunk1.pos), MCUtil.getCoordinateKey(playerchunk2.pos));
-            });
-
-            protected void saveIncrementally() {
-                int savedThisTick = 0;
-                // optimized since we search far less chunks to hit ones that need to be saved
-                List<ChunkHolder> reschedule = new java.util.ArrayList<>(this.level.paperConfig.maxAutoSaveChunksPerTick);
-                long currentTick = this.level.getGameTime();
-                long maxSaveTime = currentTick - this.level.paperConfig.autoSavePeriod;
-
-                for (Iterator<ChunkHolder> iterator = this.autoSaveQueue.iterator(); iterator.hasNext();) {
-                    ChunkHolder playerchunk = iterator.next();
-                    if (playerchunk.lastAutoSaveTime > maxSaveTime) {
-                        break;
-                    }
-
-                    iterator.remove();
-
-                    ChunkAccess ichunkaccess = playerchunk.getChunkToSave().getNow(null);
-                    if (ichunkaccess instanceof LevelChunk) {
-                        boolean shouldSave = ((LevelChunk)ichunkaccess).lastSaveTime <= maxSaveTime;
-
-                        if (shouldSave && this.save(ichunkaccess) && this.level.entityManager.storeChunkSections(playerchunk.pos.toLong(), entity -> {})) {
-                            ++savedThisTick;
-
-                            if (!playerchunk.setHasBeenLoaded()) {
-                                // do not fall through to reschedule logic
-                                playerchunk.inactiveTimeStart = currentTick;
-                                if (savedThisTick >= this.level.paperConfig.maxAutoSaveChunksPerTick) {
-                                    break;
-                                }
-                                continue;
-                            }
-                        }
-                    }
-
-                    reschedule.add(playerchunk);
-
-                    if (savedThisTick >= this.level.paperConfig.maxAutoSaveChunksPerTick) {
-                        break;
-                    }
-                }
-
-                for (int i = 0, len = reschedule.size(); i < len; ++i) {
-                    ChunkHolder playerchunk = reschedule.get(i);
-                    playerchunk.lastAutoSaveTime = this.level.getGameTime();
-                    this.autoSaveQueue.add(playerchunk);
-                }
-            }
-            // Paper end
-
-        """);
+        ChunkMapEdits.saveChunksIncrementally(source);
         source.insert("head ChunkMap/saveAllChunks(boolean)", """
                 // Paper start - do not overload I/O threads with too much work when saving
                 int[] saved = new int[1];
@@ -1378,44 +1320,7 @@ public final class ChunkMap implements SourceMixin {
         source.replace("ChunkMap/TrackedEntity/seenBy", """
                 public final Set<ServerPlayerConnection> seenBy = new ReferenceOpenHashSet<>(); // Paper - optimise map impl
         """);
-        source.insert("after ChunkMap/TrackedEntity/<init>(Entity, int, int, boolean)", """
-
-                // Paper start - use distance map to optimise tracker
-                com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<ServerPlayer> lastTrackerCandidates;
-
-                final void updatePlayers(com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<ServerPlayer> newTrackerCandidates) {
-                    com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<ServerPlayer> oldTrackerCandidates = this.lastTrackerCandidates;
-                    this.lastTrackerCandidates = newTrackerCandidates;
-
-                    if (newTrackerCandidates != null) {
-                        Object[] rawData = newTrackerCandidates.getBackingSet();
-                        for (int i = 0, len = rawData.length; i < len; ++i) {
-                            Object raw = rawData[i];
-                            if (!(raw instanceof ServerPlayer)) {
-                                continue;
-                            }
-                            ServerPlayer player = (ServerPlayer)raw;
-                            this.updatePlayer(player);
-                        }
-                    }
-
-                    if (oldTrackerCandidates == newTrackerCandidates) {
-                        // this is likely the case.
-                        // means there has been no range changes, so we can just use the above for tracking.
-                        return;
-                    }
-
-                    // stuff could have been removed, so we need to check the trackedPlayers set
-                    // for players that were removed
-
-                    for (ServerPlayerConnection conn : this.seenBy.toArray(new ServerPlayerConnection[0])) { // avoid CME
-                        if (newTrackerCandidates == null || !newTrackerCandidates.contains(conn.getPlayer())) {
-                            this.updatePlayer(conn.getPlayer());
-                        }
-                    }
-                }
-                // Paper end - use distance map to optimise tracker
-        """);
+        ChunkMapEdits.trackByDistance(source);
         source.replace("before ChunkMap/TrackedEntity/updatePlayer(ServerPlayer)/vec3d", "after ChunkMap/TrackedEntity/updatePlayer(ServerPlayer)/flag", """
                         // Paper start - remove allocation of Vec3D here
                         //Vec3D vec3d = entityplayer.getPositionVector().d(this.tracker.getPositionVector()); // MC-155077, SPIGOT-5113

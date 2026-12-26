@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.LegacyEntityEdits;
 
 public final class Entity implements SourceMixin {
 
@@ -91,35 +92,7 @@ public final class Entity implements SourceMixin {
         source.insert("after Entity/<init>(World)/if", """
                 // Spigot end
         """);
-        source.insert("head Entity/setYawPitch(float, float)", """
-                // CraftBukkit start - yaw was sometimes set to NaN, so we need to set it back to 0
-                if (Float.isNaN(f)) {
-                    f = 0;
-                }
-
-                if (f == Float.POSITIVE_INFINITY || f == Float.NEGATIVE_INFINITY) {
-                    if (this instanceof EntityPlayer) {
-                        this.world.getServer().getLogger().warning(this.getName() + " was caught trying to crash the server with an invalid yaw");
-                        ((CraftPlayer) this.getBukkitEntity()).kickPlayer("Infinite yaw (Hacking?)"); //Spigot "Nope" -> Descriptive reason
-                    }
-                    f = 0;
-                }
-
-                // pitch was sometimes set to NaN, so we need to set it back to 0
-                if (Float.isNaN(f1)) {
-                    f1 = 0;
-                }
-
-                if (f1 == Float.POSITIVE_INFINITY || f1 == Float.NEGATIVE_INFINITY) {
-                    if (this instanceof EntityPlayer) {
-                        this.world.getServer().getLogger().warning(this.getName() + " was caught trying to crash the server with an invalid pitch");
-                        ((CraftPlayer) this.getBukkitEntity()).kickPlayer("Infinite pitch (Hacking?)"); //Spigot "Nope" -> Descriptive reason
-                    }
-                    f1 = 0;
-                }
-                // CraftBukkit end
-
-        """);
+        LegacyEntityEdits.validateRotation(source);
         source.insert("tail Entity/t_()", """
             }
 
@@ -135,29 +108,7 @@ public final class Entity implements SourceMixin {
         source.replace("before Entity/K()/unary_minus", "before Entity/K()/call O", """
                 if (this.locY < -64.0D || paperNetherCheck()) { // PaperSpigot - Configurable top-of-nether void damage
         """);
-        source.insert("before Entity/burnFromLava()/int_literal", """
-
-                    // CraftBukkit start - Fallen in lava TODO: this event spams!
-                    if (this instanceof EntityLiving) {
-                        if (fireTicks <= 0) {
-                            // not on fire yet
-                            // TODO: shouldn't be sending null for the block
-                            org.bukkit.block.Block damager = null; // ((WorldServer) this.l).getWorld().getBlockAt(i, j, k);
-                            org.bukkit.entity.Entity damagee = this.getBukkitEntity();
-                            EntityCombustEvent combustEvent = new org.bukkit.event.entity.EntityCombustByBlockEvent(damager, damagee, 15);
-                            this.world.getServer().getPluginManager().callEvent(combustEvent);
-
-                            if (!combustEvent.isCancelled()) {
-                                this.setOnFire(combustEvent.getDuration());
-                            }
-                        } else {
-                            // This will be called every single tick the entity is in lava, so don't throw an event
-                            this.setOnFire(15);
-                        }
-                        return;
-                    }
-                    // CraftBukkit end - we also don't throw an event unless the object in lava is living, to save on some event calls
-        """);
+        LegacyEntityEdits.fireLavaCombustEvent(source);
         source.insert("before Entity/move(double, double, double)", """
             /**
              * PaperSpigot - Load surrounding chunks the entity is moving through
@@ -256,20 +207,7 @@ public final class Entity implements SourceMixin {
         source.insert("before Entity/collide(Entity)", """
             int numCollisions = 0; // Spigot
         """);
-        source.insert("after Entity/e(NBTTagCompound)/access motX", """
-
-                    // CraftBukkit start - Checking for NaN pitch/yaw and resetting to zero
-                    // TODO: make sure this is the best way to address this.
-                    if (Float.isNaN(this.yaw)) {
-                        this.yaw = 0;
-                    }
-
-                    if (Float.isNaN(this.pitch)) {
-                        this.pitch = 0;
-                    }
-                    // CraftBukkit end
-
-        """);
+        LegacyEntityEdits.sanitizeSavedRotation(source, "after Entity/e(NBTTagCompound)/access motX");
         source.insert("before Entity/e(NBTTagCompound)/call length", """
                     // CraftBukkit start
                     nbttagcompound.setLong("WorldUUIDLeast", this.world.getDataManager().getUUID().getLeastSignificantBits());
@@ -548,27 +486,6 @@ public final class Entity implements SourceMixin {
                 }
                 // CraftBukkit end
         """);
-        source.replace("head Entity/a(AxisAlignedBB)", "tail Entity/a(AxisAlignedBB)", """
-                // CraftBukkit start - block invalid bounding boxes
-                double a = axisalignedbb.a,
-                        b = axisalignedbb.b,
-                        c = axisalignedbb.c,
-                        d = axisalignedbb.d,
-                        e = axisalignedbb.e,
-                        f = axisalignedbb.f;
-                double len = axisalignedbb.d - axisalignedbb.a;
-                if (len < 0) d = a;
-                if (len > 64) d = a + 64.0;
-
-                len = axisalignedbb.e - axisalignedbb.b;
-                if (len < 0) e = b;
-                if (len > 64) e = b + 64.0;
-
-                len = axisalignedbb.f - axisalignedbb.c;
-                if (len < 0) f = c;
-                if (len > 64) f = c + 64.0;
-                this.boundingBox = new AxisAlignedBB(a, b, c, d, e, f);
-                // CraftBukkit end
-        """);
+        LegacyEntityEdits.validateBounds(source);
     }
 }

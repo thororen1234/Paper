@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ServerLevelEdits;
 
 public final class ServerLevel implements SourceMixin {
 
@@ -489,20 +490,7 @@ public final class ServerLevel implements SourceMixin {
                 }
                 // Paper end - rewrite chunk system
         """);
-        source.insert("before ServerLevel/tickNonPassenger(Entity)", """
-            // Paper start - log detailed entity tick information
-            // TODO replace with varhandle
-            static final java.util.concurrent.atomic.AtomicReference<Entity> currentlyTickingEntity = new java.util.concurrent.atomic.AtomicReference<>();
-
-            public static List<Entity> getCurrentlyTickingEntities() {
-                Entity ticking = currentlyTickingEntity.get();
-                List<Entity> ret = java.util.Arrays.asList(ticking == null ? new Entity[0] : new Entity[] { ticking });
-
-                return ret;
-            }
-            // Paper end - log detailed entity tick information
-
-        """);
+        ServerLevelEdits.trackEntityTicks(source);
         source.insert("head ServerLevel/tickNonPassenger(Entity)", """
                 // Paper start - log detailed entity tick information
                 ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread("Cannot tick an entity off-main");

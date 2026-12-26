@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.entity;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityEdits;
 
 public final class Entity implements SourceMixin {
 
@@ -345,33 +346,7 @@ public final class Entity implements SourceMixin {
                     && (!(this instanceof Player player) || !player.getAbilities().invulnerable))) {
                     // Paper end - Configurable nether ceiling damage
         """);
-        source.insert("before Entity/move(MoverType, Vec3)", """
-            // Paper start - detailed watchdog information
-            public final Object posLock = new Object(); // Paper - log detailed entity tick information
-
-            private Vec3 moveVector;
-            private double moveStartX;
-            private double moveStartY;
-            private double moveStartZ;
-
-            public final Vec3 getMoveVector() {
-                return this.moveVector;
-            }
-
-            public final double getMoveStartX() {
-                return this.moveStartX;
-            }
-
-            public final double getMoveStartY() {
-                return this.moveStartY;
-            }
-
-            public final double getMoveStartZ() {
-                return this.moveStartZ;
-            }
-            // Paper end - detailed watchdog information
-
-        """);
+        EntityEdits.addWatchdogDetails(source);
         source.replace("head Entity/move(MoverType, Vec3)", "after Entity/move(MoverType, Vec3)/call startTiming", """
                 final Vec3 originalMovement = movement; // Paper - Expose pre-collision velocity
                 // Paper start - detailed watchdog information
@@ -542,30 +517,7 @@ public final class Entity implements SourceMixin {
             }
             // Paper end - Entity serialization api
         """);
-        source.insert("before Entity/saveWithoutId(CompoundTag, boolean)/return", """
-                    // Paper start
-                    if (this.origin != null) {
-                        UUID originWorld = this.originWorld != null ? this.originWorld : this.level != null ? this.level.getWorld().getUID() : null;
-                        if (originWorld != null) {
-                            nbttagcompound.putUUID("Paper.OriginWorld", originWorld);
-                        }
-                        nbttagcompound.put("Paper.Origin", this.newDoubleList(origin.getX(), origin.getY(), origin.getZ()));
-                    }
-                    if (spawnReason != null) {
-                        nbttagcompound.putString("Paper.SpawnReason", spawnReason.name());
-                    }
-                    // Save entity's from mob spawner status
-                    if (spawnedViaMobSpawner) {
-                        nbttagcompound.putBoolean("Paper.FromMobSpawner", true);
-                    }
-                    if (fromNetherPortal) {
-                        nbttagcompound.putBoolean("Paper.FromNetherPortal", true);
-                    }
-                    if (freezeLocked) {
-                        nbttagcompound.putBoolean("Paper.FreezeLock", true);
-                    }
-                    // Paper end
-        """);
+        EntityEdits.saveOrigin(source);
         source.replace("after Entity/load(CompoundTag)/if [9/13]", "before Entity/load(CompoundTag)/call getBukkitEntity", """
                     // CraftBukkit end
 
@@ -1107,51 +1059,8 @@ public final class Entity implements SourceMixin {
         source.insert("tail Entity/setDeltaMovement(Vec3)", """
                 } // Paper
         """);
-        source.insert("before Entity/setPosRaw(double, double, double)", """
-            // Paper start - Block invalid positions and bounding box
-            public static boolean checkPosition(Entity entity, double newX, double newY, double newZ) {
-                if (Double.isFinite(newX) && Double.isFinite(newY) && Double.isFinite(newZ)) {
-                    return true;
-                }
-
-                String entityInfo;
-                try {
-                    entityInfo = entity.toString();
-                } catch (Exception ex) {
-                    entityInfo = "[Entity info unavailable] ";
-                }
-                LOGGER.error("New entity position is invalid! Tried to set invalid position ({},{},{}) for entity {} located at {}, entity info: {}", newX, newY, newZ, entity.getClass().getName(), entity.position, entityInfo, new Throwable());
-                return false;
-            }
-        """);
-        source.insert("head Entity/setPosRaw(double, double, double)", """
-                this.setPosRaw(x, y, z, false);
-            }
-            public final void setPosRaw(double x, double y, double z, boolean forceBoundingBoxUpdate) {
-                // Paper start - rewrite chunk system
-                if (this.updatingSectionStatus) {
-                    LOGGER.error(
-                        "Refusing to update position for entity " + this + " to position " + new Vec3(x, y, z)
-                            + " since it is processing a section status update", new Throwable()
-                    );
-                    return;
-                }
-                // Paper end - rewrite chunk system
-                if (!checkPosition(this, x, y, z)) {
-                    return;
-                }
-                // Paper end - Block invalid positions and bounding box
-                // Paper start - Fix MC-4
-                if (this instanceof ItemEntity) {
-                    if (io.papermc.paper.configuration.GlobalConfiguration.get().misc.fixEntityPositionDesync) {
-                        // encode/decode from ClientboundMoveEntityPacket
-                        x = Mth.lfloor(x * 4096.0) * (1 / 4096.0);
-                        y = Mth.lfloor(y * 4096.0) * (1 / 4096.0);
-                        z = Mth.lfloor(z * 4096.0) * (1 / 4096.0);
-                    }
-                }
-                // Paper end - Fix MC-4
-        """);
+        EntityEdits.validatePosition(source);
+        EntityEdits.fixPositionPrecision(source);
         source.insert("before Entity/setPosRaw(double, double, double)/new Vec3", """
                     synchronized (this.posLock) { // Paper
         """);

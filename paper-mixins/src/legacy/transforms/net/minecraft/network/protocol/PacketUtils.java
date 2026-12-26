@@ -2,31 +2,13 @@ package io.papermc.paper.transforms.net.minecraft.network.protocol;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.PacketUtilsEdits;
 
 public final class PacketUtils implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("tail PacketUtils/<init>()", """
-            // Paper start - detailed watchdog information
-            public static final java.util.concurrent.ConcurrentLinkedDeque<PacketListener> packetProcessing = new java.util.concurrent.ConcurrentLinkedDeque<>();
-            static final java.util.concurrent.atomic.AtomicLong totalMainThreadPacketsProcessed = new java.util.concurrent.atomic.AtomicLong();
-
-            public static long getTotalProcessedPackets() {
-                return totalMainThreadPacketsProcessed.get();
-            }
-
-            public static java.util.List<PacketListener> getCurrentPacketProcessors() {
-                java.util.List<PacketListener> ret = new java.util.ArrayList<>(4);
-                for (PacketListener listener : packetProcessing) {
-                    ret.add(listener);
-                }
-
-                return ret;
-            }
-            // Paper end - detailed watchdog information
-
-        """);
+        PacketUtilsEdits.addWatchdogDetails(source);
         source.insert("before PacketUtils/ensureRunningOnSameThread(Packet<T>, T, BlockableEventLoop<?>)/return", """
                         packetProcessing.push(listener); // Paper - detailed watchdog information
                         try { // Paper - detailed watchdog information

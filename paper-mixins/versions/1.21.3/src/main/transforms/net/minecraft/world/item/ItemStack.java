@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.item;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ItemStackEdits;
 
 public final class ItemStack implements SourceMixin {
 
@@ -128,27 +129,7 @@ public final class ItemStack implements SourceMixin {
         source.replace("ItemStack/copy()/call copy", """
                     ItemStack itemstack = new ItemStack(originalItem ? this.item : this.getItem(), this.count, this.components.copy()); // Paper - Perf: Optimize Hoppers
         """);
-        source.insert("before ItemStack/applyComponents(DataComponentPatch)", """
-            // Paper start - (this is just a good no conflict location)
-            public org.bukkit.inventory.ItemStack asBukkitMirror() {
-                return CraftItemStack.asCraftMirror(this);
-            }
-            public org.bukkit.inventory.ItemStack asBukkitCopy() {
-                return CraftItemStack.asCraftMirror(this.copy());
-            }
-            public static ItemStack fromBukkitCopy(org.bukkit.inventory.ItemStack itemstack) {
-                return CraftItemStack.asNMSCopy(itemstack);
-            }
-            private org.bukkit.craftbukkit.inventory.CraftItemStack bukkitStack;
-            public org.bukkit.inventory.ItemStack getBukkitStack() {
-                if (bukkitStack == null || bukkitStack.handle != this) {
-                    bukkitStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(this);
-                }
-                return bukkitStack;
-            }
-            // Paper end
-
-        """);
+        ItemStackEdits.addBukkitMirror(source, "before ItemStack/applyComponents(DataComponentPatch)");
         source.insert("head ItemStack/setItem(Item)/block", """
                 this.bukkitStack = null; // Paper
         """);

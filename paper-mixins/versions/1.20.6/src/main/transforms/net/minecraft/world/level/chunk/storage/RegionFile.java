@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.level.chunk.storage;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.RegionFileEdits;
 
 public final class RegionFile implements SourceMixin {
 
@@ -487,33 +488,7 @@ public final class RegionFile implements SourceMixin {
         source.replace("head RegionFile/getExternalChunkPath(ChunkPos)", "after RegionFile/getExternalChunkPath(ChunkPos)/s", """
                 String s = "c." + chunkPos.x + "." + chunkPos.z + ".mcc"; // Paper - diff on change
         """);
-        source.insert("after RegionFile/getExternalChunkPath(ChunkPos)", """
-
-            // Paper start
-            private static ChunkPos getOversizedChunkPair(Path file) {
-                String fileName = file.getFileName().toString();
-
-                if (!fileName.startsWith("c.") || !fileName.endsWith(".mcc")) {
-                    return null;
-                }
-
-                String[] split = fileName.split("\\\\.");
-
-                if (split.length != 4) {
-                    return null;
-                }
-
-                try {
-                    int x = Integer.parseInt(split[1]);
-                    int z = Integer.parseInt(split[2]);
-
-                    return new ChunkPos(x, z);
-                } catch (NumberFormatException ex) {
-                    return null;
-                }
-            }
-            // Paper end
-        """);
+        RegionFileEdits.locateOversizedChunks(source);
         source.insert("before RegionFile/getChunkDataInputStream(ChunkPos)/return [2/7]", """
                         // Paper start - recalculate header on regionfile corruption
                         if (this.canRecalcHeader && this.recalculateHeader()) {
@@ -544,20 +519,8 @@ public final class RegionFile implements SourceMixin {
                                 return ret;
                                 // Paper end - recalculate header on regionfile corruption
         """);
-        source.insert("before RegionFile/getChunkDataInputStream(ChunkPos)/return [5/7]", """
-                                // Paper start - recalculate header on regionfile corruption
-                                if (this.canRecalcHeader && this.recalculateHeader()) {
-                                    return this.getChunkDataInputStream(pos);
-                                }
-                                // Paper end - recalculate header on regionfile corruption
-        """);
-        source.insert("before RegionFile/getChunkDataInputStream(ChunkPos)/return [6/7]", """
-                                // Paper start - recalculate header on regionfile corruption
-                                if (this.canRecalcHeader && this.recalculateHeader()) {
-                                    return this.getChunkDataInputStream(pos);
-                                }
-                                // Paper end - recalculate header on regionfile corruption
-        """);
+        RegionFileEdits.recoverCorruptChunk(source, "before RegionFile/getChunkDataInputStream(ChunkPos)/return [5/7]");
+        RegionFileEdits.recoverCorruptChunk(source, "before RegionFile/getChunkDataInputStream(ChunkPos)/return [6/7]");
         source.replace("RegionFile/getChunkDataInputStream(ChunkPos)/call createStream", """
                                 // Paper start - recalculate header on regionfile corruption
                                 final DataInputStream ret = this.createChunkInputStream(pos, b0, RegionFile.createStream(bytebuffer, j1));
@@ -603,95 +566,7 @@ public final class RegionFile implements SourceMixin {
                 }
                 } // Paper end
         """);
-        source.insert("before RegionFile/ChunkBuffer", """
-            public static final int MAX_CHUNK_SIZE = 500 * 1024 * 1024; // Paper - don't write garbage data to disk if writing serialization fails
-            // Paper start
-            private final byte[] oversized = new byte[1024];
-            private int oversizedCount;
-
-            private synchronized void initOversizedState() throws IOException {
-                Path metaFile = getOversizedMetaFile();
-                if (Files.exists(metaFile)) {
-                    final byte[] read = java.nio.file.Files.readAllBytes(metaFile);
-                    System.arraycopy(read, 0, oversized, 0, oversized.length);
-                    for (byte temp : oversized) {
-                        oversizedCount += temp;
-                    }
-                }
-            }
-
-            private static int getChunkIndex(int x, int z) {
-                return (x & 31) + (z & 31) * 32;
-            }
-            synchronized boolean isOversized(int x, int z) {
-                return this.oversized[getChunkIndex(x, z)] == 1;
-            }
-            synchronized void setOversized(int x, int z, boolean oversized) throws IOException {
-                final int offset = getChunkIndex(x, z);
-                boolean previous = this.oversized[offset] == 1;
-                this.oversized[offset] = (byte) (oversized ? 1 : 0);
-                if (!previous && oversized) {
-                    oversizedCount++;
-                } else if (!oversized && previous) {
-                    oversizedCount--;
-                }
-                if (previous && !oversized) {
-                    Path oversizedFile = getOversizedFile(x, z);
-                    if (Files.exists(oversizedFile)) {
-                        Files.delete(oversizedFile);
-                    }
-                }
-                if (oversizedCount > 0) {
-                    if (previous != oversized) {
-                        writeOversizedMeta();
-                    }
-                } else if (previous) {
-                    Path oversizedMetaFile = getOversizedMetaFile();
-                    if (Files.exists(oversizedMetaFile)) {
-                        Files.delete(oversizedMetaFile);
-                    }
-                }
-            }
-
-            private void writeOversizedMeta() throws IOException {
-                java.nio.file.Files.write(getOversizedMetaFile(), oversized);
-            }
-
-            private Path getOversizedMetaFile() {
-                return this.path.getParent().resolve(this.path.getFileName().toString().replaceAll("\\\\.mca$", "") + ".oversized.nbt");
-            }
-
-            private Path getOversizedFile(int x, int z) {
-                return this.path.getParent().resolve(this.path.getFileName().toString().replaceAll("\\\\.mca$", "") + "_oversized_" + x + "_" + z + ".nbt");
-            }
-
-            synchronized CompoundTag getOversizedData(int x, int z) throws IOException {
-                Path file = getOversizedFile(x, z);
-                try (DataInputStream out = new DataInputStream(new java.io.BufferedInputStream(new InflaterInputStream(Files.newInputStream(file))))) {
-                    return NbtIo.read((java.io.DataInput) out);
-                }
-
-            }
-            // Paper end
-        """);
-        source.insert("after RegionFile/ChunkBuffer/<init>(ChunkPos)", """
-                // Paper start - don't write garbage data to disk if writing serialization fails
-                @Override
-                public void write(final int b) {
-                    if (this.count > MAX_CHUNK_SIZE) {
-                        throw new RegionFileStorage.RegionFileSizeException("Region file too large: " + this.count);
-                    }
-                    super.write(b);
-                }
-
-                @Override
-                public void write(final byte[] b, final int off, final int len) {
-                    if (this.count + len > MAX_CHUNK_SIZE) {
-                        throw new RegionFileStorage.RegionFileSizeException("Region file too large: " + (this.count + len));
-                    }
-                    super.write(b, off, len);
-                }
-                // Paper end - don't write garbage data to disk if writing serialization fails
-        """);
+        RegionFileEdits.limitChunkSize(source);
+        RegionFileEdits.rejectOversizedChunks(source);
     }
 }

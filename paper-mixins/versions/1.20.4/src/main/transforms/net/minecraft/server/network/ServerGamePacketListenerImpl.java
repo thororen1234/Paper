@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.network;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ServerGamePacketListenerImplEdits;
 
 public final class ServerGamePacketListenerImpl implements SourceMixin {
 
@@ -107,46 +108,8 @@ public final class ServerGamePacketListenerImpl implements SourceMixin {
                             flag2 = true; // Paper - diff on change, this should be moved wrongly
         """);
         source.replace("ServerGamePacketListenerImpl/handleMoveVehicle(ServerboundMoveVehiclePacket)/flag3", "");
-        source.replace("ServerGamePacketListenerImpl/handleMoveVehicle(ServerboundMoveVehiclePacket)/use flag", """
-                        // Paper start - optimise out extra getCubes
-                        boolean teleportBack = flag2; // violating this is always a fail
-                        if (!teleportBack) {
-                            // note: only call after setLocation, or else getBoundingBox is wrong
-                            AABB newBox = entity.getBoundingBox();
-                            if (didCollide || !oldBox.equals(newBox)) {
-                                teleportBack = this.hasNewCollision(worldserver, entity, oldBox, newBox);
-                            } // else: no collision at all detected, why do we care?
-                        }
-                        if (teleportBack) { // Paper end - optimise out extra getCubes
-        """);
-        source.replace("head ServerGamePacketListenerImpl/noBlocksAround(Entity)", "tail ServerGamePacketListenerImpl/noBlocksAround(Entity)", """
-                // Paper start - stop using streams, this is already a known fixed problem in Entity#move
-                AABB box = entity.getBoundingBox().inflate(0.0625D).expandTowards(0.0D, -0.55D, 0.0D);
-                int minX = Mth.floor(box.minX);
-                int minY = Mth.floor(box.minY);
-                int minZ = Mth.floor(box.minZ);
-                int maxX = Mth.floor(box.maxX);
-                int maxY = Mth.floor(box.maxY);
-                int maxZ = Mth.floor(box.maxZ);
-
-                Level world = entity.level();
-                BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-
-                for (int y = minY; y <= maxY; ++y) {
-                    for (int z = minZ; z <= maxZ; ++z) {
-                        for (int x = minX; x <= maxX; ++x) {
-                            pos.set(x, y, z);
-                            BlockState type = world.getBlockStateIfLoaded(pos);
-                            if (type != null && !type.isAir()) {
-                                return false;
-                            }
-                        }
-                    }
-                }
-
-                return true;
-                // Paper end - stop using streams, this is already a known fixed problem in Entity#move
-        """);
+        ServerGamePacketListenerImplEdits.checkVehicleCollisions(source);
+        ServerGamePacketListenerImplEdits.checkSurroundingBlocks(source);
         source.replace("before ServerGamePacketListenerImpl/handleAcceptTeleportPacket(ServerboundAcceptTeleportationPacket)/string_literal", "before ServerGamePacketListenerImpl/handleAcceptTeleportPacket(ServerboundAcceptTeleportationPacket)/return", """
                         this.disconnect(Component.translatable("multiplayer.disconnect.invalid_player_movement"), org.bukkit.event.player.PlayerKickEvent.Cause.INVALID_PLAYER_MOVEMENT); // Paper - kick event cause
         """);
@@ -376,36 +339,7 @@ public final class ServerGamePacketListenerImpl implements SourceMixin {
                                     d7 = d1 - this.lastGoodY; // Paper - diff on change, used for checking large move vectors above
                                     d8 = d2 - this.lastGoodZ; // Paper - diff on change, used for checking large move vectors above
         """);
-        source.replace("after ServerGamePacketListenerImpl/handleMovePlayer(ServerboundMovePlayerPacket)/call onGround", "after ServerGamePacketListenerImpl/handleMovePlayer(ServerboundMovePlayerPacket)/call jumpFromGround", """
-                                        // Paper start - Add PlayerJumpEvent
-                                        Player player = this.getCraftPlayer();
-                                        Location from = new Location(player.getWorld(), lastPosX, lastPosY, lastPosZ, lastYaw, lastPitch); // Get the Players previous Event location.
-                                        Location to = player.getLocation().clone(); // Start off the To location as the Players current location.
-
-                                        // If the packet contains movement information then we update the To location with the correct XYZ.
-                                        if (packet.hasPos) {
-                                            to.setX(packet.x);
-                                            to.setY(packet.y);
-                                            to.setZ(packet.z);
-                                        }
-
-                                        // If the packet contains look information then we update the To location with the correct Yaw & Pitch.
-                                        if (packet.hasRot) {
-                                            to.setYaw(packet.yRot);
-                                            to.setPitch(packet.xRot);
-                                        }
-
-                                        com.destroystokyo.paper.event.player.PlayerJumpEvent event = new com.destroystokyo.paper.event.player.PlayerJumpEvent(player, from, to);
-
-                                        if (event.callEvent()) {
-                                            this.player.jumpFromGround();
-                                        } else {
-                                            from = event.getFrom();
-                                            this.internalTeleport(from.getX(), from.getY(), from.getZ(), from.getYaw(), from.getPitch(), Collections.emptySet());
-                                            return;
-                                        }
-                                        // Paper end - Add PlayerJumpEvent
-        """);
+        ServerGamePacketListenerImplEdits.fireJumpEvent(source);
         source.insert("before ServerGamePacketListenerImpl/handleMovePlayer(ServerboundMovePlayerPacket)/d11", """
                                     boolean didCollide = toX != this.player.getX() || toY != this.player.getY() || toZ != this.player.getZ(); // Paper - needed here as the difference in Y can be reset - also note: this is only a guess at whether collisions took place, floating point errors can make this true when it shouldn't be...
                                     // Paper start - prevent position desync

@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityPlayerEdits;
 
 public final class EntityPlayer implements SourceMixin {
 
@@ -117,18 +118,7 @@ public final class EntityPlayer implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        source.insert("before EntityPlayer/k_()/catch", """
-                    // CraftBukkit start - initialize oldLevel and fire PlayerLevelChangeEvent
-                    if (this.oldLevel == -1) {
-                        this.oldLevel = this.expLevel;
-                    }
-
-                    if (this.oldLevel != this.expLevel) {
-                        CraftEventFactory.callPlayerLevelChangeEvent(this.world.getServer().getPlayer((EntityPlayer) this), this.oldLevel, this.expLevel);
-                        this.oldLevel = this.expLevel;
-                    }
-                    // CraftBukkit end
-        """);
+        EntityPlayerEdits.fireLevelChangeEvent(source, "before EntityPlayer/k_()/catch");
         source.replace("head EntityPlayer/a(IScoreboardCriteria, int)", "before EntityPlayer/a(IScoreboardCriteria, int)/iterator", """
                 Collection collection = this.world.getServer().getScoreboardManager().getScoreboardScores(iscoreboardcriteria, this.getName(), new java.util.ArrayList<ScoreboardScore>()); // CraftBukkit - Use our scores instead
         """);
@@ -353,16 +343,7 @@ public final class EntityPlayer implements SourceMixin {
         source.insert("tail EntityPlayer/triggerHealthUpdate()", """
                 this.lastSentExp = -1; // CraftBukkit - Added to reset
         """);
-        source.insert("after EntityPlayer/triggerHealthUpdate()", """
-
-            // CraftBukkit start - Support multi-line messages
-            public void sendMessage(IChatBaseComponent[] ichatbasecomponent) {
-                for (IChatBaseComponent component : ichatbasecomponent) {
-                    this.sendMessage(component);
-                }
-            }
-            // CraftBukkit end
-        """);
+        EntityPlayerEdits.sendMultilineMessages(source);
         source.insert("head EntityPlayer/a(EnumGamemode)", """
                 getBukkitEntity().setGameMode(org.bukkit.GameMode.getByValue(enumgamemode.getId()));
                 /* CraftBukkit start - defer to our setGameMode

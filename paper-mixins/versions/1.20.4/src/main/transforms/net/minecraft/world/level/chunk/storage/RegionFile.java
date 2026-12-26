@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.level.chunk.storage;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.RegionFileEdits;
 
 public final class RegionFile implements SourceMixin {
 
@@ -443,45 +444,7 @@ public final class RegionFile implements SourceMixin {
         source.replace("head RegionFile/<init>(Path, Path, RegionFileVersion, boolean)/block [14/14]", "tail RegionFile/<init>(Path, Path, RegionFileVersion, boolean)/block [14/14]", """
                                     //this.usedSectors.force(i1, j1); // Paper - move this down so we can check if it fails to allocate
         """);
-        source.insert("after RegionFile/<init>(Path, Path, RegionFileVersion, boolean)/if [7/7]", """
-                                // Paper start - recalculate header on header corruption
-                                if (offset < 2 || sectorLength <= 0 || ((long)offset * 4096L) > regionFileSize) {
-                                    if (canRecalcHeader) {
-                                        LOGGER.error("Detected invalid header for regionfile " + this.regionFile.toAbsolutePath() + "! Recalculating header...");
-                                        needsHeaderRecalc = true;
-                                        break;
-                                    } else {
-                                        // location = chunkX | (chunkZ << 5);
-                                        LOGGER.error("Detected invalid header for regionfile " + this.regionFile.toAbsolutePath() +
-                                                "! Cannot recalculate, removing local chunk (" + (headerLocation & 31) + "," + (headerLocation >>> 5) + ") from header");
-                                        if (!hasBackedUp) {
-                                            hasBackedUp = true;
-                                            this.backupRegionFile();
-                                        }
-                                        this.timestamps.put(headerLocation, 0); // be consistent, delete the timestamp too
-                                        this.offsets.put(headerLocation, 0); // delete the entry from header
-                                        continue;
-                                    }
-                                }
-                                boolean failedToAllocate = !this.usedSectors.tryAllocate(offset, sectorLength);
-                                if (failedToAllocate) {
-                                    LOGGER.error("Overlapping allocation by local chunk (" + (headerLocation & 31) + "," + (headerLocation >>> 5) + ") in regionfile " + this.regionFile.toAbsolutePath());
-                                }
-                                if (failedToAllocate & !canRecalcHeader) {
-                                    // location = chunkX | (chunkZ << 5);
-                                    LOGGER.error("Detected invalid header for regionfile " + this.regionFile.toAbsolutePath() +
-                                            "! Cannot recalculate, removing local chunk (" + (headerLocation & 31) + "," + (headerLocation >>> 5) + ") from header");
-                                    if (!hasBackedUp) {
-                                        hasBackedUp = true;
-                                        this.backupRegionFile();
-                                    }
-                                    this.timestamps.put(headerLocation, 0); // be consistent, delete the timestamp too
-                                    this.offsets.put(headerLocation, 0); // delete the entry from header
-                                    continue;
-                                }
-                                needsHeaderRecalc |= failedToAllocate;
-                                // Paper end - recalculate header on header corruption
-        """);
+        RegionFileEdits.recoverCorruptHeader(source);
         source.insert("after RegionFile/<init>(Path, Path, RegionFileVersion, boolean)/for_loop", """
                         // Paper start - recalculate header on header corruption
                         // we move the recalc here so comparison to old header is correct when logging to console
@@ -494,33 +457,7 @@ public final class RegionFile implements SourceMixin {
         source.replace("head RegionFile/getExternalChunkPath(ChunkPos)", "after RegionFile/getExternalChunkPath(ChunkPos)/s", """
                 String s = "c." + chunkPos.x + "." + chunkPos.z + ".mcc"; // Paper - diff on change
         """);
-        source.insert("after RegionFile/getExternalChunkPath(ChunkPos)", """
-
-            // Paper start
-            private static ChunkPos getOversizedChunkPair(Path file) {
-                String fileName = file.getFileName().toString();
-
-                if (!fileName.startsWith("c.") || !fileName.endsWith(".mcc")) {
-                    return null;
-                }
-
-                String[] split = fileName.split("\\\\.");
-
-                if (split.length != 4) {
-                    return null;
-                }
-
-                try {
-                    int x = Integer.parseInt(split[1]);
-                    int z = Integer.parseInt(split[2]);
-
-                    return new ChunkPos(x, z);
-                } catch (NumberFormatException ex) {
-                    return null;
-                }
-            }
-            // Paper end
-        """);
+        RegionFileEdits.locateOversizedChunks(source);
         source.insert("before RegionFile/getChunkDataInputStream(ChunkPos)/return [2/7]", """
                         // Paper start - recalculate header on regionfile corruption
                         if (this.canRecalcHeader && this.recalculateHeader()) {
@@ -551,20 +488,8 @@ public final class RegionFile implements SourceMixin {
                                 return ret;
                                 // Paper end - recalculate header on regionfile corruption
         """);
-        source.insert("before RegionFile/getChunkDataInputStream(ChunkPos)/return [5/7]", """
-                                // Paper start - recalculate header on regionfile corruption
-                                if (this.canRecalcHeader && this.recalculateHeader()) {
-                                    return this.getChunkDataInputStream(pos);
-                                }
-                                // Paper end - recalculate header on regionfile corruption
-        """);
-        source.insert("before RegionFile/getChunkDataInputStream(ChunkPos)/return [6/7]", """
-                                // Paper start - recalculate header on regionfile corruption
-                                if (this.canRecalcHeader && this.recalculateHeader()) {
-                                    return this.getChunkDataInputStream(pos);
-                                }
-                                // Paper end - recalculate header on regionfile corruption
-        """);
+        RegionFileEdits.recoverCorruptChunk(source, "before RegionFile/getChunkDataInputStream(ChunkPos)/return [5/7]");
+        RegionFileEdits.recoverCorruptChunk(source, "before RegionFile/getChunkDataInputStream(ChunkPos)/return [6/7]");
         source.replace("RegionFile/getChunkDataInputStream(ChunkPos)/call createStream", """
                                 // Paper start - recalculate header on regionfile corruption
                                 final DataInputStream ret = this.createChunkInputStream(pos, b0, RegionFile.createStream(bytebuffer, j1));
@@ -681,24 +606,6 @@ public final class RegionFile implements SourceMixin {
             }
             // Paper end
         """);
-        source.insert("after RegionFile/ChunkBuffer/<init>(ChunkPos)", """
-                // Paper start - don't write garbage data to disk if writing serialization fails
-                @Override
-                public void write(final int b) {
-                    if (this.count > MAX_CHUNK_SIZE) {
-                        throw new RegionFileStorage.RegionFileSizeException("Region file too large: " + this.count);
-                    }
-                    super.write(b);
-                }
-
-                @Override
-                public void write(final byte[] b, final int off, final int len) {
-                    if (this.count + len > MAX_CHUNK_SIZE) {
-                        throw new RegionFileStorage.RegionFileSizeException("Region file too large: " + (this.count + len));
-                    }
-                    super.write(b, off, len);
-                }
-                // Paper end - don't write garbage data to disk if writing serialization fails
-        """);
+        RegionFileEdits.rejectOversizedChunks(source);
     }
 }

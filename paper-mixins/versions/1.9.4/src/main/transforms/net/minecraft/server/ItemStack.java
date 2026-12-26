@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.LegacyItemStackEdits;
 
 public final class ItemStack implements SourceMixin {
 
@@ -192,28 +193,7 @@ public final class ItemStack implements SourceMixin {
                 return ( !hasTag() ) || ( !getTag().getBoolean( "Unbreakable" ) );
                 // Spigot End
         """);
-        source.insert("head ItemStack/setData(int)", """
-                // CraftBukkit start - Filter out data for items that shouldn't have it
-                // The crafting system uses this value for a special purpose so we have to allow it
-                if (i == 32767) {
-                    this.damage = i;
-                    return;
-                }
-
-                // Is this a block?
-                if (CraftMagicNumbers.getBlock(CraftMagicNumbers.getId(this.getItem())) != Blocks.AIR) {
-                    // If vanilla doesn't use data on it don't allow any
-                    if (!(this.usesData() || this.getItem().usesDurability())) {
-                        i = 0;
-                    }
-                }
-
-                // Filter invalid plant data
-                if (CraftMagicNumbers.getBlock(CraftMagicNumbers.getId(this.getItem())) == Blocks.DOUBLE_PLANT && (i > 5 || i < 0)) {
-                    i = 0;
-                }
-                // CraftBukkit end
-        """);
+        LegacyItemStackEdits.filterItemData(source);
         source.replace("after ItemStack/setData(int)/less_than", "tail ItemStack/setData(int)/block [2/2]", """
                     // this.damage = 0; // CraftBukkit - remove this.
         """);

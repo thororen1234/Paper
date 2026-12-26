@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.LegacyEntityEdits;
 
 public final class Entity implements SourceMixin {
 
@@ -148,35 +149,7 @@ public final class Entity implements SourceMixin {
                 this.world.getServer().getPluginManager().callEvent(new EntityPoseChangeEvent(this.getBukkitEntity(), Pose.values()[entitypose.ordinal()]));
                 // CraftBukkit end
         """);
-        source.insert("head Entity/setYawPitch(float, float)", """
-                // CraftBukkit start - yaw was sometimes set to NaN, so we need to set it back to 0
-                if (Float.isNaN(f)) {
-                    f = 0;
-                }
-
-                if (f == Float.POSITIVE_INFINITY || f == Float.NEGATIVE_INFINITY) {
-                    if (this instanceof EntityPlayer) {
-                        this.world.getServer().getLogger().warning(this.getName() + " was caught trying to crash the server with an invalid yaw");
-                        ((CraftPlayer) this.getBukkitEntity()).kickPlayer("Infinite yaw (Hacking?)");
-                    }
-                    f = 0;
-                }
-
-                // pitch was sometimes set to NaN, so we need to set it back to 0
-                if (Float.isNaN(f1)) {
-                    f1 = 0;
-                }
-
-                if (f1 == Float.POSITIVE_INFINITY || f1 == Float.NEGATIVE_INFINITY) {
-                    if (this instanceof EntityPlayer) {
-                        this.world.getServer().getLogger().warning(this.getName() + " was caught trying to crash the server with an invalid pitch");
-                        ((CraftPlayer) this.getBukkitEntity()).kickPlayer("Infinite pitch (Hacking?)");
-                    }
-                    f1 = 0;
-                }
-                // CraftBukkit end
-
-        """);
+        LegacyEntityEdits.validatePlayerRotation(source);
         source.insert("tail Entity/setPosition(double, double, double)", """
                 if (valid) ((WorldServer) world).chunkCheck(this); // CraftBukkit
         """);
@@ -318,20 +291,7 @@ public final class Entity implements SourceMixin {
         source.replace("before Entity/c(NBTTagCompound)/if", "after Entity/c(NBTTagCompound)/not_equal_to", """
                 if (this.persist && !this.dead && s != null) { // CraftBukkit - persist flag
         """);
-        source.insert("after Entity/save(NBTTagCompound)/access x", """
-
-                    // CraftBukkit start - Checking for NaN pitch/yaw and resetting to zero
-                    // TODO: make sure this is the best way to address this.
-                    if (Float.isNaN(this.yaw)) {
-                        this.yaw = 0;
-                    }
-
-                    if (Float.isNaN(this.pitch)) {
-                        this.pitch = 0;
-                    }
-                    // CraftBukkit end
-
-        """);
+        LegacyEntityEdits.sanitizeSavedRotation(source, "after Entity/save(NBTTagCompound)/access x");
         source.replace("Entity/save(NBTTagCompound)/call getDimensionID", """
                     nbttagcompound.setInt("Dimension", this.dimension.getType().getDimensionID()); // CraftBukkit - preserve Vanilla compat
         """);
@@ -439,59 +399,7 @@ public final class Entity implements SourceMixin {
                     // Paper end
 
         """);
-        source.insert("before Entity/getSaveID()", """
-            // Paper start
-            java.lang.ref.WeakReference<Chunk> currentChunk = null;
-
-            public void setCurrentChunk(Chunk chunk) {
-                this.currentChunk = chunk != null ? new java.lang.ref.WeakReference<>(chunk) : null;
-            }
-            /**
-             * Returns the entities current registered chunk. If the entity is not added to a chunk yet, it will return null
-             */
-            public Chunk getCurrentChunk() {
-                final Chunk chunk = currentChunk != null ? currentChunk.get() : null;
-                return chunk != null && chunk.isLoaded() ? chunk : (isAddedToChunk() ? world.getChunkIfLoaded(getChunkX(), getChunkZ()) : null);
-            }
-            /**
-             * Returns the chunk at the location, using the entities local cache if avail
-             * Will only return null if the location specified is not loaded
-             */
-            public Chunk getCurrentChunkAt(int x, int z) {
-                if (getChunkX() == x && getChunkZ() == z) {
-                    Chunk chunk = getCurrentChunk();
-                    if (chunk != null) {
-                        return chunk;
-                    }
-                }
-                return world.getChunkIfLoaded(x, z);
-            }
-            /**
-             * Returns the chunk at the entities current location, using the entities local cache if avail
-             * Will only return null if the location specified is not loaded
-             */
-            public Chunk getChunkAtLocation() {
-                return getCurrentChunkAt((int)Math.floor(locX) >> 4, (int)Math.floor(locZ) >> 4);
-            }
-
-            private MinecraftKey entityKey;
-            private String entityKeyString;
-
-            @Override
-            public MinecraftKey getMinecraftKey() {
-                if (entityKey == null) {
-                    this.entityKey = EntityTypes.getName(this.getEntityType());
-                    this.entityKeyString = this.entityKey != null ? this.entityKey.toString() : null;
-                }
-                return entityKey;
-            }
-
-            @Override
-            public String getMinecraftKeyString() {
-                getMinecraftKey(); // Try to load if it doesn't exists. see: https://github.com/PaperMC/Paper/issues/1280
-                return entityKeyString;
-            }
-        """);
+        LegacyEntityEdits.trackCurrentChunk(source);
         source.replace("before Entity/getSaveID()/return", "tail Entity/getSaveID()", """
                 return entitytypes != null && entitytypes.isPersistable() ? getMinecraftKeyString() : null;
                 // Paper end

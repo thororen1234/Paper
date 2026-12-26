@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ChunkEdits;
 
 public final class Chunk implements SourceMixin {
 
@@ -319,18 +320,7 @@ public final class Chunk implements SourceMixin {
                         if (predicate == IEntitySelector.c && inventoryEntityCounts[k] <= 0) continue;
                         // Paper end
         """);
-        source.insert("before Chunk/a(Class<? extends T>, AxisAlignedBB, List<T>, Predicate<? super T>)/k", """
-                // Paper start
-                int[] counts;
-                if (EntityItem.class.isAssignableFrom(oclass)) {
-                    counts = itemCounts;
-                } else if (IInventory.class.isAssignableFrom(oclass)) {
-                    counts = inventoryEntityCounts;
-                } else {
-                    counts = null;
-                }
-                // Paper end
-        """);
+        ChunkEdits.countEntities(source);
         source.replace(
             //? if >= 1.11.2 {
             "after Chunk/a(Class<? extends T>, AxisAlignedBB, List<T>, Predicate<? super T>)/k", "after Chunk/a(Class<? extends T>, AxisAlignedBB, List<T>, Predicate<? super T>)/iterator",

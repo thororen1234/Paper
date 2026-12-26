@@ -69,6 +69,8 @@ Run `./gradlew -p paper-mixins stonecutterSwitchTo26.3` to edit the older branch
 
 Run `./gradlew :paper-server:generateMinecraftSources` to inspect the result under `paper-server/build/generated/minecraft`. Paperweight prepares the Minecraft sources and packages the server. No Paper file or feature patches are applied.
 
+For edits shared by several transformations, use a static method in [structural/shared](src/structural/java/io/papermc/paper/structural/shared). Pass the selector from each caller when it varies by version, as in [HopperBlockEntityEdits](src/structural/java/io/papermc/paper/structural/shared/HopperBlockEntityEdits.java). These methods compile directly, so keep Stonecutter conditions in the calling transformation.
+
 The generator parses each target with javac. Selectors refer to declarations or expressions in the original syntax tree. For example, `before Entity/getId()/return` selects the start of the line containing the return statement. A suffix like `[2/3]` selects the second of exactly three matching locations. Missing or ambiguous selectors and overlapping edits fail the build.
 
 Insertions and replacements operate on whole source lines. Review selectors when Minecraft changes formatting, overloads, or the order of repeated expressions. The compiler can catch invalid Java but cannot detect every change in behavior.

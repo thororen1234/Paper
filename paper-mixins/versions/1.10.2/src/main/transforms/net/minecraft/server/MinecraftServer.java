@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.MinecraftServerEdits;
 
 public final class MinecraftServer implements SourceMixin {
 
@@ -52,34 +53,7 @@ public final class MinecraftServer implements SourceMixin {
         source.replace("after MinecraftServer/<init>(File, Proxy, DataConverterManager, YggdrasilAuthenticationService, MinecraftSessionService, GameProfileRepository, UserCache)/call i", "after MinecraftServer/<init>(File, Proxy, DataConverterManager, YggdrasilAuthenticationService, MinecraftSessionService, GameProfileRepository, UserCache)/new WorldLoaderServer", """
                 // this.convertable = new WorldLoaderServer(file); // CraftBukkit - moved to DedicatedServer.init
         """);
-        source.insert("tail MinecraftServer/<init>(File, Proxy, DataConverterManager, YggdrasilAuthenticationService, MinecraftSessionService, GameProfileRepository, UserCache)", """
-                // CraftBukkit start
-                this.options = options;
-                // Try to see if we're actually running in a terminal, disable jline if not
-                if (System.console() == null && System.getProperty("jline.terminal") == null) {
-                    System.setProperty("jline.terminal", "jline.UnsupportedTerminal");
-                    Main.useJline = false;
-                }
-
-                try {
-                    reader = new ConsoleReader(System.in, System.out);
-                    reader.setExpandEvents(false); // Avoid parsing exceptions for uncommonly used event designators
-                } catch (Throwable e) {
-                    try {
-                        // Try again with jline disabled for Windows users without C++ 2008 Redistributable
-                        System.setProperty("jline.terminal", "jline.UnsupportedTerminal");
-                        System.setProperty("user.language", "en");
-                        Main.useJline = false;
-                        reader = new ConsoleReader(System.in, System.out);
-                        reader.setExpandEvents(false);
-                    } catch (IOException ex) {
-                        LOGGER.warn((String) null, ex);
-                    }
-                }
-                Runtime.getRuntime().addShutdownHook(new org.bukkit.craftbukkit.util.ServerShutdownThread(this));
-
-                this.serverThread = primaryThread = new Thread(this, "Server thread"); // Moved from main
-        """);
+        MinecraftServerEdits.storeLaunchOptions(source, "tail MinecraftServer/<init>(File, Proxy, DataConverterManager, YggdrasilAuthenticationService, MinecraftSessionService, GameProfileRepository, UserCache)");
         source.insert("after MinecraftServer/<init>(File, Proxy, DataConverterManager, YggdrasilAuthenticationService, MinecraftSessionService, GameProfileRepository, UserCache)", """
 
             public abstract PropertyManager getPropertyManager();
@@ -138,51 +112,7 @@ public final class MinecraftServer implements SourceMixin {
                         world.a(worldsettings);
                         this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager(this, world.getScoreboard());
         """);
-        source.replace("MinecraftServer/a(String, String, long, WorldType, String)/new SecondaryWorldServer", """
-                        String dim = "DIM" + dimension;
-
-                        File newWorld = new File(new File(name), dim);
-                        File oldWorld = new File(new File(s), dim);
-
-                        if ((!newWorld.isDirectory()) && (oldWorld.isDirectory())) {
-                            MinecraftServer.LOGGER.info("---- Migration of old " + worldType + " folder required ----");
-                            MinecraftServer.LOGGER.info("Unfortunately due to the way that Minecraft implemented multiworld support in 1.6, Bukkit requires that you move your " + worldType + " folder to a new location in order to operate correctly.");
-                            MinecraftServer.LOGGER.info("We will move this folder for you, but it will mean that you need to move it back should you wish to stop using Bukkit in the future.");
-                            MinecraftServer.LOGGER.info("Attempting to move " + oldWorld + " to " + newWorld + "...");
-
-                            if (newWorld.exists()) {
-                                MinecraftServer.LOGGER.warn("A file or folder already exists at " + newWorld + "!");
-                                MinecraftServer.LOGGER.info("---- Migration of old " + worldType + " folder failed ----");
-                            } else if (newWorld.getParentFile().mkdirs()) {
-                                if (oldWorld.renameTo(newWorld)) {
-                                    MinecraftServer.LOGGER.info("Success! To restore " + worldType + " in the future, simply move " + newWorld + " to " + oldWorld);
-                                    // Migrate world data too.
-                                    try {
-                                        com.google.common.io.Files.copy(new File(new File(s), "level.dat"), new File(new File(name), "level.dat"));
-                                        org.apache.commons.io.FileUtils.copyDirectory(new File(new File(s), "data"), new File(new File(name), "data"));
-                                    } catch (IOException exception) {
-                                        MinecraftServer.LOGGER.warn("Unable to migrate world data.");
-                                    }
-                                    MinecraftServer.LOGGER.info("---- Migration of old " + worldType + " folder complete ----");
-                                } else {
-                                    MinecraftServer.LOGGER.warn("Could not move folder " + oldWorld + " to " + newWorld + "!");
-                                    MinecraftServer.LOGGER.info("---- Migration of old " + worldType + " folder failed ----");
-                                }
-                            } else {
-                                MinecraftServer.LOGGER.warn("Could not create path for " + newWorld + "!");
-                                MinecraftServer.LOGGER.info("---- Migration of old " + worldType + " folder failed ----");
-                            }
-                        }
-
-                        IDataManager idatamanager = new ServerNBTManager(server.getWorldContainer(), name, true, this.dataConverterManager);
-                        // world =, b0 to dimension, s1 to name, added Environment and gen
-                        WorldData worlddata = idatamanager.getWorldData();
-                        if (worlddata == null) {
-                            worlddata = new WorldData(worldsettings, name);
-                        }
-                        worlddata.checkName(name); // CraftBukkit - Migration did not rewrite the level.dat; This forces 1.8 to take the last loaded world as respawn (in this case the end)
-                        world = (WorldServer) new SecondaryWorldServer(this, idatamanager, dimension, this.worlds.get(0), this.methodProfiler, worlddata, org.bukkit.World.Environment.getEnvironment(dimension), gen).b();
-        """);
+        MinecraftServerEdits.resolveDimensionDirectory(source);
         source.replace("before MinecraftServer/a(String, String, long, WorldType, String)/new WorldManager", "before MinecraftServer/a(String, String, long, WorldType, String)/call R", """
                     this.server.getPluginManager().callEvent(new org.bukkit.event.world.WorldInitEvent(world.getWorld()));
 
@@ -591,27 +521,7 @@ public final class MinecraftServer implements SourceMixin {
         source.insert("before MinecraftServer/main(String[])/if [9/14]", """
                     /* CraftBukkit start
         """);
-        source.insert("after MinecraftServer/main(String[])/anonymous", """
-                    */
-
-                    if (options.has("port")) {
-                        int port = (Integer) options.valueOf("port");
-                        if (port > 0) {
-                            dedicatedserver.setPort(port);
-                        }
-                    }
-
-                    if (options.has("universe")) {
-                        dedicatedserver.universe = (File) options.valueOf("universe");
-                    }
-
-                    if (options.has("world")) {
-                        dedicatedserver.setWorld((String) options.valueOf("world"));
-                    }
-
-                    dedicatedserver.primaryThread.start();
-                    // CraftBukkit end
-        """);
+        MinecraftServerEdits.applyLaunchOptions(source);
         source.insert("head MinecraftServer/F()", """
                 /* CraftBukkit start - prevent abuse
         """);

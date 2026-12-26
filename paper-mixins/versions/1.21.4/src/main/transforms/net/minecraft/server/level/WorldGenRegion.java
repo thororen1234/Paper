@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.WorldGenRegionEdits;
 
 public final class WorldGenRegion implements SourceMixin {
 
@@ -39,28 +40,7 @@ public final class WorldGenRegion implements SourceMixin {
             // Paper end - rewrite chunk system
 
         """);
-        source.insert("before WorldGenRegion/getBlockState(BlockPos)", """
-            // Paper start - if loaded util
-            @Nullable
-            @Override
-            public ChunkAccess getChunkIfLoadedImmediately(int x, int z) {
-                return this.getChunk(x, z, ChunkStatus.FULL, false);
-            }
-
-            @Override
-            public final BlockState getBlockStateIfLoaded(BlockPos blockposition) {
-                ChunkAccess chunk = this.getChunkIfLoadedImmediately(blockposition.getX() >> 4, blockposition.getZ() >> 4);
-                return chunk == null ? null : chunk.getBlockState(blockposition);
-            }
-
-            @Override
-            public final FluidState getFluidIfLoaded(BlockPos blockposition) {
-                ChunkAccess chunk = this.getChunkIfLoadedImmediately(blockposition.getX() >> 4, blockposition.getZ() >> 4);
-                return chunk == null ? null : chunk.getFluidState(blockposition);
-            }
-            // Paper end
-
-        """);
+        WorldGenRegionEdits.addLoadedBlockAccess(source);
         source.replace("WorldGenRegion/destroyBlock(BlockPos, boolean, Entity, int)/use dropBlock", """
                     if (dropBlock) LOGGER.warn("Potential async entity add during worldgen", new Throwable()); // Paper - Fix async entity add due to fungus trees; log when this happens
                     if (false) { // CraftBukkit - SPIGOT-6833: Do not drop during world generation

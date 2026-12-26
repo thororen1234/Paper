@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.MinecraftServerEdits;
 
 public final class MinecraftServer implements SourceMixin {
 
@@ -224,59 +225,7 @@ public final class MinecraftServer implements SourceMixin {
                 if (isDebugging()) io.papermc.paper.util.TraceUtil.dumpTraceForThread("Server stopped"); // Paper - Debugging
                 // Paper end
         """);
-        source.insert("after MinecraftServer/calcTps(double, double, double)", """
-
-            // Paper start - Further improve server tick loop
-            private static final long SEC_IN_NANO = 1000000000;
-            private static final long MAX_CATCHUP_BUFFER = TICK_TIME * TPS * 60L;
-            private long lastTick = 0;
-            private long catchupTime = 0;
-            public final RollingAverage tps1 = new RollingAverage(60);
-            public final RollingAverage tps5 = new RollingAverage(60 * 5);
-            public final RollingAverage tps15 = new RollingAverage(60 * 15);
-
-            public static class RollingAverage {
-                private final int size;
-                private long time;
-                private java.math.BigDecimal total;
-                private int index = 0;
-                private final java.math.BigDecimal[] samples;
-                private final long[] times;
-
-                RollingAverage(int size) {
-                    this.size = size;
-                    this.time = size * SEC_IN_NANO;
-                    this.total = dec(TPS).multiply(dec(SEC_IN_NANO)).multiply(dec(size));
-                    this.samples = new java.math.BigDecimal[size];
-                    this.times = new long[size];
-                    for (int i = 0; i < size; i++) {
-                        this.samples[i] = dec(TPS);
-                        this.times[i] = SEC_IN_NANO;
-                    }
-                }
-
-                private static java.math.BigDecimal dec(long t) {
-                    return new java.math.BigDecimal(t);
-                }
-                public void add(java.math.BigDecimal x, long t) {
-                    time -= times[index];
-                    total = total.subtract(samples[index].multiply(dec(times[index])));
-                    samples[index] = x;
-                    times[index] = t;
-                    time += t;
-                    total = total.add(x.multiply(dec(t)));
-                    if (++index == size) {
-                        index = 0;
-                    }
-                }
-
-                public double getAverage() {
-                    return total.divide(dec(time), 30, java.math.RoundingMode.HALF_UP).doubleValue();
-                }
-            }
-            private static final java.math.BigDecimal TPS_BASE = new java.math.BigDecimal(1E9).multiply(new java.math.BigDecimal(SAMPLE_INTERVAL));
-            // Paper end
-        """);
+        MinecraftServerEdits.replaceTickAverages(source);
         source.replace("after MinecraftServer/calcTps(double, double, double)", "before MinecraftServer/runServer()", """
             // Spigot End
 
@@ -396,86 +345,8 @@ public final class MinecraftServer implements SourceMixin {
         source.replace("MinecraftServer/waitUntilNextTick()/return", """
                     return !this.canSleepForTickNoOversleep(); // Paper - move oversleep into full server tick
         """);
-        source.insert("head MinecraftServer/wrapRunnable(Runnable)/block", """
-                // Paper start - anything that does try to post to main during watchdog crash, run on watchdog
-                if (this.hasStopped && Thread.currentThread().equals(shutdownThread)) {
-                    runnable.run();
-                    runnable = () -> {};
-                }
-                // Paper end
-        """);
-        source.insert("before MinecraftServer/pollTaskInternal()", """
-            // Paper start - execute chunk tasks mid tick
-            static final long CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME = 25L * 1000L; // 25us
-            static final long MAX_CHUNK_EXEC_TIME = 1000L; // 1us
-
-            static final long TASK_EXECUTION_FAILURE_BACKOFF = 5L * 1000L; // 5us
-
-            private static long lastMidTickExecute;
-            private static long lastMidTickExecuteFailure;
-
-            private boolean tickMidTickTasks() {
-                // give all worlds a fair chance at by targetting them all.
-                // if we execute too many tasks, that's fine - we have logic to correctly handle overuse of allocated time.
-                boolean executed = false;
-                for (ServerLevel world : this.getAllLevels()) {
-                    long currTime = System.nanoTime();
-                    if (currTime - world.lastMidTickExecuteFailure <= TASK_EXECUTION_FAILURE_BACKOFF) {
-                        continue;
-                    }
-                    if (!world.getChunkSource().pollTask()) {
-                        // we need to back off if this fails
-                        world.lastMidTickExecuteFailure = currTime;
-                    } else {
-                        executed = true;
-                    }
-                }
-
-                return executed;
-            }
-
-            public final void executeMidTickTasks() {
-                org.spigotmc.AsyncCatcher.catchOp("mid tick chunk task execution");
-                long startTime = System.nanoTime();
-                if ((startTime - lastMidTickExecute) <= CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME || (startTime - lastMidTickExecuteFailure) <= TASK_EXECUTION_FAILURE_BACKOFF) {
-                    // it's shown to be bad to constantly hit the queue (chunk loads slow to a crawl), even if no tasks are executed.
-                    // so, backoff to prevent this
-                    return;
-                }
-
-                co.aikar.timings.MinecraftTimings.midTickChunkTasks.startTiming();
-                try {
-                    for (;;) {
-                        boolean moreTasks = this.tickMidTickTasks();
-                        long currTime = System.nanoTime();
-                        long diff = currTime - startTime;
-
-                        if (!moreTasks || diff >= MAX_CHUNK_EXEC_TIME) {
-                            if (!moreTasks) {
-                                lastMidTickExecuteFailure = currTime;
-                            }
-
-                            // note: negative values reduce the time
-                            long overuse = diff - MAX_CHUNK_EXEC_TIME;
-                            if (overuse >= (10L * 1000L * 1000L)) { // 10ms
-                                // make sure something like a GC or dumb plugin doesn't screw us over...
-                                overuse = 10L * 1000L * 1000L; // 10ms
-                            }
-
-                            double overuseCount = (double)overuse/(double)MAX_CHUNK_EXEC_TIME;
-                            long extraSleep = (long)Math.round(overuseCount*CHUNK_TASK_QUEUE_BACKOFF_MIN_TIME);
-
-                            lastMidTickExecute = currTime + extraSleep;
-                            return;
-                        }
-                    }
-                } finally {
-                    co.aikar.timings.MinecraftTimings.midTickChunkTasks.stopTiming();
-                }
-            }
-            // Paper end - execute chunk tasks mid tick
-
-        """);
+        MinecraftServerEdits.postDuringShutdown(source, "head MinecraftServer/wrapRunnable(Runnable)/block");
+        MinecraftServerEdits.runMidTickTasks(source, "before MinecraftServer/pollTaskInternal()");
         source.insert("after MinecraftServer/pollTaskInternal()/use super", """
                     this.executeMidTickTasks(); // Paper - execute chunk tasks mid tick
         """);
@@ -780,33 +651,6 @@ public final class MinecraftServer implements SourceMixin {
         source.replace("head MinecraftServer/getChatDecorator()", "tail MinecraftServer/getChatDecorator()", """
                 return this.improvedChatDecorator; // Paper - support async chat decoration events
         """);
-        source.insert("tail MinecraftServer", """
-
-            // Paper start - Add tick times API and /mspt command
-            public static class TickTimes {
-                private final long[] times;
-
-                public TickTimes(int length) {
-                    times = new long[length];
-                }
-
-                void add(int index, long time) {
-                    times[index % times.length] = time;
-                }
-
-                public long[] getTimes() {
-                    return times.clone();
-                }
-
-                public double getAverage() {
-                    long total = 0L;
-                    for (long value : times) {
-                        total += value;
-                    }
-                    return ((double) total / (double) times.length) * 1.0E-6D;
-                }
-            }
-            // Paper end - Add tick times API and /mspt command
-        """);
+        MinecraftServerEdits.addTickTimes(source);
     }
 }

@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.entity;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.MobEdits;
 
 public final class Mob implements SourceMixin {
 
@@ -10,21 +11,7 @@ public final class Mob implements SourceMixin {
         source.insert("after Mob/goalSelector", """
             @Nullable public net.minecraft.world.entity.ai.goal.FloatGoal goalFloat; // Paper - Allow nerfed mobs to jump and float
         """);
-        source.insert("before Mob/getMoveControl()", """
-            // Paper start
-            @Override
-            public void inactiveTick() {
-                super.inactiveTick();
-                if (this.goalSelector.inactiveTick()) {
-                    this.goalSelector.tick();
-                }
-                if (this.targetSelector.inactiveTick()) {
-                    this.targetSelector.tick();
-                }
-            }
-            // Paper end
-
-        """);
+        MobEdits.tickInactiveMob(source);
         source.insert("before Mob/setTarget(LivingEntity)", """
             public org.bukkit.craftbukkit.entity.CraftMob getBukkitMob() { return (org.bukkit.craftbukkit.entity.CraftMob) super.getBukkitEntity(); } // Paper
         """);

@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.TileEntityBrewingStandEdits;
 
 public final class TileEntityBrewingStand implements SourceMixin {
 
@@ -19,33 +20,7 @@ public final class TileEntityBrewingStand implements SourceMixin {
         import org.bukkit.inventory.InventoryHolder;
         // CraftBukkit end
         """);
-        source.insert("after TileEntityBrewingStand/fuelLevel", """
-            // CraftBukkit start - add fields and methods
-            private int lastTick = MinecraftServer.currentTick;
-            public List<HumanEntity> transaction = new java.util.ArrayList<HumanEntity>();
-            private int maxStack = 64;
-
-            public void onOpen(CraftHumanEntity who) {
-                transaction.add(who);
-            }
-
-            public void onClose(CraftHumanEntity who) {
-                transaction.remove(who);
-            }
-
-            public List<HumanEntity> getViewers() {
-                return transaction;
-            }
-
-            public List<ItemStack> getContents() {
-                return this.items;
-            }
-
-            public void setMaxStackSize(int size) {
-                maxStack = size;
-            }
-            // CraftBukkit end
-        """);
+        TileEntityBrewingStandEdits.addInventory(source, "after TileEntityBrewingStand/fuelLevel");
         source.replace("after TileEntityBrewingStand/tick()/less_than_equal", "after TileEntityBrewingStand/tick()/call subtract", """
                     // CraftBukkit start
                     BrewingStandFuelEvent event = new BrewingStandFuelEvent(world.getWorld().getBlockAt(position.getX(), position.getY(), position.getZ()), CraftItemStack.asCraftMirror(itemstack), 20);

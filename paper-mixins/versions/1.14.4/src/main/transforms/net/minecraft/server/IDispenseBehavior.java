@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.IDispenseBehaviorEdits;
 
 public final class IDispenseBehavior implements SourceMixin {
 
@@ -338,58 +339,8 @@ public final class IDispenseBehavior implements SourceMixin {
         source.replace("after IDispenseBehavior/c()/anonymous/a(ISourceBlock, ItemStack)/call playSound", "before IDispenseBehavior/c()/anonymous/a(ISourceBlock, ItemStack)/return [12/16]", """
                         // itemstack.subtract(1); // CraftBukkit - handled above
         """);
-        source.insert("after IDispenseBehavior/c()/anonymous/a(ISourceBlock, ItemStack)/call shift [7/9]", """
-
-                        // CraftBukkit start
-                        org.bukkit.block.Block bukkitBlock = world.getWorld().getBlockAt(isourceblock.getBlockPosition().getX(), isourceblock.getBlockPosition().getY(), isourceblock.getBlockPosition().getZ());
-                        CraftItemStack craftItem = CraftItemStack.asCraftMirror(itemstack);
-
-                        BlockDispenseEvent event = new BlockDispenseEvent(bukkitBlock, craftItem.clone(), new org.bukkit.util.Vector(blockposition.getX(), blockposition.getY(), blockposition.getZ()));
-                        if (!BlockDispenser.eventFired) {
-                            world.getServer().getPluginManager().callEvent(event);
-                        }
-
-                        if (event.isCancelled()) {
-                            return itemstack;
-                        }
-
-                        if (!event.getItem().equals(craftItem)) {
-                            // Chain to handler for new item
-                            ItemStack eventStack = CraftItemStack.asNMSCopy(event.getItem());
-                            IDispenseBehavior idispensebehavior = (IDispenseBehavior) BlockDispenser.REGISTRY.get(eventStack.getItem());
-                            if (idispensebehavior != IDispenseBehavior.NONE && idispensebehavior != this) {
-                                idispensebehavior.dispense(isourceblock, eventStack);
-                                return itemstack;
-                            }
-                        }
-                        // CraftBukkit end
-        """);
-        source.insert("after IDispenseBehavior/c()/anonymous/a(ISourceBlock, ItemStack)/blockpumpkincarved", """
-
-                        // CraftBukkit start
-                        org.bukkit.block.Block bukkitBlock = world.getWorld().getBlockAt(isourceblock.getBlockPosition().getX(), isourceblock.getBlockPosition().getY(), isourceblock.getBlockPosition().getZ());
-                        CraftItemStack craftItem = CraftItemStack.asCraftMirror(itemstack);
-
-                        BlockDispenseEvent event = new BlockDispenseEvent(bukkitBlock, craftItem.clone(), new org.bukkit.util.Vector(blockposition.getX(), blockposition.getY(), blockposition.getZ()));
-                        if (!BlockDispenser.eventFired) {
-                            world.getServer().getPluginManager().callEvent(event);
-                        }
-
-                        if (event.isCancelled()) {
-                            return itemstack;
-                        }
-
-                        if (!event.getItem().equals(craftItem)) {
-                            // Chain to handler for new item
-                            ItemStack eventStack = CraftItemStack.asNMSCopy(event.getItem());
-                            IDispenseBehavior idispensebehavior = (IDispenseBehavior) BlockDispenser.REGISTRY.get(eventStack.getItem());
-                            if (idispensebehavior != IDispenseBehavior.NONE && idispensebehavior != this) {
-                                idispensebehavior.dispense(isourceblock, eventStack);
-                                return itemstack;
-                            }
-                        }
-                        // CraftBukkit end
-        """);
+        IDispenseBehaviorEdits.fireDispenseEvent(source, "after IDispenseBehavior/c()/anonymous/a(ISourceBlock, ItemStack)/call shift [7/9]");
+        IDispenseBehaviorEdits.fireDispenseEvent(source, "after IDispenseBehavior/c()/anonymous/a(ISourceBlock, ItemStack)/blockpumpkincarved");
         source.insert("after IDispenseBehavior/c()/anonymous/a(ISourceBlock, ItemStack)/world [9/9]", """
                         // CraftBukkit start
                         org.bukkit.block.Block bukkitBlock = world.getWorld().getBlockAt(isourceblock.getBlockPosition().getX(), isourceblock.getBlockPosition().getY(), isourceblock.getBlockPosition().getZ());

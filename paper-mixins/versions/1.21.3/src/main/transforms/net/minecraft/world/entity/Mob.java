@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.entity;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.MobEdits;
 
 public final class Mob implements SourceMixin {
 
@@ -10,21 +11,7 @@ public final class Mob implements SourceMixin {
         source.insert("before Mob/targetSelector", """
             @Nullable public net.minecraft.world.entity.ai.goal.FloatGoal goalFloat; // Paper - Allow nerfed mobs to jump and float
         """);
-        source.insert("before Mob/getMoveControl()", """
-            // Paper start
-            @Override
-            public void inactiveTick() {
-                super.inactiveTick();
-                if (this.goalSelector.inactiveTick()) {
-                    this.goalSelector.tick();
-                }
-                if (this.targetSelector.inactiveTick()) {
-                    this.targetSelector.tick();
-                }
-            }
-            // Paper end
-
-        """);
+        MobEdits.tickInactiveMob(source);
         source.replace("Mob/readAdditionalSaveData(CompoundTag)/call of", """
                     this.lootTable = Optional.ofNullable(ResourceLocation.tryParse(nbt.getString("DeathLootTable"))).map((rs) -> ResourceKey.create(Registries.LOOT_TABLE, rs)); // Paper - Validate ResourceLocation
         """);

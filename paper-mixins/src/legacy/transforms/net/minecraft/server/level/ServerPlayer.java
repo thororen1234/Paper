@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ServerPlayerEdits;
 
 public final class ServerPlayer implements SourceMixin {
 
@@ -361,20 +362,7 @@ public final class ServerPlayer implements SourceMixin {
                 CraftEventFactory.handleInventoryCloseEvent(this, reason); // CraftBukkit
                 // Paper end - Inventory close reason
         """);
-        source.insert("after ServerPlayer/closeContainer()", """
-            // Paper start - special close for unloaded inventory
-            @Override
-            public void closeUnloadedInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
-                // copied from above
-                CraftEventFactory.handleInventoryCloseEvent(this, reason); // CraftBukkit
-                // Paper end
-                // copied from below
-                this.connection.send(new ClientboundContainerClosePacket(this.containerMenu.containerId));
-                this.containerMenu = this.inventoryMenu;
-                // do not run close logic
-            }
-            // Paper end - special close for unloaded inventory
-        """);
+        ServerPlayerEdits.closeUnloadedInventory(source);
         source.insert("before ServerPlayer/disconnect()/if", """
 
                 // Paper start - Workaround vehicle not tracking the passenger disconnection dismount

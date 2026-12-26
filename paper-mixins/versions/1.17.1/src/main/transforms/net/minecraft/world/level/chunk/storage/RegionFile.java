@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.level.chunk.storage;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.RegionFileEdits;
 
 public final class RegionFile implements SourceMixin {
 
@@ -553,20 +554,8 @@ public final class RegionFile implements SourceMixin {
                                 return ret;
                                 // Paper end - recalculate header on regionfile corruption
         """);
-        source.insert("before RegionFile/getChunkDataInputStream(ChunkPos)/return [5/7]", """
-                                // Paper start - recalculate header on regionfile corruption
-                                if (this.canRecalcHeader && this.recalculateHeader()) {
-                                    return this.getChunkDataInputStream(pos);
-                                }
-                                // Paper end - recalculate header on regionfile corruption
-        """);
-        source.insert("before RegionFile/getChunkDataInputStream(ChunkPos)/return [6/7]", """
-                                // Paper start - recalculate header on regionfile corruption
-                                if (this.canRecalcHeader && this.recalculateHeader()) {
-                                    return this.getChunkDataInputStream(pos);
-                                }
-                                // Paper end - recalculate header on regionfile corruption
-        """);
+        RegionFileEdits.recoverCorruptChunk(source, "before RegionFile/getChunkDataInputStream(ChunkPos)/return [5/7]");
+        RegionFileEdits.recoverCorruptChunk(source, "before RegionFile/getChunkDataInputStream(ChunkPos)/return [6/7]");
         source.replace("RegionFile/getChunkDataInputStream(ChunkPos)/call createStream", """
                                 // Paper start - recalculate header on regionfile corruption
                                 final DataInputStream ret = this.createChunkInputStream(pos, b0, RegionFile.createStream(bytebuffer, j1));

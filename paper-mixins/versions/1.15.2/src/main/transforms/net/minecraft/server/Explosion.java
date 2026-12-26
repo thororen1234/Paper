@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.LegacyExplosionEdits;
 
 public final class Explosion implements SourceMixin {
 
@@ -131,87 +132,6 @@ public final class Explosion implements SourceMixin {
         source.insert("head Explosion/a(ObjectArrayList<Pair<ItemStack, BlockPosition>>, ItemStack, BlockPosition)", """
                 if (itemstack.isEmpty()) return; // CraftBukkit - SPIGOT-5425
         """);
-        source.insert("tail Explosion", """
-            // Paper start - Optimize explosions
-            private float getBlockDensity(Vec3D vec3d, Entity entity) {
-                if (!this.world.paperConfig.optimizeExplosions) {
-                    return a(vec3d, entity);
-                }
-                CacheKey key = new CacheKey(this, entity.getBoundingBox());
-                Float blockDensity = this.world.explosionDensityCache.get(key);
-                if (blockDensity == null) {
-                    blockDensity = a(vec3d, entity);
-                    this.world.explosionDensityCache.put(key, blockDensity);
-                }
-
-                return blockDensity;
-            }
-
-            static class CacheKey {
-                private final World world;
-                private final double posX, posY, posZ;
-                private final double minX, minY, minZ;
-                private final double maxX, maxY, maxZ;
-
-                public CacheKey(Explosion explosion, AxisAlignedBB aabb) {
-                    this.world = explosion.world;
-                    this.posX = explosion.posX;
-                    this.posY = explosion.posY;
-                    this.posZ = explosion.posZ;
-                    this.minX = aabb.minX;
-                    this.minY = aabb.minY;
-                    this.minZ = aabb.minZ;
-                    this.maxX = aabb.maxX;
-                    this.maxY = aabb.maxY;
-                    this.maxZ = aabb.maxZ;
-                }
-
-                @Override
-                public boolean equals(Object o) {
-                    if (this == o) return true;
-                    if (o == null || getClass() != o.getClass()) return false;
-
-                    CacheKey cacheKey = (CacheKey) o;
-
-                    if (Double.compare(cacheKey.posX, posX) != 0) return false;
-                    if (Double.compare(cacheKey.posY, posY) != 0) return false;
-                    if (Double.compare(cacheKey.posZ, posZ) != 0) return false;
-                    if (Double.compare(cacheKey.minX, minX) != 0) return false;
-                    if (Double.compare(cacheKey.minY, minY) != 0) return false;
-                    if (Double.compare(cacheKey.minZ, minZ) != 0) return false;
-                    if (Double.compare(cacheKey.maxX, maxX) != 0) return false;
-                    if (Double.compare(cacheKey.maxY, maxY) != 0) return false;
-                    if (Double.compare(cacheKey.maxZ, maxZ) != 0) return false;
-                    return world.equals(cacheKey.world);
-                }
-
-                @Override
-                public int hashCode() {
-                    int result;
-                    long temp;
-                    result = world.hashCode();
-                    temp = Double.doubleToLongBits(posX);
-                    result = 31 * result + (int) (temp ^ (temp >>> 32));
-                    temp = Double.doubleToLongBits(posY);
-                    result = 31 * result + (int) (temp ^ (temp >>> 32));
-                    temp = Double.doubleToLongBits(posZ);
-                    result = 31 * result + (int) (temp ^ (temp >>> 32));
-                    temp = Double.doubleToLongBits(minX);
-                    result = 31 * result + (int) (temp ^ (temp >>> 32));
-                    temp = Double.doubleToLongBits(minY);
-                    result = 31 * result + (int) (temp ^ (temp >>> 32));
-                    temp = Double.doubleToLongBits(minZ);
-                    result = 31 * result + (int) (temp ^ (temp >>> 32));
-                    temp = Double.doubleToLongBits(maxX);
-                    result = 31 * result + (int) (temp ^ (temp >>> 32));
-                    temp = Double.doubleToLongBits(maxY);
-                    result = 31 * result + (int) (temp ^ (temp >>> 32));
-                    temp = Double.doubleToLongBits(maxZ);
-                    result = 31 * result + (int) (temp ^ (temp >>> 32));
-                    return result;
-                }
-            }
-            // Paper end
-        """);
+        LegacyExplosionEdits.cacheEntityDensity(source);
     }
 }

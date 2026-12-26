@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.WorldEdits;
 
 public final class World implements SourceMixin {
 
@@ -947,18 +948,7 @@ public final class World implements SourceMixin {
             }
             // PaperSpigot end
         """);
-        source.insert("head World/everyoneSleeping()", """
-
-            // CraftBukkit start
-            // Calls the method that checks to see if players are sleeping
-            // Called by CraftPlayer.setPermanentSleeping()
-            public void checkSleepStatus() {
-                if (!this.isClientSide) {
-                    this.everyoneSleeping();
-                }
-            }
-            // CraftBukkit end
-        """);
+        WorldEdits.checkSleepingPlayers(source);
         source.replace("before World/c(int, int)/return", "tail World/c(int, int)", """
                 return k >= -short0 && k <= short0 && l >= -short0 && l <= short0 && this.keepSpawnInMemory; // CraftBukkit - Added 'this.keepSpawnInMemory'
         """);

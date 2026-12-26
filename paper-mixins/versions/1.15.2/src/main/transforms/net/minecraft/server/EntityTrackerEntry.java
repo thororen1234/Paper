@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityTrackerEntryEdits;
 
 public final class EntityTrackerEntry implements SourceMixin {
 
@@ -115,29 +116,7 @@ public final class EntityTrackerEntry implements SourceMixin {
         source.insert("after EntityTrackerEntry/a()/if [16/18]", """
                         // CraftBukkit end */
         """);
-        source.replace("EntityTrackerEntry/a()/call broadcastIncludingSelf", """
-                    // CraftBukkit start - Create PlayerVelocity event
-                    boolean cancelled = false;
-
-                    if (this.tracker instanceof EntityPlayer) {
-                        Player player = (Player) this.tracker.getBukkitEntity();
-                        org.bukkit.util.Vector velocity = player.getVelocity();
-
-                        PlayerVelocityEvent event = new PlayerVelocityEvent(player, velocity.clone());
-                        this.tracker.world.getServer().getPluginManager().callEvent(event);
-
-                        if (event.isCancelled()) {
-                            cancelled = true;
-                        } else if (!velocity.equals(event.getVelocity())) {
-                            player.setVelocity(event.getVelocity());
-                        }
-                    }
-
-                    if (!cancelled) {
-                        this.broadcastIncludingSelf(new PacketPlayOutEntityVelocity(this.tracker));
-                    }
-                    // CraftBukkit end
-        """);
+        EntityTrackerEntryEdits.fireVelocityEvent(source, "EntityTrackerEntry/a()/call broadcastIncludingSelf");
         source.replace("EntityTrackerEntry/b(EntityPlayer)/call a", """
                 this.a(playerconnection::sendPacket, entityplayer); // CraftBukkit - add player
         """);

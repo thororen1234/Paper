@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.BlockPositionEdits;
 
 public final class BlockPosition implements SourceMixin {
 
@@ -49,26 +50,7 @@ public final class BlockPosition implements SourceMixin {
         source.replace("head BlockPosition/east(int)", "tail BlockPosition/east(int)", """
                 return i == 0 ? this : new BlockPosition(this.getX() + i, this.getY(), this.getZ()); // Paper - Optimize BlockPosition
         """);
-        source.replace("head BlockPosition/shift(EnumDirection)", "tail BlockPosition/shift(EnumDirection)", """
-                // Paper Start - Optimize BlockPosition
-                switch(enumdirection) {
-                    case UP:
-                        return new BlockPosition(this.getX(), this.getY() + 1, this.getZ());
-                    case DOWN:
-                        return new BlockPosition(this.getX(), this.getY() - 1, this.getZ());
-                    case NORTH:
-                        return new BlockPosition(this.getX(), this.getY(), this.getZ() - 1);
-                    case SOUTH:
-                        return new BlockPosition(this.getX(), this.getY(), this.getZ() + 1);
-                    case WEST:
-                        return new BlockPosition(this.getX() - 1, this.getY(), this.getZ());
-                    case EAST:
-                        return new BlockPosition(this.getX() + 1, this.getY(), this.getZ());
-                    default:
-                        return new BlockPosition(this.getX() + enumdirection.getAdjacentX(), this.getY() + enumdirection.getAdjacentY(), this.getZ() + enumdirection.getAdjacentZ());
-                }
-                // Paper End
-        """);
+        BlockPositionEdits.optimizeShift(source);
         source.replace("before BlockPosition/a(int, int, int, int, int, int)", "head BlockPosition/a(int, int, int, int, int, int)", """
             public static Iterable<BlockPosition> a(int ix, int jx, int kx, int l, int i1, int j1) { // Paper - decompile fix
         """);

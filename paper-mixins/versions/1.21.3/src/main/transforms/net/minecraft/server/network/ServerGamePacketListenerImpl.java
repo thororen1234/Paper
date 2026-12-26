@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.network;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ServerGamePacketListenerImplEdits;
 
 public final class ServerGamePacketListenerImpl implements SourceMixin {
 
@@ -112,46 +113,8 @@ public final class ServerGamePacketListenerImpl implements SourceMixin {
                             flag2 = true; // Paper - diff on change, this should be moved wrongly
         """);
         source.replace("ServerGamePacketListenerImpl/handleMoveVehicle(ServerboundMoveVehiclePacket)/flag3", "");
-        source.replace("ServerGamePacketListenerImpl/handleMoveVehicle(ServerboundMoveVehiclePacket)/use flag", """
-                        // Paper start - optimise out extra getCubes
-                        boolean teleportBack = flag2; // violating this is always a fail
-                        if (!teleportBack) {
-                            // note: only call after setLocation, or else getBoundingBox is wrong
-                            AABB newBox = entity.getBoundingBox();
-                            if (didCollide || !oldBox.equals(newBox)) {
-                                teleportBack = this.hasNewCollision(worldserver, entity, oldBox, newBox);
-                            } // else: no collision at all detected, why do we care?
-                        }
-                        if (teleportBack) { // Paper end - optimise out extra getCubes
-        """);
-        source.replace("head ServerGamePacketListenerImpl/noBlocksAround(Entity)", "tail ServerGamePacketListenerImpl/noBlocksAround(Entity)", """
-                // Paper start - stop using streams, this is already a known fixed problem in Entity#move
-                AABB box = entity.getBoundingBox().inflate(0.0625D).expandTowards(0.0D, -0.55D, 0.0D);
-                int minX = Mth.floor(box.minX);
-                int minY = Mth.floor(box.minY);
-                int minZ = Mth.floor(box.minZ);
-                int maxX = Mth.floor(box.maxX);
-                int maxY = Mth.floor(box.maxY);
-                int maxZ = Mth.floor(box.maxZ);
-
-                Level world = entity.level();
-                BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-
-                for (int y = minY; y <= maxY; ++y) {
-                    for (int z = minZ; z <= maxZ; ++z) {
-                        for (int x = minX; x <= maxX; ++x) {
-                            pos.set(x, y, z);
-                            BlockState type = world.getBlockStateIfLoaded(pos);
-                            if (type != null && !type.isAir()) {
-                                return false;
-                            }
-                        }
-                    }
-                }
-
-                return true;
-                // Paper end - stop using streams, this is already a known fixed problem in Entity#move
-        """);
+        ServerGamePacketListenerImplEdits.checkVehicleCollisions(source);
+        ServerGamePacketListenerImplEdits.checkSurroundingBlocks(source);
         source.replace("ServerGamePacketListenerImpl/handleAcceptTeleportPacket(ServerboundAcceptTeleportationPacket)/type_cast", """
                         this.disconnect((Component) Component.translatable("multiplayer.disconnect.invalid_player_movement"), org.bukkit.event.player.PlayerKickEvent.Cause.INVALID_PLAYER_MOVEMENT); // Paper - kick event cause
         """);
@@ -190,48 +153,7 @@ public final class ServerGamePacketListenerImpl implements SourceMixin {
 
             private void handleCustomCommandSuggestions0(final ServerboundCommandSuggestionPacket packet) {
         """);
-        source.insert("before ServerGamePacketListenerImpl/handleCustomCommandSuggestions(ServerboundCommandSuggestionPacket)/call parse", """
-                final com.destroystokyo.paper.event.server.AsyncTabCompleteEvent event = new com.destroystokyo.paper.event.server.AsyncTabCompleteEvent(this.getCraftPlayer(), packet.getCommand(), true, null);
-                event.callEvent();
-                final List<com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion> completions = event.isCancelled() ? com.google.common.collect.ImmutableList.of() : event.completions();
-                // If the event isn't handled, we can assume that we have no completions, and so we'll ask the server
-                if (!event.isHandled()) {
-                    if (event.isCancelled()) {
-                        return;
-                    }
-
-                    // This needs to be on main
-                    this.server.scheduleOnMain(() -> this.sendServerSuggestions(packet, stringreader));
-                } else if (!completions.isEmpty()) {
-                    final com.mojang.brigadier.suggestion.SuggestionsBuilder builder0 = new com.mojang.brigadier.suggestion.SuggestionsBuilder(packet.getCommand(), stringreader.getTotalLength());
-                    final com.mojang.brigadier.suggestion.SuggestionsBuilder builder = builder0.createOffset(builder0.getInput().lastIndexOf(' ') + 1);
-                    for (final com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion completion : completions) {
-                        final Integer intSuggestion = com.google.common.primitives.Ints.tryParse(completion.suggestion());
-                        if (intSuggestion != null) {
-                            builder.suggest(intSuggestion, PaperAdventure.asVanilla(completion.tooltip()));
-                        } else {
-                            builder.suggest(completion.suggestion(), PaperAdventure.asVanilla(completion.tooltip()));
-                        }
-                    }
-                    // Paper start - Brigadier API
-                    com.mojang.brigadier.suggestion.Suggestions suggestions = builder.buildFuture().join();
-                    com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent suggestEvent = new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendSuggestionsEvent(this.getCraftPlayer(), suggestions, packet.getCommand());
-                    suggestEvent.setCancelled(suggestions.isEmpty());
-                    if (suggestEvent.callEvent()) {
-                        this.connection.send(new ClientboundCommandSuggestionsPacket(packet.getId(), limitTo(suggestEvent.getSuggestions(), ServerGamePacketListenerImpl.MAX_COMMAND_SUGGESTIONS)));
-                    }
-                    // Paper end - Brigadier API
-                }
-            }
-            // Paper start - brig API
-            private static Suggestions limitTo(final Suggestions suggestions, final int size) {
-                return suggestions.getList().size() <= size ? suggestions : new Suggestions(suggestions.getRange(), suggestions.getList().subList(0, size));
-            }
-            // Paper end - brig API
-
-            private void sendServerSuggestions(final ServerboundCommandSuggestionPacket packet, final StringReader stringreader) {
-                // Paper end - AsyncTabCompleteEvent
-        """);
+        ServerGamePacketListenerImplEdits.suggestCommandsAsync(source);
         source.insert("after ServerGamePacketListenerImpl/handleCustomCommandSuggestions(ServerboundCommandSuggestionPacket)/call parse", """
                 // Paper start - Handle non-recoverable exceptions
                 if (!parseresults.getExceptions().isEmpty()

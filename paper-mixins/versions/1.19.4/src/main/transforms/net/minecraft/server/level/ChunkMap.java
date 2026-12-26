@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ChunkMapEdits;
 
 public final class ChunkMap implements SourceMixin {
 
@@ -870,44 +871,7 @@ public final class ChunkMap implements SourceMixin {
         source.replace("ChunkMap/TrackedEntity/seenBy", """
                 public final Set<ServerPlayerConnection> seenBy = new ReferenceOpenHashSet<>(); // Paper - optimise map impl
         """);
-        source.insert("after ChunkMap/TrackedEntity/<init>(Entity, int, int, boolean)", """
-
-                // Paper start - use distance map to optimise tracker
-                com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<ServerPlayer> lastTrackerCandidates;
-
-                final void updatePlayers(com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<ServerPlayer> newTrackerCandidates) {
-                    com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<ServerPlayer> oldTrackerCandidates = this.lastTrackerCandidates;
-                    this.lastTrackerCandidates = newTrackerCandidates;
-
-                    if (newTrackerCandidates != null) {
-                        Object[] rawData = newTrackerCandidates.getBackingSet();
-                        for (int i = 0, len = rawData.length; i < len; ++i) {
-                            Object raw = rawData[i];
-                            if (!(raw instanceof ServerPlayer)) {
-                                continue;
-                            }
-                            ServerPlayer player = (ServerPlayer)raw;
-                            this.updatePlayer(player);
-                        }
-                    }
-
-                    if (oldTrackerCandidates == newTrackerCandidates) {
-                        // this is likely the case.
-                        // means there has been no range changes, so we can just use the above for tracking.
-                        return;
-                    }
-
-                    // stuff could have been removed, so we need to check the trackedPlayers set
-                    // for players that were removed
-
-                    for (ServerPlayerConnection conn : this.seenBy.toArray(new ServerPlayerConnection[0])) { // avoid CME
-                        if (newTrackerCandidates == null || !newTrackerCandidates.contains(conn.getPlayer())) {
-                            this.updatePlayer(conn.getPlayer());
-                        }
-                    }
-                }
-                // Paper end - use distance map to optimise tracker
-        """);
+        ChunkMapEdits.trackByDistance(source);
         source.replace("before ChunkMap/TrackedEntity/updatePlayer(ServerPlayer)/vec3d", "after ChunkMap/TrackedEntity/updatePlayer(ServerPlayer)/d1", """
                         // Paper start - remove allocation of Vec3D here
                         // Vec3 vec3d = player.position().subtract(this.entity.position());

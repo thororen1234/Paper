@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.MinecraftServerEdits;
 
 public final class MinecraftServer implements SourceMixin {
 
@@ -533,67 +534,7 @@ public final class MinecraftServer implements SourceMixin {
                 this.hasLoggedStop = true; // Paper
                 if (isDebugging()) TraceUtil.dumpTraceForThread("Server stopped"); // Paper
         """);
-        source.insert("after MinecraftServer/safeShutdown(boolean)", """
-            // Paper end
-
-            // Spigot Start
-            private static double calcTps(double avg, double exp, double tps)
-            {
-                return ( avg * exp ) + ( tps * ( 1 - exp ) );
-            }
-
-            // Paper start - Further improve server tick loop
-            private static final long SEC_IN_NANO = 1000000000;
-            private static final long MAX_CATCHUP_BUFFER = TICK_TIME * TPS * 60L;
-            private long lastTick = 0;
-            private long catchupTime = 0;
-            public final RollingAverage tps1 = new RollingAverage(60);
-            public final RollingAverage tps5 = new RollingAverage(60 * 5);
-            public final RollingAverage tps15 = new RollingAverage(60 * 15);
-
-            public static class RollingAverage {
-                private final int size;
-                private long time;
-                private java.math.BigDecimal total;
-                private int index = 0;
-                private final java.math.BigDecimal[] samples;
-                private final long[] times;
-
-                RollingAverage(int size) {
-                    this.size = size;
-                    this.time = size * SEC_IN_NANO;
-                    this.total = dec(TPS).multiply(dec(SEC_IN_NANO)).multiply(dec(size));
-                    this.samples = new java.math.BigDecimal[size];
-                    this.times = new long[size];
-                    for (int i = 0; i < size; i++) {
-                        this.samples[i] = dec(TPS);
-                        this.times[i] = SEC_IN_NANO;
-                    }
-                }
-
-                private static java.math.BigDecimal dec(long t) {
-                    return new java.math.BigDecimal(t);
-                }
-                public void add(java.math.BigDecimal x, long t) {
-                    time -= times[index];
-                    total = total.subtract(samples[index].multiply(dec(times[index])));
-                    samples[index] = x;
-                    times[index] = t;
-                    time += t;
-                    total = total.add(x.multiply(dec(t)));
-                    if (++index == size) {
-                        index = 0;
-                    }
-                }
-
-                public double getAverage() {
-                    return total.divide(dec(time), 30, java.math.RoundingMode.HALF_UP).doubleValue();
-                }
-            }
-            private static final java.math.BigDecimal TPS_BASE = new java.math.BigDecimal(1E9).multiply(new java.math.BigDecimal(SAMPLE_INTERVAL));
-            // Paper End
-            // Spigot End
-        """);
+        MinecraftServerEdits.addSpigotTickAverages(source);
         source.insert("before MinecraftServer/w()/call init", """
                     long serverStartTime = SystemUtils.getMonotonicNanos(); // Paper
         """);
@@ -724,14 +665,7 @@ public final class MinecraftServer implements SourceMixin {
             // Paper end
 
         """);
-        source.insert("head MinecraftServer/postToMainThread(Runnable)/block", """
-                // Paper start - anything that does try to post to main during watchdog crash, run on watchdog
-                if (this.hasStopped && Thread.currentThread().equals(shutdownThread)) {
-                    runnable.run();
-                    runnable = () -> {};
-                }
-                // Paper end
-        """);
+        MinecraftServerEdits.postDuringShutdown(source, "head MinecraftServer/postToMainThread(Runnable)/block");
         source.insert("head MinecraftServer/a(BooleanSupplier)", """
                 co.aikar.timings.TimingsManager.FULL_SERVER_TICK.startTiming(); // Paper
                 this.slackActivityAccountant.tickStarted(); // Spigot

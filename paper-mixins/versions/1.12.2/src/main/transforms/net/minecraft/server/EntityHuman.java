@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityHumanEdits;
 
 public final class EntityHuman implements SourceMixin {
 
@@ -129,25 +130,7 @@ public final class EntityHuman implements SourceMixin {
                         return damaged;
                         // CraftBukkit end
         """);
-        source.replace("head EntityHuman/a(EntityHuman)", "after EntityHuman/a(EntityHuman)/scoreboardteambase1", """
-                // CraftBukkit start - Change to check OTHER player's scoreboard team according to API
-                // To summarize this method's logic, it's "Can parameter hurt this"
-                org.bukkit.scoreboard.Team team;
-                if (entityhuman instanceof EntityPlayer) {
-                    EntityPlayer thatPlayer = (EntityPlayer) entityhuman;
-                    team = thatPlayer.getBukkitEntity().getScoreboard().getPlayerTeam(thatPlayer.getBukkitEntity());
-                    if (team == null || team.allowFriendlyFire()) {
-                        return true;
-                    }
-                } else {
-                    // This should never be called, but is implemented anyway
-                    org.bukkit.OfflinePlayer thisPlayer = entityhuman.world.getServer().getOfflinePlayer(entityhuman.getName());
-                    team = entityhuman.world.getServer().getScoreboardManager().getMainScoreboard().getPlayerTeam(thisPlayer);
-                    if (team == null || team.allowFriendlyFire()) {
-                        return true;
-                    }
-                }
-        """);
+        EntityHumanEdits.checkFriendlyFire(source);
         source.replace("before EntityHuman/a(EntityHuman)/return", "tail EntityHuman/a(EntityHuman)", """
                 if (this instanceof EntityPlayer) {
                     return !team.hasPlayer(((EntityPlayer) this).getBukkitEntity());
@@ -212,23 +195,7 @@ public final class EntityHuman implements SourceMixin {
         source.replace("before EntityHuman/attack(Entity)/access fz", "before EntityHuman/attack(Entity)/call cX", """
                                     sendSoundEffect(this, this.locX, this.locY, this.locZ, SoundEffects.fz, this.bK(), 1.0F, 1.0F); // Paper - send while respecting visibility
         """);
-        source.insert("before EntityHuman/attack(Entity)/call sendPacket", """
-                                    // CraftBukkit start - Add Velocity Event
-                                    boolean cancelled = false;
-                                    Player player = (Player) entity.getBukkitEntity();
-                                    org.bukkit.util.Vector velocity = new Vector( d1, d2, d3 );
-
-                                    PlayerVelocityEvent event = new PlayerVelocityEvent(player, velocity.clone());
-                                    world.getServer().getPluginManager().callEvent(event);
-
-                                    if (event.isCancelled()) {
-                                        cancelled = true;
-                                    } else if (!velocity.equals(event.getVelocity())) {
-                                        player.setVelocity(event.getVelocity());
-                                    }
-
-                                    if (!cancelled) {
-        """);
+        EntityHumanEdits.fireAttackVelocityEvent(source);
         source.insert("after EntityHuman/attack(Entity)/use d3", """
                                     }
                                     // CraftBukkit end
@@ -281,25 +248,7 @@ public final class EntityHuman implements SourceMixin {
                 // CraftBukkit end
 
         """);
-        source.insert("before EntityHuman/a(boolean, boolean, boolean)/conditional_expression", """
-                // CraftBukkit start - fire PlayerBedLeaveEvent
-                if (this.getBukkitEntity() instanceof Player) {
-                    Player player = (Player) this.getBukkitEntity();
-
-                    org.bukkit.block.Block bed;
-                    BlockPosition blockposition = this.bedPosition;
-                    if (blockposition != null) {
-                        bed = this.world.getWorld().getBlockAt(blockposition.getX(), blockposition.getY(), blockposition.getZ());
-                    } else {
-                        bed = this.world.getWorld().getBlockAt(player.getLocation());
-                    }
-
-                    PlayerBedLeaveEvent event = new PlayerBedLeaveEvent(player, bed);
-                    this.world.getServer().getPluginManager().callEvent(event);
-                }
-                // CraftBukkit end
-
-        """);
+        EntityHumanEdits.fireBedLeaveEvent(source);
         source.insert("after EntityHuman/setRespawnPosition(BlockPosition, boolean)/use flag", """
                     this.spawnWorld = this.world.worldData.getName(); // CraftBukkit
         """);

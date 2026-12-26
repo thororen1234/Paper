@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server.level;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ChunkHolderEdits;
 
 public final class ChunkHolder implements SourceMixin {
 
@@ -19,66 +20,7 @@ public final class ChunkHolder implements SourceMixin {
         source.replace("after ChunkHolder/playerProvider", "after ChunkHolder/sendSync", """
             // Paper - rewrite chunk system
         """);
-        source.replace("before ChunkHolder/<init>(ChunkPos, int, LevelHeightAccessor, LevelLightEngine, ChunkHolder.LevelChangeListener, ChunkHolder.PlayerProvider)", "after ChunkHolder/<init>(ChunkPos, int, LevelHeightAccessor, LevelLightEngine, ChunkHolder.LevelChangeListener, ChunkHolder.PlayerProvider)/access chunkToSave", """
-            private final ChunkMap chunkMap; // Paper
-            // Paper start - no-tick view distance
-            public final LevelChunk getSendingChunk() {
-                // it's important that we use getChunkAtIfLoadedImmediately to mirror the chunk sending logic used
-                // in Chunk's neighbour callback
-                LevelChunk ret = this.chunkMap.level.getChunkSource().getChunkAtIfLoadedImmediately(this.pos.x, this.pos.z);
-                if (ret != null && ret.areNeighboursLoaded(1)) {
-                    return ret;
-                }
-                return null;
-            }
-            // Paper end - no-tick view distance
-
-            // Paper start
-            public void onChunkAdd() {
-                // Paper start - optimise chunk tick iteration
-                if (this.needsBroadcastChanges()) {
-                    this.chunkMap.needsChangeBroadcasting.add(this);
-                }
-                // Paper end - optimise chunk tick iteration
-            }
-
-            public void onChunkRemove() {
-                // Paper start - optimise chunk tick iteration
-                if (this.needsBroadcastChanges()) {
-                    this.chunkMap.needsChangeBroadcasting.remove(this);
-                }
-                // Paper end - optimise chunk tick iteration
-            }
-            // Paper end
-
-            public final io.papermc.paper.chunk.system.scheduling.NewChunkHolder newChunkHolder; // Paper - rewrite chunk system
-
-            // Paper start - replace player chunk loader
-            private final com.destroystokyo.paper.util.maplist.ReferenceList<ServerPlayer> playersSentChunkTo = new com.destroystokyo.paper.util.maplist.ReferenceList<>();
-
-            public void addPlayer(ServerPlayer player) {
-                if (!this.playersSentChunkTo.add(player)) {
-                    throw new IllegalStateException("Already sent chunk " + this.pos + " in world '" + this.chunkMap.level.getWorld().getName() + "' to player " + player);
-                }
-            }
-
-            public void removePlayer(ServerPlayer player) {
-                if (!this.playersSentChunkTo.remove(player)) {
-                    throw new IllegalStateException("Have not sent chunk " + this.pos + " in world '" + this.chunkMap.level.getWorld().getName() + "' to player " + player);
-                }
-            }
-
-            public boolean hasChunkBeenSent() {
-                return this.playersSentChunkTo.size() != 0;
-            }
-
-            public boolean hasBeenSent(ServerPlayer to) {
-                return this.playersSentChunkTo.contains(to);
-            }
-            // Paper end - replace player chunk loader
-            public ChunkHolder(ChunkPos pos, LevelHeightAccessor world, LevelLightEngine lightingProvider, ChunkHolder.PlayerProvider playersWatchingChunkProvider, io.papermc.paper.chunk.system.scheduling.NewChunkHolder newChunkHolder) { // Paper - rewrite chunk system
-                this.newChunkHolder = newChunkHolder; // Paper - rewrite chunk system
-        """);
+        ChunkHolderEdits.addChunkMap(source);
         source.replace("after ChunkHolder/<init>(ChunkPos, int, LevelHeightAccessor, LevelLightEngine, ChunkHolder.LevelChangeListener, ChunkHolder.PlayerProvider)/access skyChangedLightSectionFilter", "before ChunkHolder/<init>(ChunkPos, int, LevelHeightAccessor, LevelLightEngine, ChunkHolder.LevelChangeListener, ChunkHolder.PlayerProvider)/use pos", """
                 // Paper - rewrite chunk system
         """);

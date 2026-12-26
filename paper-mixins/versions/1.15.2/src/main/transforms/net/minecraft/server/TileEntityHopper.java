@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.TileEntityHopperEdits;
 
 public final class TileEntityHopper implements SourceMixin {
 
@@ -321,36 +322,7 @@ public final class TileEntityHopper implements SourceMixin {
                 if (!itemstack.isEmpty() && b(iinventory, itemstack, i, enumdirection)) { // If this logic changes, update above. this is left inused incase reflective plugins
                     return hopperPull(ihopper, iinventory, itemstack, i); /* // Paper - disable rest
         """);
-        source.replace("after TileEntityHopper/a(IHopper, IInventory, int, EnumDirection)/itemstack1", "after TileEntityHopper/a(IHopper, IInventory, int, EnumDirection)/type_cast", """
-                    // ItemStack itemstack2 = addItem(iinventory, ihopper, iinventory.splitStack(i, 1), (EnumDirection) null);
-                    // CraftBukkit start - Call event on collection of items from inventories into the hopper
-                    CraftItemStack oitemstack = CraftItemStack.asCraftMirror(iinventory.splitStack(i, ihopper.getWorld().spigotConfig.hopperAmount)); // Spigot
-
-                    Inventory sourceInventory;
-                    // Have to special case large chests as they work oddly
-                    if (iinventory instanceof InventoryLargeChest) {
-                        sourceInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest((InventoryLargeChest) iinventory);
-                    } else {
-                        sourceInventory = iinventory.getOwner().getInventory();
-                    }
-
-                    InventoryMoveItemEvent event = new InventoryMoveItemEvent(sourceInventory, oitemstack.clone(), ihopper.getOwner().getInventory(), false);
-
-                    ihopper.getWorld().getServer().getPluginManager().callEvent(event);
-                    if (event.isCancelled()) {
-                        iinventory.setItem(i, itemstack1);
-
-                        if (ihopper instanceof TileEntityHopper) {
-                            ((TileEntityHopper) ihopper).setCooldown(ihopper.getWorld().spigotConfig.hopperTransfer); // Spigot
-                        } else if (ihopper instanceof EntityMinecartHopper) {
-                            ((EntityMinecartHopper) ihopper).setCooldown(ihopper.getWorld().spigotConfig.hopperTransfer / 2); // Spigot
-                        }
-                        return false;
-                    }
-                    int origCount = event.getItem().getAmount(); // Spigot
-                    ItemStack itemstack2 = addItem(iinventory, ihopper, CraftItemStack.asNMSCopy(event.getItem()), null);
-                    // CraftBukkit end
-        """);
+        TileEntityHopperEdits.moveInventoryItem(source);
         source.replace("TileEntityHopper/a(IHopper, IInventory, int, EnumDirection)/call setItem", """
                     itemstack1.subtract(origCount - itemstack2.getCount()); // Spigot
                     iinventory.setItem(i, itemstack1);*/ // Paper - end commenting out replaced block for Hopper Optimizations

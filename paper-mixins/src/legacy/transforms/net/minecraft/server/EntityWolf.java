@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityWolfEdits;
 
 public final class EntityWolf implements SourceMixin {
 
@@ -14,24 +15,7 @@ public final class EntityWolf implements SourceMixin {
         import org.bukkit.event.entity.EntityTargetEvent.TargetReason;
         // CraftBukkit end
         """);
-        source.insert("after EntityWolf/initAttributes()", """
-
-            // CraftBukkit - add overriden version
-            @Override
-            public boolean setGoalTarget(EntityLiving entityliving, org.bukkit.event.entity.EntityTargetEvent.TargetReason reason, boolean fire) {
-                if (!super.setGoalTarget(entityliving, reason, fire)) {
-                    return false;
-                }
-                entityliving = getGoalTarget();
-                if (entityliving == null) {
-                    this.setAngry(false);
-                } else if (!this.isTamed()) {
-                    this.setAngry(true);
-                }
-                return true;
-            }
-            // CraftBukkit end
-        """);
+        EntityWolfEdits.overrideGoalTarget(source);
         source.replace("EntityWolf/damageEntity(DamageSource, float)/call setSitting", """
                         // CraftBukkit - moved into EntityLiving.d(DamageSource, float)
                         // PAIL : checkme

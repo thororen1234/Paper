@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ContainerEnchantTableEdits;
 
 public final class ContainerEnchantTable implements SourceMixin {
 
@@ -144,20 +145,6 @@ public final class ContainerEnchantTable implements SourceMixin {
                             ((Slot) this.c.get(0)).set(clone);
                             // Spigot end
         """);
-        source.insert("tail ContainerEnchantTable", """
-
-            // CraftBukkit start
-            @Override
-            public CraftInventoryView getBukkitView() {
-                if (bukkitEntity != null) {
-                    return bukkitEntity;
-                }
-
-                CraftInventoryEnchanting inventory = new CraftInventoryEnchanting(this.enchantSlots);
-                bukkitEntity = new CraftInventoryView(this.player, inventory, this);
-                return bukkitEntity;
-            }
-            // CraftBukkit end
-        """);
+        ContainerEnchantTableEdits.addBukkitView(source);
     }
 }

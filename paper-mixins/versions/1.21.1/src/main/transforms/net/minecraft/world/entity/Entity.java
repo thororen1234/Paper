@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.entity;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityEdits;
 
 public final class Entity implements SourceMixin {
 
@@ -14,83 +15,7 @@ public final class Entity implements SourceMixin {
         source.insert("after Entity/CURRENT_LEVEL", """
             public boolean preserveMotion = true; // Paper - Fix Entity Teleportation and cancel velocity if teleported; keep initial motion on first setPositionRotation
         """);
-        source.insert("before Entity/bukkitEntity", """
-            // Paper start - Share random for entities to make them more random
-            public static RandomSource SHARED_RANDOM = new RandomRandomSource();
-            private static final class RandomRandomSource extends java.util.Random implements net.minecraft.world.level.levelgen.BitRandomSource {
-                private boolean locked = false;
-
-                @Override
-                public synchronized void setSeed(long seed) {
-                    if (locked) {
-                        LOGGER.error("Ignoring setSeed on Entity.SHARED_RANDOM", new Throwable());
-                    } else {
-                        super.setSeed(seed);
-                        locked = true;
-                    }
-                }
-
-                @Override
-                public RandomSource fork() {
-                    return new net.minecraft.world.level.levelgen.LegacyRandomSource(this.nextLong());
-                }
-
-                @Override
-                public net.minecraft.world.level.levelgen.PositionalRandomFactory forkPositional() {
-                    return new net.minecraft.world.level.levelgen.LegacyRandomSource.LegacyPositionalRandomFactory(this.nextLong());
-                }
-
-                // these below are added to fix reobf issues that I don't wanna deal with right now
-                @Override
-                public int next(int bits) {
-                    return super.next(bits);
-                }
-
-                @Override
-                public int nextInt(int origin, int bound) {
-                    return net.minecraft.world.level.levelgen.BitRandomSource.super.nextInt(origin, bound);
-                }
-
-                @Override
-                public long nextLong() {
-                    return net.minecraft.world.level.levelgen.BitRandomSource.super.nextLong();
-                }
-
-                @Override
-                public int nextInt() {
-                    return net.minecraft.world.level.levelgen.BitRandomSource.super.nextInt();
-                }
-
-                @Override
-                public int nextInt(int bound) {
-                    return net.minecraft.world.level.levelgen.BitRandomSource.super.nextInt(bound);
-                }
-
-                @Override
-                public boolean nextBoolean() {
-                    return net.minecraft.world.level.levelgen.BitRandomSource.super.nextBoolean();
-                }
-
-                @Override
-                public float nextFloat() {
-                    return net.minecraft.world.level.levelgen.BitRandomSource.super.nextFloat();
-                }
-
-                @Override
-                public double nextDouble() {
-                    return net.minecraft.world.level.levelgen.BitRandomSource.super.nextDouble();
-                }
-
-                @Override
-                public double nextGaussian() {
-                    return super.nextGaussian();
-                }
-            }
-            // Paper end - Share random for entities to make them more random
-            public org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason spawnReason; // Paper - Entity#getEntitySpawnReason
-
-            public boolean collisionLoadChunks = false; // Paper
-        """);
+        EntityEdits.shareRandom(source);
         source.replace("after Entity/getBukkitEntity()/equal_to", "after Entity/getBukkitEntity()/assignment", """
                     // Paper start - Folia schedulers
                     synchronized (this) {
@@ -322,33 +247,7 @@ public final class Entity implements SourceMixin {
                     && (!(this instanceof Player player) || !player.getAbilities().invulnerable))) {
                     // Paper end - Configurable nether ceiling damage
         """);
-        source.insert("before Entity/move(MoverType, Vec3)", """
-            // Paper start - detailed watchdog information
-            public final Object posLock = new Object(); // Paper - log detailed entity tick information
-
-            private Vec3 moveVector;
-            private double moveStartX;
-            private double moveStartY;
-            private double moveStartZ;
-
-            public final Vec3 getMoveVector() {
-                return this.moveVector;
-            }
-
-            public final double getMoveStartX() {
-                return this.moveStartX;
-            }
-
-            public final double getMoveStartY() {
-                return this.moveStartY;
-            }
-
-            public final double getMoveStartZ() {
-                return this.moveStartZ;
-            }
-            // Paper end - detailed watchdog information
-
-        """);
+        EntityEdits.addWatchdogDetails(source);
         source.replace("head Entity/move(MoverType, Vec3)", "after Entity/move(MoverType, Vec3)/call startTiming", """
                 final Vec3 originalMovement = movement; // Paper - Expose pre-collision velocity
                 // Paper start - detailed watchdog information
@@ -525,80 +424,14 @@ public final class Entity implements SourceMixin {
             }
             // Paper end - Entity serialization api
         """);
-        source.insert("before Entity/saveWithoutId(CompoundTag, boolean)/return", """
-                    // Paper start
-                    if (this.origin != null) {
-                        UUID originWorld = this.originWorld != null ? this.originWorld : this.level != null ? this.level.getWorld().getUID() : null;
-                        if (originWorld != null) {
-                            nbttagcompound.putUUID("Paper.OriginWorld", originWorld);
-                        }
-                        nbttagcompound.put("Paper.Origin", this.newDoubleList(origin.getX(), origin.getY(), origin.getZ()));
-                    }
-                    if (spawnReason != null) {
-                        nbttagcompound.putString("Paper.SpawnReason", spawnReason.name());
-                    }
-                    // Save entity's from mob spawner status
-                    if (spawnedViaMobSpawner) {
-                        nbttagcompound.putBoolean("Paper.FromMobSpawner", true);
-                    }
-                    if (fromNetherPortal) {
-                        nbttagcompound.putBoolean("Paper.FromNetherPortal", true);
-                    }
-                    if (freezeLocked) {
-                        nbttagcompound.putBoolean("Paper.FreezeLock", true);
-                    }
-                    // Paper end
-        """);
+        EntityEdits.saveOrigin(source);
         source.replace("after Entity/load(CompoundTag)/if [9/13]", "before Entity/load(CompoundTag)/call getBukkitEntity", """
                     // CraftBukkit end
 
                     // CraftBukkit start
                     // Paper - move world parsing/loading to PlayerList#placeNewPlayer
         """);
-        source.replace("after Entity/load(CompoundTag)/if [13/13]", "before Entity/load(CompoundTag)/throwable", """
-                    // CraftBukkit end
-
-                    // Paper start
-                    ListTag originTag = nbt.getList("Paper.Origin", net.minecraft.nbt.Tag.TAG_DOUBLE);
-                    if (!originTag.isEmpty()) {
-                        UUID originWorld = null;
-                        if (nbt.contains("Paper.OriginWorld")) {
-                            originWorld = nbt.getUUID("Paper.OriginWorld");
-                        } else if (this.level != null) {
-                            originWorld = this.level.getWorld().getUID();
-                        }
-                        this.originWorld = originWorld;
-                        origin = new org.bukkit.util.Vector(originTag.getDouble(0), originTag.getDouble(1), originTag.getDouble(2));
-                    }
-
-                    spawnedViaMobSpawner = nbt.getBoolean("Paper.FromMobSpawner"); // Restore entity's from mob spawner status
-                    fromNetherPortal = nbt.getBoolean("Paper.FromNetherPortal");
-                    if (nbt.contains("Paper.SpawnReason")) {
-                        String spawnReasonName = nbt.getString("Paper.SpawnReason");
-                        try {
-                            spawnReason = org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.valueOf(spawnReasonName);
-                        } catch (Exception ignored) {
-                            LOGGER.error("Unknown SpawnReason " + spawnReasonName + " for " + this);
-                        }
-                    }
-                    if (spawnReason == null) {
-                        if (spawnedViaMobSpawner) {
-                            spawnReason = org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER;
-                        } else if (this instanceof Mob && (this instanceof net.minecraft.world.entity.animal.Animal || this instanceof net.minecraft.world.entity.animal.AbstractFish) && !((Mob) this).removeWhenFarAway(0.0)) {
-                            if (!nbt.getBoolean("PersistenceRequired")) {
-                                spawnReason = org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL;
-                            }
-                        }
-                    }
-                    if (spawnReason == null) {
-                        spawnReason = org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DEFAULT;
-                    }
-                    if (nbt.contains("Paper.FreezeLock")) {
-                        freezeLocked = nbt.getBoolean("Paper.FreezeLock");
-                    }
-                    // Paper end
-
-        """);
+        EntityEdits.loadOrigin(source);
         source.insert("after Entity/spawnAtLocation(ItemStack, float)/stack", """
                 // Paper start - Restore vanilla drops behavior
                 return this.spawnAtLocation(stack, yOffset, null);
@@ -913,51 +746,8 @@ public final class Entity implements SourceMixin {
         source.insert("tail Entity/setDeltaMovement(Vec3)", """
                 } // Paper
         """);
-        source.insert("before Entity/setPosRaw(double, double, double)", """
-            // Paper start - Block invalid positions and bounding box
-            public static boolean checkPosition(Entity entity, double newX, double newY, double newZ) {
-                if (Double.isFinite(newX) && Double.isFinite(newY) && Double.isFinite(newZ)) {
-                    return true;
-                }
-
-                String entityInfo;
-                try {
-                    entityInfo = entity.toString();
-                } catch (Exception ex) {
-                    entityInfo = "[Entity info unavailable] ";
-                }
-                LOGGER.error("New entity position is invalid! Tried to set invalid position ({},{},{}) for entity {} located at {}, entity info: {}", newX, newY, newZ, entity.getClass().getName(), entity.position, entityInfo, new Throwable());
-                return false;
-            }
-        """);
-        source.insert("head Entity/setPosRaw(double, double, double)", """
-                this.setPosRaw(x, y, z, false);
-            }
-            public final void setPosRaw(double x, double y, double z, boolean forceBoundingBoxUpdate) {
-                // Paper start - rewrite chunk system
-                if (this.updatingSectionStatus) {
-                    LOGGER.error(
-                        "Refusing to update position for entity " + this + " to position " + new Vec3(x, y, z)
-                            + " since it is processing a section status update", new Throwable()
-                    );
-                    return;
-                }
-                // Paper end - rewrite chunk system
-                if (!checkPosition(this, x, y, z)) {
-                    return;
-                }
-                // Paper end - Block invalid positions and bounding box
-                // Paper start - Fix MC-4
-                if (this instanceof ItemEntity) {
-                    if (io.papermc.paper.configuration.GlobalConfiguration.get().misc.fixEntityPositionDesync) {
-                        // encode/decode from ClientboundMoveEntityPacket
-                        x = Mth.lfloor(x * 4096.0) * (1 / 4096.0);
-                        y = Mth.lfloor(y * 4096.0) * (1 / 4096.0);
-                        z = Mth.lfloor(z * 4096.0) * (1 / 4096.0);
-                    }
-                }
-                // Paper end - Fix MC-4
-        """);
+        EntityEdits.validatePosition(source);
+        EntityEdits.fixPositionPrecision(source);
         source.insert("before Entity/setPosRaw(double, double, double)/new Vec3", """
                     synchronized (this.posLock) { // Paper
         """);

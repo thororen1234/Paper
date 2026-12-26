@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.EntityPlayerEdits;
 
 public final class EntityPlayer implements SourceMixin {
 
@@ -110,33 +111,7 @@ public final class EntityPlayer implements SourceMixin {
         source.insert("tail EntityPlayer/b(NBTTagCompound)", """
                 this.getBukkitEntity().setExtraData(nbttagcompound); // CraftBukkit
         """);
-        source.insert("after EntityPlayer/b(NBTTagCompound)", """
-
-            // CraftBukkit start - World fallback code, either respawn location or global spawn
-            public void spawnIn(World world) {
-                super.spawnIn(world);
-                if (world == null) {
-                    this.dead = false;
-                    BlockPosition position = null;
-                    if (this.spawnWorld != null && !this.spawnWorld.equals("")) {
-                        CraftWorld cworld = (CraftWorld) Bukkit.getServer().getWorld(this.spawnWorld);
-                        if (cworld != null && this.getBed() != null) {
-                            world = cworld.getHandle();
-                            position = EntityHuman.getBed(cworld.getHandle(), this.getBed(), false);
-                        }
-                    }
-                    if (world == null || position == null) {
-                        world = ((CraftWorld) Bukkit.getServer().getWorlds().get(0)).getHandle();
-                        position = world.getSpawn();
-                    }
-                    this.world = world;
-                    this.setPosition(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
-                }
-                this.dimension = ((WorldServer) this.world).dimension;
-                this.playerInteractManager.a((WorldServer) world);
-            }
-            // CraftBukkit end
-        """);
+        EntityPlayerEdits.selectFallbackWorld(source);
         source.insert("head EntityPlayer/B_()", """
                 // CraftBukkit start
                 if (this.joining) {
@@ -180,18 +155,7 @@ public final class EntityPlayer implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
-        source.insert("before EntityPlayer/playerTick()/catch", """
-                    // CraftBukkit start - initialize oldLevel and fire PlayerLevelChangeEvent
-                    if (this.oldLevel == -1) {
-                        this.oldLevel = this.expLevel;
-                    }
-
-                    if (this.oldLevel != this.expLevel) {
-                        CraftEventFactory.callPlayerLevelChangeEvent(this.world.getServer().getPlayer((EntityPlayer) this), this.oldLevel, this.expLevel);
-                        this.oldLevel = this.expLevel;
-                    }
-                    // CraftBukkit end
-        """);
+        EntityPlayerEdits.fireLevelChangeEvent(source, "before EntityPlayer/playerTick()/catch");
         source.replace("head EntityPlayer/a(IScoreboardCriteria, int)", "before EntityPlayer/a(IScoreboardCriteria, int)/iterator", """
                 Collection collection = this.world.getServer().getScoreboardManager().getScoreboardScores(iscoreboardcriteria, this.getName(), new java.util.ArrayList<ScoreboardScore>()); // CraftBukkit - Use our scores instead
         """);
@@ -476,16 +440,7 @@ public final class EntityPlayer implements SourceMixin {
         source.insert("tail EntityPlayer/triggerHealthUpdate()", """
                 this.lastSentExp = -1; // CraftBukkit - Added to reset
         """);
-        source.insert("after EntityPlayer/triggerHealthUpdate()", """
-
-            // CraftBukkit start - Support multi-line messages
-            public void sendMessage(IChatBaseComponent[] ichatbasecomponent) {
-                for (IChatBaseComponent component : ichatbasecomponent) {
-                    this.sendMessage(component);
-                }
-            }
-            // CraftBukkit end
-        """);
+        EntityPlayerEdits.sendMultilineMessages(source);
         source.replace("before EntityPlayer/copyFrom(EntityPlayer, boolean)/type_cast", "after EntityPlayer/copyFrom(EntityPlayer, boolean)/call addAll", """
                 // this.cr.a((RecipeBook) entityplayer.cr); // CraftBukkit
                 // Paper start - Optimize remove queue

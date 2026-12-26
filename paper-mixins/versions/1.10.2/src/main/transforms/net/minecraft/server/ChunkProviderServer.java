@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.server;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.ChunkProviderServerEdits;
 
 public final class ChunkProviderServer implements SourceMixin {
 
@@ -23,34 +24,7 @@ public final class ChunkProviderServer implements SourceMixin {
         source.replace("after ChunkProviderServer/a", "after ChunkProviderServer/unloadQueue", """
             public final it.unimi.dsi.fastutil.longs.LongSet unloadQueue = new it.unimi.dsi.fastutil.longs.LongArraySet(); // PAIL: private -> public // Paper
         """);
-        source.replace("ChunkProviderServer/chunks", """
-            // Paper start - chunk save stats
-            private long lastQueuedSaves = 0L; // Paper
-            private long lastProcessedSaves = 0L; // Paper
-            private long lastSaveStatPrinted = System.currentTimeMillis();
-            // Paper end
-            // Paper start
-            protected Chunk lastChunkByPos = null;
-            public Long2ObjectOpenHashMap<Chunk> chunks = new Long2ObjectOpenHashMap<Chunk>(8192) {
-
-                @Override
-                public Chunk get(long key) {
-                    if (lastChunkByPos != null && key == lastChunkByPos.chunkKey) {
-                        return lastChunkByPos;
-                    }
-                    return lastChunkByPos = super.get(key);
-                }
-
-                @Override
-                public Chunk remove(long key) {
-                    if (lastChunkByPos != null && key == lastChunkByPos.chunkKey) {
-                        lastChunkByPos = null;
-                    }
-                    return super.remove(key);
-                }
-            }; // CraftBukkit
-            // Paper end
-        """);
+        ChunkProviderServerEdits.trackChunkSaves(source);
         source.replace("after ChunkProviderServer/getOrLoadChunkAt(int, int)/equal_to", "after ChunkProviderServer/getOrLoadChunkAt(int, int)/call loadNearby", """
                     // CraftBukkit start
                     ChunkRegionLoader loader = null;
@@ -164,45 +138,7 @@ public final class ChunkProviderServer implements SourceMixin {
                     ServerInternalException.reportInternalException(exceptionworldconflict);
         """);
         source.replace("after ChunkProviderServer/a(boolean)/i", "after ChunkProviderServer/a(boolean)/arraylist", "");
-        source.replace("before ChunkProviderServer/a(boolean)/j", "after ChunkProviderServer/a(boolean)/chunk", """
-                // CraftBukkit start
-                // Paper start
-                final ChunkRegionLoader chunkLoader = (ChunkRegionLoader) world.getChunkProviderServer().chunkLoader;
-                final int queueSize = chunkLoader.getQueueSize();
-
-                final long now = System.currentTimeMillis();
-                final long timeSince = (now - lastSaveStatPrinted) / 1000;
-                final Integer printRateSecs = Integer.getInteger("printSaveStats");
-                if (printRateSecs != null && timeSince >= printRateSecs) {
-                    final String timeStr = "/" + timeSince  +"s";
-                    final long queuedSaves = chunkLoader.getQueuedSaves();
-                    long queuedDiff = queuedSaves - lastQueuedSaves;
-                    lastQueuedSaves = queuedSaves;
-
-                    final long processedSaves = chunkLoader.getProcessedSaves();
-                    long processedDiff = processedSaves - lastProcessedSaves;
-                    lastProcessedSaves = processedSaves;
-
-                    lastSaveStatPrinted = now;
-                    if (processedDiff > 0 || queueSize > 0 || queuedDiff > 0) {
-                        System.out.println("[Chunk Save Stats] " + world.worldData.getName() +
-                            " - Current: " + queueSize +
-                            " - Queued: " + queuedDiff + timeStr +
-                            " - Processed: " +processedDiff + timeStr
-                        );
-                    }
-                }
-
-                if (queueSize > world.paperConfig.queueSizeAutoSaveThreshold){
-                    return false;
-                }
-                final int autoSaveLimit = world.paperConfig.maxAutoSaveChunksPerTick;
-                // Paper end
-                Iterator iterator = this.chunks.values().iterator();
-                while (iterator.hasNext()) {
-                    Chunk chunk = (Chunk) iterator.next();
-                    // CraftBukkit end
-        """);
+        ChunkProviderServerEdits.reportChunkSaves(source);
         source.replace("ChunkProviderServer/a(boolean)/equal_to", """
                         if (!flag && i >= autoSaveLimit) { // Spigot - // Paper - Incremental Auto Save - cap max per tick
         """);

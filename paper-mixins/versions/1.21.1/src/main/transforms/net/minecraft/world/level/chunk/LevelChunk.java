@@ -2,6 +2,7 @@ package io.papermc.paper.transforms.net.minecraft.world.level.chunk;
 
 import io.papermc.paper.structural.Source;
 import io.papermc.paper.structural.SourceMixin;
+import io.papermc.paper.structural.shared.LevelChunkEdits;
 
 public final class LevelChunk implements SourceMixin {
 
@@ -105,20 +106,7 @@ public final class LevelChunk implements SourceMixin {
                 }
                 // Paper end - Perf: Reduce instructions and provide final method
         """);
-        source.insert("before LevelChunk/getFluidState(BlockPos)", """
-            // Paper start - If loaded util
-            @Override
-            public final FluidState getFluidIfLoaded(BlockPos blockposition) {
-                return this.getFluidState(blockposition);
-            }
-
-            @Override
-            public final BlockState getBlockStateIfLoaded(BlockPos blockposition) {
-                return this.getBlockState(blockposition);
-            }
-            // Paper end
-
-        """);
+        LevelChunkEdits.addLoadedBlockAccess(source);
         source.replace("head LevelChunk/getFluidState(int, int, int)", "after LevelChunk/getFluidState(int, int, int)/chunksection", """
                 // Paper start - Perf: Optimise Chunk#getFluid
                 // try {  // Remove try catch
