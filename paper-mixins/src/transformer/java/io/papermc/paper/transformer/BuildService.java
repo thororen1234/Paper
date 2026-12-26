@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.net.URL;
 import java.util.Collection;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.launch.platform.container.ContainerHandleVirtual;
@@ -55,17 +56,17 @@ public final class BuildService extends MixinServiceAbstract implements IClassPr
     }
 
     @Override
-    public ITransformerProvider getTransformerProvider() {
+    public @Nullable ITransformerProvider getTransformerProvider() {
         return null;
     }
 
     @Override
-    public IClassTracker getClassTracker() {
+    public @Nullable IClassTracker getClassTracker() {
         return null;
     }
 
     @Override
-    public IMixinAuditTrail getAuditTrail() {
+    public @Nullable IMixinAuditTrail getAuditTrail() {
         return null;
     }
 
@@ -90,7 +91,7 @@ public final class BuildService extends MixinServiceAbstract implements IClassPr
     }
 
     @Override
-    public InputStream getResourceAsStream(final String name) {
+    public @Nullable InputStream getResourceAsStream(final String name) {
         return this.getClass().getClassLoader().getResourceAsStream(name);
     }
 
@@ -126,7 +127,7 @@ public final class BuildService extends MixinServiceAbstract implements IClassPr
 
     @Override
     public ClassNode getClassNode(final String name, final boolean transform, final int flags) throws ClassNotFoundException, IOException {
-        try (final InputStream input = this.getResourceAsStream(name.replace('.', '/') + ".class")) {
+        try (InputStream input = this.getResourceAsStream(name.replace('.', '/') + ".class")) {
             if (input == null) {
                 throw new ClassNotFoundException(name);
             }

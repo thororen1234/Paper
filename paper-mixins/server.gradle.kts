@@ -14,6 +14,12 @@ val transforms = listOf("shared", minecraft).map { root.resolve("transforms/$it"
 val structural = sources.create("structural") {
     java.setSrcDirs(transforms + root.resolve("src/structural/java"))
 }
+dependencies.add(structural.compileOnlyConfigurationName, "org.jspecify:jspecify:1.0.0")
+
+tasks.named<Checkstyle>("checkstyleStructural") {
+    setSource(root.resolve("src/structural/java"))
+}
+
 val compiler = tasks.named<JavaCompile>(structural.compileJavaTaskName)
 tasks.named("setupMacheSources") {
     (property("atFile") as RegularFileProperty).set(rootProject.file("build-data/paper.at"))
@@ -44,6 +50,10 @@ gradle.projectsEvaluated {
     main.java.srcDir(root.resolve("server/shared"))
     main.java.srcDir(root.resolve("server/$minecraft"))
     val result = generated.get().asFile
+    val extracted = root.resolve("server")
+    server.tasks.named<Checkstyle>("checkstyleMain") {
+        exclude { it.file.startsWith(base) || it.file.startsWith(result) || it.file.startsWith(extracted) }
+    }
     main.java.exclude {
         !it.isDirectory && ((it.file.startsWith(base) && it.path in paths) ||
             (it.file.startsWith(result) && it.path !in paths))

@@ -2,12 +2,14 @@ package io.papermc.paper.transformer;
 
 import java.util.HashMap;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.service.IGlobalPropertyService;
 import org.spongepowered.asm.service.IPropertyKey;
 
 public final class BuildProperties implements IGlobalPropertyService {
 
-    private record Key(String name) implements IPropertyKey {}
+    private record Key(String name) implements IPropertyKey {
+    }
 
     private final Map<IPropertyKey, Object> values = new HashMap<>();
 
@@ -17,7 +19,7 @@ public final class BuildProperties implements IGlobalPropertyService {
     }
 
     @Override
-    public <T> T getProperty(final IPropertyKey key) {
+    public <T> @Nullable T getProperty(final IPropertyKey key) {
         return this.getProperty(key, null);
     }
 

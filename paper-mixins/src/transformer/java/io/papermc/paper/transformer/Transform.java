@@ -13,6 +13,9 @@ import org.spongepowered.asm.service.MixinService;
 
 public final class Transform {
 
+    private Transform() {
+    }
+
     public static void main(final String[] args) throws IOException {
         final Path input = Path.of(args[0]);
         final Path output = Path.of(args[1]);

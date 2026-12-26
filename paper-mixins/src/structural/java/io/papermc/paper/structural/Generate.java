@@ -12,13 +12,16 @@ import javax.tools.ToolProvider;
 
 public final class Generate {
 
+    private Generate() {
+    }
+
     public static void main(final String[] args) throws Exception {
         final String version = args[0];
         final Path vanilla = Path.of(args[1]);
         final Path mixins = Path.of(args[2]);
         final Path output = Path.of(args[3]);
         final List<Path> targets;
-        try (final var paths = Files.walk(mixins)) {
+        try (var paths = Files.walk(mixins)) {
             targets = paths.filter(path -> path.toString().endsWith(".class"))
                 .map(path -> vanilla.resolve(mixins.relativize(path).toString().replaceFirst("\\.class$", ".java")))
                 .sorted().toList();
@@ -27,7 +30,7 @@ public final class Generate {
             throw new IllegalStateException("No source transformations in " + mixins);
         }
         final var compiler = ToolProvider.getSystemJavaCompiler();
-        try (final var files = compiler.getStandardFileManager(null, null, StandardCharsets.UTF_8)) {
+        try (var files = compiler.getStandardFileManager(null, null, StandardCharsets.UTF_8)) {
             for (int start = 0; start < targets.size(); start += 100) {
                 final List<Path> batch = targets.subList(start, Math.min(start + 100, targets.size()));
                 final var task = (JavacTask) compiler.getTask(null, files, diagnostic -> {

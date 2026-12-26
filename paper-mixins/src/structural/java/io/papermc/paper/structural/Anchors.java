@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 final class Anchors extends TreeScanner<Void, String> {
 
@@ -40,7 +41,7 @@ final class Anchors extends TreeScanner<Void, String> {
     }
 
     @Override
-    public Void scan(final Tree tree, final String scope) {
+    public @Nullable Void scan(final @Nullable Tree tree, final String scope) {
         if (tree == null) {
             return null;
         }

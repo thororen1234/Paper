@@ -10,7 +10,8 @@ public final class Source {
 
     private static final Pattern OCCURRENCE = Pattern.compile(" \\[(\\d+)/(\\d+)]$");
 
-    private record Injection(int start, int end, String code) {}
+    private record Injection(int start, int end, String code) {
+    }
 
     private final String version;
     private final List<Injection> injections = new ArrayList<>();
