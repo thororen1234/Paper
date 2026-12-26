@@ -57,7 +57,7 @@ val prepare = tasks.register<PrepareServer>("prepareServer26.3") {
     repository.set(root)
 }
 val previous = tasks.register<JavaExec>("createPaperclipJar26.3") {
-    dependsOn(prepare)
+    dependsOn(prepare, gradle.includedBuild("paper-mixins").task(":26.3:stonecutterGenerate"))
     workingDir(legacy)
     classpath(legacy.map { it.file("gradle/wrapper/gradle-wrapper.jar") })
     mainClass.set("org.gradle.wrapper.GradleWrapperMain")

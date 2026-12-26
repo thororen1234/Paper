@@ -11,9 +11,9 @@ The current build uses the working tree. The 26.3 build uses its own Paper API, 
 
 ## Choosing where to edit
 
-- Put ordinary Java classes in `server/shared` or `server/<version>`.
+- Put ordinary Java classes in `src/main/server` or `versions/<version>/src/main/server`.
 - Use Sponge Mixin for runtime hooks. Add the class under `src/main/java`, register it in `src/main/resources/paper.mixins.json` and list its target classes in `targets.txt`. The transformer runs during the build. The server bundles the support classes for void callbacks.
-- Use `transforms/shared` or `transforms/<version>` for edits that must be visible to the compiler. The path mirrors the target's package and filename. Each target has one transformation class per build.
+- Use `src/main/transforms` or `versions/<version>/src/main/transforms` for edits that must be visible to the compiler. The path mirrors the target's package and filename. Each target has one transformation class per build.
 - Edit `resources.gradle.kts` for resource changes. Edit `build-data/paper.at` for current-version access rules and `build-data/dev-imports.txt` for library sources.
 
 ## Structural transformations

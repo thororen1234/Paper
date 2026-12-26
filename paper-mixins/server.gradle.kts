@@ -10,9 +10,17 @@ val launcher = extensions.getByType<JavaToolchainService>().launcherFor {
     languageVersion.set(JavaLanguageVersion.of(25))
 }
 
-val transforms = listOf("shared", minecraft).map { root.resolve("transforms/$it") }
+val version = root.resolve("versions/$minecraft")
+val local = version.resolve("src/main")
+val shared = version.resolve("build/generated/stonecutter/main")
+val transforms = listOf(root.resolve("src/main/transforms"), local.resolve("transforms"))
+fun sharedSources(name: String) = files(shared.resolve(name)).apply {
+    if (!providers.gradleProperty("paperMixins").isPresent) {
+        builtBy(gradle.includedBuild("paper-mixins").task(":$minecraft:stonecutterGenerate"))
+    }
+}
 val structural = sources.create("structural") {
-    java.setSrcDirs(transforms + root.resolve("src/structural/java"))
+    java.setSrcDirs(listOf(sharedSources("transforms"), local.resolve("transforms"), root.resolve("src/structural/java")))
 }
 dependencies.add(structural.compileOnlyConfigurationName, "org.jspecify:jspecify:1.0.0")
 
@@ -47,12 +55,11 @@ gradle.projectsEvaluated {
     main.java.setSrcDirs(main.java.srcDirs - server.file("src/minecraft/java"))
     main.java.srcDir(vanilla)
     main.java.srcDir(generate)
-    main.java.srcDir(root.resolve("server/shared"))
-    main.java.srcDir(root.resolve("server/$minecraft"))
+    main.java.srcDir(sharedSources("server"))
+    main.java.srcDir(local.resolve("server"))
     val result = generated.get().asFile
-    val extracted = root.resolve("server")
     server.tasks.named<Checkstyle>("checkstyleMain") {
-        exclude { it.file.startsWith(base) || it.file.startsWith(result) || it.file.startsWith(extracted) }
+        exclude { it.file.startsWith(base) || it.file.startsWith(result) || it.file.startsWith(version) }
     }
     main.java.exclude {
         !it.isDirectory && ((it.file.startsWith(base) && it.path in paths) ||
@@ -61,8 +68,8 @@ gradle.projectsEvaluated {
 }
 
 val mixins = sources.create("paperMixins") {
-    java.setSrcDirs(listOf(root.resolve("src/main/java"), root.resolve("src/transformer/java")))
-    resources.setSrcDirs(listOf(root.resolve("src/main/resources"), root.resolve("src/transformer/resources")))
+    java.setSrcDirs(listOf(sharedSources("java"), local.resolve("java"), root.resolve("src/transformer/java")))
+    resources.setSrcDirs(listOf(sharedSources("resources"), local.resolve("resources"), root.resolve("src/transformer/resources")))
     compileClasspath += main.output + main.compileClasspath
     runtimeClasspath += main.runtimeClasspath
 }

@@ -30,6 +30,7 @@ if (!file(".git").exists()) {
 }
 
 rootProject.name = "paper"
+includeBuild("paper-mixins")
 
 for (name in listOf("paper-api", "paper-server")) {
     include(name)
