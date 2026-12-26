@@ -5,6 +5,7 @@ gradle.afterProject {
     if (path != ":paper-server") return@afterProject
 
     val root = file(providers.gradleProperty("paperMixins").get())
+    apply(from = root.resolve("resources.gradle.kts"))
     val targets = Properties().apply {
         root.resolve("targets.properties").inputStream().use { load(it) }
     }.stringPropertyNames().sorted()

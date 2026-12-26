@@ -14,6 +14,8 @@ plugins {
     id("xyz.jpenilla.run-paper") version "3.2.0" apply false
 }
 
+apply(from = rootProject.file("paper-mixins/resources.gradle.kts"))
+
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
 
 dependencies {
