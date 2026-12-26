@@ -61,6 +61,9 @@ gradle.projectsEvaluated {
     }
     resources.srcDir(project.tasks.named(task))
     project.tasks.named<ProcessResources>("processResources") {
+        val transformBedrock = minecraft !in setOf("1.17.1", "1.18.2", "1.19.4")
+        inputs.property("transformBedrock", transformBedrock)
+        if (!transformBedrock) return@named
         val bedrock = if (archive) {
             listOf("amplified", "caves", "large_biomes", "nether", "overworld").map { "data/minecraft/worldgen/noise_settings/$it.json" }
         } else {
