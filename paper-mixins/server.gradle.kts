@@ -58,8 +58,9 @@ gradle.projectsEvaluated {
     main.java.srcDir(sharedSources("server"))
     main.java.srcDir(local.resolve("server"))
     val result = generated.get().asFile
+    val extracted = version
     server.tasks.named<Checkstyle>("checkstyleMain") {
-        exclude { it.file.startsWith(base) || it.file.startsWith(result) || it.file.startsWith(version) }
+        exclude { it.file.startsWith(base) || it.file.startsWith(result) || it.file.startsWith(extracted) }
     }
     main.java.exclude {
         !it.isDirectory && ((it.file.startsWith(base) && it.path in paths) ||
