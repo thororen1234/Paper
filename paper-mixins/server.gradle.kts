@@ -15,7 +15,9 @@ val launcher = extensions.getByType<JavaToolchainService>().launcherFor {
 val version = root.resolve("versions/$minecraft")
 val local = version.resolve("src/main")
 val shared = version.resolve("build/generated/stonecutter/main")
-val transforms = listOf(root.resolve("src/main/transforms"), local.resolve("transforms"))
+val legacy = version.resolve("build/generated/stonecutter/legacy")
+val transforms = listOf(root.resolve("src/main/transforms"), local.resolve("transforms")) +
+    if (archive) listOf(root.resolve("src/legacy/transforms")) else emptyList()
 fun sharedSources(name: String) = files(shared.resolve(name)).apply {
     if (!providers.gradleProperty("paperMixins").isPresent) {
         builtBy(gradle.includedBuild("paper-mixins").task(":$minecraft:stonecutterGenerate"))
@@ -23,6 +25,7 @@ fun sharedSources(name: String) = files(shared.resolve(name)).apply {
 }
 val structural = sources.create("structural") {
     java.setSrcDirs(listOf(sharedSources("transforms"), local.resolve("transforms"), root.resolve("src/structural/java")))
+    if (archive) java.srcDir(legacy.resolve("transforms"))
 }
 dependencies.add(structural.compileOnlyConfigurationName, "org.jspecify:jspecify:1.0.0")
 
@@ -54,13 +57,14 @@ gradle.projectsEvaluated {
     val included = version.resolve("shared.txt").takeIf { it.exists() }?.readLines()?.toSet()
     val paths = transforms.flatMap { dir ->
         server.fileTree(dir).matching { include("**/*.java") }.files.map { it.relativeTo(dir).invariantSeparatorsPath }
-            .filter { included == null || dir.startsWith(local) || "transforms/$it" in included }
+            .filter { included == null || dir != transforms.first() || "transforms/$it" in included }
     }.toSet()
     main.java.setSrcDirs(main.java.srcDirs - server.file("src/minecraft/java"))
     main.java.srcDir(vanilla)
     main.java.srcDir(generate)
     main.java.srcDir(sharedSources("server"))
     main.java.srcDir(local.resolve("server"))
+    if (archive) main.java.srcDir(legacy.resolve("server"))
     val result = generated.get().asFile
     val extracted = version
     server.tasks.withType<Checkstyle>().matching { it.name == "checkstyleMain" }.configureEach {
