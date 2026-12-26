@@ -134,6 +134,15 @@ tasks.named<Jar>("jar") {
     }
 }
 
+val serverJar = tasks.named<Jar>("jar")
+val testServer = if (archive) {
+    tasks.register<Sync>("unpackTestServer") {
+        from(zipTree(serverJar.flatMap { it.archiveFile }))
+        into(layout.buildDirectory.dir("test-server"))
+    }
+} else {
+    serverJar
+}
 tasks.named<Test>("test") {
-    classpath = files(sources.getByName("test").output, tasks.named("jar"), configurations.getByName("testRuntimeClasspath"))
+    classpath = files(sources.getByName("test").output, testServer, configurations.getByName("testRuntimeClasspath"))
 }
