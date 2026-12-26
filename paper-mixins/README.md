@@ -7,7 +7,21 @@ Run `./gradlew buildAll` with JDK 25. The 26.3 build needs a local Git checkout 
 | 26.4.1 | `./gradlew createPaperclipJar` | `paper-server/build/libs` |
 | 26.3 | `./gradlew createPaperclipJar26.3` | `build/versions/26.3/paper-server/build/libs` |
 
-The current build uses the working tree. The 26.3 build uses its own Paper API, CraftBukkit and dependencies in a sparse checkout under `build/versions/26.3`. Changes to this directory are local build output. Both versions read the following directories from this branch.
+The current build uses the working tree. The 26.3 build uses its own Paper API, CraftBukkit and dependencies in a sparse checkout under `build/versions/26.3`. Changes to this directory are local build output. Both builds use Stonecutter 0.9.8 to process the shared sources in `paper-mixins/src/main`.
+
+## Version guards
+
+Keep 26.4.1 active in Git. Use Stonecutter guards for small differences in server classes, mixins and structural transformations. For example, [WireNode](src/main/server/alternate/current/wire/WireNode.java) selects the clamp method at build time.
+
+```java
+//? if >= 26.4.1 {
+return Math.clamp(virtualPower, Redstone.SIGNAL_MIN, Redstone.SIGNAL_MAX);
+//?} else {
+/*return Mth.clamp(virtualPower, Redstone.SIGNAL_MIN, Redstone.SIGNAL_MAX);
+*///?}
+```
+
+Run `./gradlew -p paper-mixins stonecutterSwitchTo26.3` to edit the older branch of a guard. Run `./gradlew -p paper-mixins stonecutterSwitchTo26.4.1` before committing. These tasks rewrite shared files in place. Normal builds leave them alone and write each version's sources under `paper-mixins/versions/<version>/build/generated/stonecutter/main`.
 
 ## Choosing where to edit
 
