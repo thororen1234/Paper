@@ -48,7 +48,8 @@ val paths = mutableSetOf<String>().apply {
         dirs.add(root.resolve("src/main/transforms"))
     } else {
         for (path in included.readLines()) {
-            val source = path.removePrefix("legacy/")
+            val relative = path.removePrefix("legacy/")
+            val source = if (relative.startsWith("1.")) relative.substringAfter('/') else relative
             if (source.startsWith("transforms/")) add(source.removePrefix("transforms/"))
         }
     }
