@@ -1,0 +1,112 @@
+package io.papermc.paper.transforms.net.minecraft.world.level;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class BaseSpawner implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("after BaseSpawner/EVENT_SPAWN", "after BaseSpawner/call create", """
+            public static WeightedRandomList<SpawnData> EMPTY_POTENTIALS = WeightedRandomList.create(); // Paper - private->public
+        """);
+        source.insert("after BaseSpawner/random", """
+            private int tickDelay = 0; // Paper
+        """);
+        source.replace("before BaseSpawner/isNearPlayer(Level, BlockPos)", "tail BaseSpawner/isNearPlayer(Level, BlockPos)", """
+            public boolean isNearPlayer(Level world, BlockPos pos) { // Paper private->public
+                return world.isAffectsSpawningPlayerNearby((double) pos.getX() + 0.5D, (double) pos.getY() + 0.5D, (double) pos.getZ() + 0.5D, (double) this.requiredPlayerRange); // Paper
+        """);
+        source.insert("head BaseSpawner/serverTick(ServerLevel, BlockPos)", """
+                // Paper start - Configurable mob spawner tick rate
+                if (spawnDelay > 0 && --tickDelay > 0) return;
+                tickDelay = world.paperConfig.mobSpawnerTickRate;
+                if (tickDelay == -1) { return; } // If disabled
+                // Paper end
+        """);
+        source.replace("after BaseSpawner/serverTick(ServerLevel, BlockPos)/call isNearPlayer", "head BaseSpawner/serverTick(ServerLevel, BlockPos)/block [3/21]", """
+                    if (this.spawnDelay < -tickDelay) {
+        """);
+        source.replace("after BaseSpawner/serverTick(ServerLevel, BlockPos)/greater_than", "after BaseSpawner/serverTick(ServerLevel, BlockPos)/prefix_decrement", """
+                        this.spawnDelay -= tickDelay; // Paper
+        """);
+        source.insert("before BaseSpawner/serverTick(ServerLevel, BlockPos)/entity", """
+                                // Paper start
+                                EntityType<?> entityType = optional.get();
+                                String key = EntityType.getKey(entityType).getPath();
+
+                                org.bukkit.entity.EntityType type = org.bukkit.entity.EntityType.fromName(key);
+                                if (type != null) {
+                                    com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent event;
+                                    event = new com.destroystokyo.paper.event.entity.PreSpawnerSpawnEvent(
+                                        net.minecraft.server.MCUtil.toLocation(world, d0, d1, d2),
+                                        type,
+                                        net.minecraft.server.MCUtil.toLocation(world, pos)
+                                    );
+                                    if (!event.callEvent()) {
+                                        flag = true;
+                                        if (event.shouldAbortSpawn()) {
+                                            break;
+                                        }
+                                        continue;
+                                    }
+                                }
+                                // Paper end
+        """);
+        source.insert("before BaseSpawner/serverTick(ServerLevel, BlockPos)/float_literal", """
+                                entity.preserveMotion = true; // Paper - preserve entity motion from tag
+        """);
+        source.replace("before BaseSpawner/serverTick(ServerLevel, BlockPos)/access level", "before BaseSpawner/serverTick(ServerLevel, BlockPos)/access aware", """
+                                    if (entityinsentient.level.spigotConfig.nerfSpawnerMobs) {
+        """);
+        source.insert("after BaseSpawner/serverTick(ServerLevel, BlockPos)/if [8/16]", """
+                                entity.spawnedViaMobSpawner = true; // Paper
+                                entity.spawnReason = org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER; // Paper
+                                flag = true; // Paper
+        """);
+        source.replace("before BaseSpawner/serverTick(ServerLevel, BlockPos)/assignment [2/2]", "tail BaseSpawner/serverTick(ServerLevel, BlockPos)/block [8/21]", """
+                                //flag = true; // Paper - moved up above cancellable event
+        """);
+        source.replace("before BaseSpawner/delay(Level, BlockPos)", "head BaseSpawner/delay(Level, BlockPos)", """
+            public void delay(Level world, BlockPos pos) { // Paper private->public
+        """);
+        source.insert("head BaseSpawner/load(Level, BlockPos, CompoundTag)", """
+                // Paper start - use larger int if set
+                if (nbt.contains("Paper.Delay")) {
+                    this.spawnDelay = nbt.getInt("Paper.Delay");
+                } else {
+        """);
+        source.insert("before BaseSpawner/load(Level, BlockPos, CompoundTag)/list", """
+                }
+                // Paper end
+        """);
+        source.replace("after BaseSpawner/load(Level, BlockPos, CompoundTag)/if [2/5]", "before BaseSpawner/load(Level, BlockPos, CompoundTag)/if [4/6]", """
+                // Paper start - use ints if set
+                if (nbt.contains("Paper.MinSpawnDelay", 99)) {
+                    this.minSpawnDelay = nbt.getInt("Paper.MinSpawnDelay");
+                    this.maxSpawnDelay = nbt.getInt("Paper.MaxSpawnDelay");
+                    this.spawnCount = nbt.getShort("SpawnCount");
+                } else // Paper end
+        """);
+        source.replace("before BaseSpawner/load(Level, BlockPos, CompoundTag)/access minSpawnDelay", "before BaseSpawner/load(Level, BlockPos, CompoundTag)/access spawnCount", """
+                    this.minSpawnDelay = nbt.getInt("MinSpawnDelay"); // Paper - short->int
+                    this.maxSpawnDelay = nbt.getInt("MaxSpawnDelay"); // Paper - short->int
+        """);
+        source.replace("before BaseSpawner/save(Level, BlockPos, CompoundTag)/access spawnDelay", "before BaseSpawner/save(Level, BlockPos, CompoundTag)/access spawnCount", """
+                    // Paper start
+                    if (spawnDelay > Short.MAX_VALUE) {
+                        nbt.putInt("Paper.Delay", this.spawnDelay);
+                    }
+                    nbt.putShort("Delay", (short) Math.min(Short.MAX_VALUE, this.spawnDelay));
+
+                    if (minSpawnDelay > Short.MAX_VALUE || maxSpawnDelay > Short.MAX_VALUE) {
+                        nbt.putInt("Paper.MinSpawnDelay", this.minSpawnDelay);
+                        nbt.putInt("Paper.MaxSpawnDelay", this.maxSpawnDelay);
+                    }
+
+                    nbt.putShort("MinSpawnDelay", (short) Math.min(Short.MAX_VALUE, this.minSpawnDelay));
+                    nbt.putShort("MaxSpawnDelay", (short) Math.min(Short.MAX_VALUE, this.maxSpawnDelay));
+                    // Paper end
+        """);
+    }
+}

@@ -1,0 +1,20 @@
+package io.papermc.paper.transforms.net.minecraft.world.entity.animal.horse;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class Llama implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("after Llama/annotation [2/2]", "after Llama/caravanTail", """
+            public Llama caravanTail; // Paper
+        """);
+        source.replace("Llama/handleEating(Player, ItemStack)/call setInLove", """
+                        this.setInLove(player, item.copy()); // Paper - Fix EntityBreedEvent copying
+        """);
+        source.replace("Llama/handleEating(Player, ItemStack)/call heal", """
+                    this.heal(f, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
+        """);
+    }
+}

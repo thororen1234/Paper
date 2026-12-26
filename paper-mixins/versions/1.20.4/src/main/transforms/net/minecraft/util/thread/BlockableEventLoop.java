@@ -1,0 +1,23 @@
+package io.papermc.paper.transforms.net.minecraft.util.thread;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class BlockableEventLoop implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("after BlockableEventLoop/executeBlocking(Runnable)", """
+            // Paper start
+            public void scheduleOnMain(Runnable r0) {
+                // postToMainThread does not work the same as older versions of mc
+                // This method is actually used to create a TickTask, which can then be posted onto main
+                this.tell(this.wrapRunnable(r0));
+            }
+            // Paper end
+        """);
+        source.insert("after BlockableEventLoop/doRunTask(R)/var3", """
+                    if (var3.getCause() instanceof ThreadDeath) throw var3; // Paper
+        """);
+    }
+}

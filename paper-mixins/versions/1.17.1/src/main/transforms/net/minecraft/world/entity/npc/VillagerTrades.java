@@ -1,0 +1,15 @@
+package io.papermc.paper.transforms.net.minecraft.world.entity.npc;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class VillagerTrades implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("VillagerTrades/TreasureMapForEmeralds/getOffer(Entity, Random)/blockPos", """
+                        if (!serverLevel.paperConfig.enableTreasureMaps) return null; // Paper
+                        BlockPos blockPos = serverLevel.findNearestMapFeature(this.destination, entity.blockPosition(), 100, !serverLevel.paperConfig.treasureMapsAlreadyDiscovered); // Paper
+        """);
+    }
+}

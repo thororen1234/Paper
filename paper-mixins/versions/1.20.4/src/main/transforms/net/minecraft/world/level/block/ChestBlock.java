@@ -1,0 +1,18 @@
+package io.papermc.paper.transforms.net.minecraft.world.level.block;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class ChestBlock implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("head ChestBlock/isCatSittingOnChest(LevelAccessor, BlockPos)", """
+                // Paper start - Option to disable chest cat detection
+                if (world.getMinecraftWorld().paperConfig().entities.behavior.disableChestCatDetection) {
+                    return false;
+                }
+                // Paper end - Option to disable chest cat detection
+        """);
+    }
+}

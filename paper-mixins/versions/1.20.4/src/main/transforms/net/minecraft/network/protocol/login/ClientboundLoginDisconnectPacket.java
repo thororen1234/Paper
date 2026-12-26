@@ -1,0 +1,22 @@
+package io.papermc.paper.transforms.net.minecraft.network.protocol.login;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class ClientboundLoginDisconnectPacket implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("head ClientboundLoginDisconnectPacket/<init>(FriendlyByteBuf)", "tail ClientboundLoginDisconnectPacket/<init>(FriendlyByteBuf)", """
+                this.reason = Component.Serializer.fromJsonLenient(buf.readUtf(FriendlyByteBuf.MAX_COMPONENT_STRING_LENGTH)); // Paper - diff on change
+        """);
+        source.replace("after ClientboundLoginDisconnectPacket/write(FriendlyByteBuf)/buf", "tail ClientboundLoginDisconnectPacket/write(FriendlyByteBuf)", """
+                // Paper start - Adventure
+                //buf.writeUtf(Component.Serializer.toJson(this.reason));
+
+                // In the login phase, buf.adventure$locale field is always null
+                buf.writeJsonWithCodec(net.minecraft.network.chat.ComponentSerialization.localizedCodec(java.util.Locale.US), this.reason, FriendlyByteBuf.MAX_COMPONENT_STRING_LENGTH);
+                // Paper end - Adventure
+        """);
+    }
+}

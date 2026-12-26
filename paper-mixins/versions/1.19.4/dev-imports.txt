@@ -1,0 +1,7 @@
+authlib com/mojang/authlib/yggdrasil/YggdrasilGameProfileRepository.java
+brigadier com/mojang/brigadier/builder/ArgumentBuilder.java
+brigadier com/mojang/brigadier/exceptions/CommandSyntaxException.java
+datafixerupper com/mojang/datafixers/DataFixerBuilder.java
+datafixerupper com/mojang/datafixers/util/Either.java
+datafixerupper com/mojang/serialization/Dynamic.java
+logging com/mojang/logging/LogUtils.java
