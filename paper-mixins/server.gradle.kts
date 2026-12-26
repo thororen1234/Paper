@@ -3,11 +3,13 @@ import java.util.jar.JarFile
 val root = providers.gradleProperty("paperMixins").map { file(it) }.getOrElse(rootProject.file("paper-mixins"))
 apply(from = root.resolve("resources.gradle.kts"))
 val minecraft = providers.gradleProperty("mcVersion").get()
+val archive = minecraft == "1.21.4"
 val targets = root.resolve("targets.txt").readLines().filter(String::isNotBlank)
+    .filterNot { archive && it == "net.minecraft.world.effect.MobEffect" }
 val sources = extensions.getByType<SourceSetContainer>()
 val main = sources.getByName("main")
 val launcher = extensions.getByType<JavaToolchainService>().launcherFor {
-    languageVersion.set(JavaLanguageVersion.of(25))
+    languageVersion.set(JavaLanguageVersion.of(if (archive) 21 else 25))
 }
 
 val version = root.resolve("versions/$minecraft")
@@ -24,7 +26,7 @@ val structural = sources.create("structural") {
 }
 dependencies.add(structural.compileOnlyConfigurationName, "org.jspecify:jspecify:1.0.0")
 
-tasks.named<Checkstyle>("checkstyleStructural") {
+tasks.withType<Checkstyle>().matching { it.name == "checkstyleStructural" }.configureEach {
     setSource(root.resolve("src/structural/java"))
 }
 
@@ -32,7 +34,7 @@ val compiler = tasks.named<JavaCompile>(structural.compileJavaTaskName)
 tasks.named("setupMacheSources") {
     (property("atFile") as RegularFileProperty).set(rootProject.file("build-data/paper.at"))
 }
-val vanilla = tasks.named("extractMacheSources")
+val vanilla = tasks.named(if (archive) "setupMacheSources" else "extractMacheSources")
 val generated = layout.buildDirectory.dir("generated/minecraft")
 val generate = tasks.register<JavaExec>("generateMinecraftSources") {
     dependsOn(vanilla, compiler)
@@ -49,8 +51,10 @@ val generate = tasks.register<JavaExec>("generateMinecraftSources") {
 val server = project
 gradle.projectsEvaluated {
     val base = vanilla.get().outputs.files.singleFile
+    val included = version.resolve("shared.txt").takeIf { it.exists() }?.readLines()?.toSet()
     val paths = transforms.flatMap { dir ->
         server.fileTree(dir).matching { include("**/*.java") }.files.map { it.relativeTo(dir).invariantSeparatorsPath }
+            .filter { included == null || dir.startsWith(local) || "transforms/$it" in included }
     }.toSet()
     main.java.setSrcDirs(main.java.srcDirs - server.file("src/minecraft/java"))
     main.java.srcDir(vanilla)
@@ -59,7 +63,7 @@ gradle.projectsEvaluated {
     main.java.srcDir(local.resolve("server"))
     val result = generated.get().asFile
     val extracted = version
-    server.tasks.named<Checkstyle>("checkstyleMain") {
+    server.tasks.withType<Checkstyle>().matching { it.name == "checkstyleMain" }.configureEach {
         exclude { it.file.startsWith(base) || it.file.startsWith(result) || it.file.startsWith(extracted) }
     }
     main.java.exclude {

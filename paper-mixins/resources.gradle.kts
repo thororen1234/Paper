@@ -17,11 +17,28 @@ class MinecraftResource(input: Reader) : FilterReader(input) {
                 gradient["type"] = "paper:optionally_flat_bedrock_material_condition"
                 gradient["is_roof"] = roof
             }
+            null -> {
+                val rules = (json["surface_rule"] as Map<*, *>)["sequence"] as List<*>
+                val changed = mutableSetOf<Boolean>()
+                for (rule in rules.filterIsInstance<Map<*, *>>()) {
+                    val condition = rule["if_true"] as? Map<*, *> ?: continue
+                    val roof = condition["type"] == "minecraft:not"
+                    @Suppress("UNCHECKED_CAST")
+                    val gradient = (if (roof) condition["invert"] else condition) as MutableMap<String, Any>
+                    if (gradient["random_name"] !in listOf("minecraft:bedrock_floor", "minecraft:bedrock_roof")) continue
+                    check(gradient["type"] == "minecraft:vertical_gradient" && changed.add(roof))
+                    gradient["type"] = "paper:optionally_flat_bedrock_condition_source"
+                    gradient["is_roof"] = roof
+                }
+                check(false in changed)
+            }
             "minecraft:chest" -> {
                 val entries = (json["pools"] as List<*>).flatMap { (it as Map<*, *>)["entries"] as List<*> }
                 val compass = entries.filterIsInstance<Map<*, *>>().single { it["name"] == "minecraft:compass" }
-                val modifiers = compass["modifier"] as MutableList<*>
-                val damage = modifiers.single { (it as Map<*, *>)["type"] == "minecraft:set_damage" }
+                val modifiers = (compass["modifier"] ?: compass["functions"]) as MutableList<*>
+                val damage = modifiers.filterIsInstance<Map<*, *>>().single {
+                    (it["type"] ?: it["function"]) == "minecraft:set_damage"
+                }
                 modifiers.remove(damage)
             }
             else -> error("Unexpected Minecraft resource type ${json["type"]}")
@@ -35,13 +52,15 @@ gradle.projectsEvaluated {
     val project = rootProject.project(":paper-server")
     val resources = project.extensions.getByType<SourceSetContainer>().getByName("main").resources
     resources.setSrcDirs(resources.srcDirs - project.file("src/minecraft/resources"))
-    resources.srcDir(project.tasks.named("extractMacheResources"))
+    val archive = project.providers.gradleProperty("mcVersion").get() == "1.21.4"
+    resources.srcDir(project.tasks.named(if (archive) "setupMacheResources" else "extractMacheResources"))
     project.tasks.named<ProcessResources>("processResources") {
-        filesMatching(listOf(
-            "data/minecraft/worldgen/material_rule/bedrock_floor.json",
-            "data/minecraft/worldgen/material_rule/bedrock_roof.json",
-            "data/minecraft/loot_table/chests/trial_chambers/intersection_barrel.json",
-        )) {
+        val bedrock = if (archive) {
+            listOf("amplified", "caves", "large_biomes", "nether", "overworld").map { "data/minecraft/worldgen/noise_settings/$it.json" }
+        } else {
+            listOf("floor", "roof").map { "data/minecraft/worldgen/material_rule/bedrock_$it.json" }
+        }
+        filesMatching(bedrock + "data/minecraft/loot_table/chests/trial_chambers/intersection_barrel.json") {
             filter<MinecraftResource>()
         }
     }

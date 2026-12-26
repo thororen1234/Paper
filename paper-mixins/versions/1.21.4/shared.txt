@@ -1,3 +1,6 @@
+java/io/papermc/paper/mixin/BubbleColumnBlockMixin.java
+java/io/papermc/paper/mixin/CoralBlockMixin.java
+java/io/papermc/paper/mixin/package-info.java
 server/alternate/current/wire/PriorityQueue.java
 server/alternate/current/wire/SimpleQueue.java
 server/alternate/current/wire/WireConnectionManager.java

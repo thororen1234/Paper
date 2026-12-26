@@ -1,13 +1,20 @@
 # Shared server mixins
 
-Run `./gradlew buildAll` with JDK 25. The 26.3 build needs a local Git checkout containing commit `d03ab77e914d61aa060b81646b40ac4221391ba9` and Git with `clone --revision` support.
+Run `./gradlew buildAll` with JDK 25. The 1.21.4 build also needs a Java 21 toolchain. Use a full Git clone with support for `git clone --revision`. Older versions use the commits pinned in [matrix.gradle.kts](matrix.gradle.kts).
 
 | Version | Single build | Output directory |
 | --- | --- | --- |
 | 26.4.1 | `./gradlew createPaperclipJar` | `paper-server/build/libs` |
 | 26.3 | `./gradlew createPaperclipJar26.3` | `build/versions/26.3/paper-server/build/libs` |
+| 1.21.4 | `./gradlew createPaperclipJar1.21.4` | `build/versions/1.21.4/paper-server/build/libs` |
 
-The current build uses the working tree. The 26.3 build uses its own Paper API, CraftBukkit and dependencies in a sparse checkout under `build/versions/26.3`. Changes to this directory are local build output. Both builds use Stonecutter 0.9.8 to process the shared sources in `paper-mixins/src/main`.
+The current build uses the working tree. Each older build uses a sparse checkout under `build/versions/<version>` for its API, CraftBukkit and dependencies. These directories are build output. All versions use Stonecutter 0.9.8 to process shared sources in `paper-mixins/src/main`.
+
+## Archive builds
+
+The [1.21.4 archive](https://github.com/PaperMC/Paper-archive/tree/bb4cc9bd03d959f97706da7fdf9738ba30a046ff) stores Paper changes as patches. This port uses the corresponding API sources from `4ea25cd504` and the December 23 server migration from `d0d0efee02`. It builds a Mojang-mapped server. Later 1.21.4 fixes are outside this snapshot.
+
+[shared.txt](versions/1.21.4/shared.txt) lists the shared server classes and transformations used by 1.21.4. Put other 1.21.4 sources under `versions/1.21.4/src/main`. The bubble column and coral mixins also run on 1.21.4. Its API predates `EntityEffectTickEvent`.
 
 ## Version guards
 

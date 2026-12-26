@@ -13,6 +13,13 @@ abstract class PrepareServer : DefaultTask() {
     @get:Internal
     abstract val repository: DirectoryProperty
 
+    @get:Input
+    @get:Optional
+    abstract val apiRevision: Property<String>
+
+    @get:Input
+    abstract val extraImports: Property<String>
+
     @get:InputFile
     abstract val imports: RegularFileProperty
 
@@ -41,29 +48,51 @@ abstract class PrepareServer : DefaultTask() {
         if (rules != access.readText()) {
             access.writeText(rules)
         }
-        dir.resolve("build-data/dev-imports.txt").writeText(
-            imports.get().asFile.readText() + "jline-terminal org/jline/utils/ShutdownHooks.java\n"
-        )
+        if (apiRevision.isPresent) {
+            exec.exec {
+                workingDir(dir)
+                commandLine("git", "restore", "--source=${apiRevision.get()}", "--worktree", "--", "paper-api/src/main")
+            }
+        }
+        dir.resolve("build-data/dev-imports.txt").writeText(imports.get().asFile.readText() + extraImports.get())
     }
 }
 
 val mixins = layout.projectDirectory.dir("paper-mixins")
 val root = layout.projectDirectory
-val legacy = layout.buildDirectory.dir("versions/26.3")
-val prepare = tasks.register<PrepareServer>("prepareServer26.3") {
-    revision.set("d03ab77e914d61aa060b81646b40ac4221391ba9")
-    imports.set(root.file("build-data/dev-imports.txt"))
-    checkout.set(legacy)
-    repository.set(root)
-}
-val previous = tasks.register<JavaExec>("createPaperclipJar26.3") {
-    dependsOn(prepare, gradle.includedBuild("paper-mixins").task(":26.3:stonecutterGenerate"))
-    workingDir(legacy)
-    classpath(legacy.map { it.file("gradle/wrapper/gradle-wrapper.jar") })
-    mainClass.set("org.gradle.wrapper.GradleWrapperMain")
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
-    args("createPaperclipJar", "--no-configuration-cache", "--init-script", mixins.file("init.gradle.kts").asFile,
-        "-PpaperMixins=${mixins.asFile}")
+val toolchains = project(":paper-server").extensions.getByType<JavaToolchainService>()
+val previous = mapOf(
+    "1.21.4" to "d0d0efee028f9c26bacbb14b8c8422adb257baa5",
+    "26.3" to "d03ab77e914d61aa060b81646b40ac4221391ba9",
+).map { (minecraft, commit) ->
+    val archive = minecraft == "1.21.4"
+    val legacy = layout.buildDirectory.dir("versions/$minecraft")
+    val prepare = tasks.register<PrepareServer>("prepareServer$minecraft") {
+        revision.set(commit)
+        extraImports.convention("")
+        if (archive) {
+            apiRevision.set("4ea25cd504497ffe27adae101e2ae6caa649d0e1")
+            imports.set(mixins.file("versions/$minecraft/dev-imports.txt"))
+        } else {
+            imports.set(root.file("build-data/dev-imports.txt"))
+            extraImports.set("jline-terminal org/jline/utils/ShutdownHooks.java\n")
+        }
+        checkout.set(legacy)
+        repository.set(root)
+    }
+    tasks.register<JavaExec>("createPaperclipJar$minecraft") {
+        dependsOn(prepare, gradle.includedBuild("paper-mixins").task(":$minecraft:stonecutterGenerate"))
+        workingDir(legacy)
+        classpath(legacy.map { it.file("gradle/wrapper/gradle-wrapper.jar") })
+        mainClass.set("org.gradle.wrapper.GradleWrapperMain")
+        javaLauncher.set(toolchains.launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(if (archive) 21 else 25))
+        })
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
+        args(if (archive) "createMojmapPaperclipJar" else "createPaperclipJar",
+            "--no-configuration-cache", "--init-script", mixins.file("init.gradle.kts").asFile,
+            "-PpaperMixins=${mixins.asFile}")
+    }
 }
 val current = tasks.register("createPaperclipJar${providers.gradleProperty("mcVersion").get()}") {
     dependsOn(":paper-server:createPaperclipJar")
