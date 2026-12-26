@@ -49,7 +49,7 @@ class MinecraftResource(input: Reader) : FilterReader(input) {
 }
 
 gradle.projectsEvaluated {
-    val project = rootProject.project(":paper-server")
+    val project = rootProject.subprojects.single { it.name.equals("paper-server", ignoreCase = true) }
     val resources = project.extensions.getByType<SourceSetContainer>().getByName("main").resources
     resources.setSrcDirs(resources.srcDirs - project.file("src/minecraft/resources"))
     val minecraft = project.providers.gradleProperty("mcVersion").get()

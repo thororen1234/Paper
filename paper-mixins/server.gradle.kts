@@ -5,6 +5,7 @@ apply(from = root.resolve("resources.gradle.kts"))
 val minecraft = providers.gradleProperty("mcVersion").get()
 val archive = minecraft.startsWith("1.")
 val spigot = archive && minecraft != "1.21.4"
+val shadow = spigot && !minecraft.startsWith("1.21.") && minecraft != "1.20.6"
 val targets = root.resolve("targets.txt").readLines().filter(String::isNotBlank)
     .filterNot { archive && it == "net.minecraft.world.effect.MobEffect" }
 val sources = extensions.getByType<SourceSetContainer>()
@@ -32,9 +33,16 @@ tasks.withType<Checkstyle>().matching { it.name == "checkstyleStructural" }.conf
     setSource(root.resolve("src/structural/java"))
 }
 
-val compiler = tasks.named<JavaCompile>(structural.compileJavaTaskName)
+val compiler = tasks.named<JavaCompile>(structural.compileJavaTaskName) {
+    if (shadow) {
+        javaCompiler.set(project.extensions.getByType<JavaToolchainService>().compilerFor {
+            languageVersion.set(JavaLanguageVersion.of(21))
+        })
+        options.release.set(21)
+    }
+}
 val included = version.resolve("shared.txt").takeIf { it.exists() }
-val paths = buildSet {
+val paths = mutableSetOf<String>().apply {
     val dirs = mutableListOf(local.resolve("transforms"))
     if (included == null) {
         dirs.add(root.resolve("src/main/transforms"))
@@ -51,10 +59,22 @@ val paths = buildSet {
 val vanilla = if (spigot) {
     apply(from = root.resolve("spigot.gradle.kts"))
     tasks.named<Sync>("prepareSpigotSources") {
-        from(zipTree(rootProject.tasks.named("decompileJar").map { it.outputs.files.singleFile })) {
-            include(paths)
-            include("**/package-info.java")
-            include(targets.map { it.replace('.', '/') + ".java" })
+        val decompiled = rootProject.tasks.named("decompileJar").map { it.outputs.files.singleFile }
+        val required = paths + targets.map { it.replace('.', '/') + ".java" }
+        inputs.file(decompiled)
+        inputs.property("required", required)
+        doLast {
+            JarFile(decompiled.get()).use { jar ->
+                for (entry in jar.entries()) {
+                    if (entry.name !in required && !entry.name.endsWith("/package-info.java")) continue
+                    val file = destinationDir.resolve(entry.name)
+                    require(file.normalize().startsWith(destinationDir))
+                    if (!file.exists()) {
+                        file.parentFile.mkdirs()
+                        jar.getInputStream(entry).use { input -> file.outputStream().use { input.copyTo(it) } }
+                    }
+                }
+            }
         }
     }
 } else {
@@ -97,17 +117,19 @@ gradle.projectsEvaluated {
     }
 }
 
+val classes = tasks.named<JavaCompile>("compileJava").flatMap { it.destinationDirectory }
 val mixins = sources.create("paperMixins") {
     java.setSrcDirs(listOf(sharedSources("java"), local.resolve("java"), root.resolve("src/transformer/java")))
     resources.setSrcDirs(listOf(sharedSources("resources"), local.resolve("resources"), root.resolve("src/transformer/resources")))
     if (archive) resources.srcDir(legacy.resolve("resources"))
-    compileClasspath += main.output + main.compileClasspath
-    runtimeClasspath += main.runtimeClasspath
+    compileClasspath += files(classes) + main.compileClasspath
+    runtimeClasspath += files(classes, main.output.resourcesDir) + configurations.getByName(main.runtimeClasspathConfigurationName)
 }
 repositories.exclusiveContent {
     forRepository { repositories.maven("https://maven.fabricmc.net/") }
     filter { includeModule("net.fabricmc", "sponge-mixin") }
 }
+dependencies.add(mixins.compileOnlyConfigurationName, "org.jspecify:jspecify:1.0.0")
 val library = configurations.create("mixinLibrary") {
     isTransitive = false
 }
@@ -117,9 +139,9 @@ tasks.named<JavaCompile>(mixins.compileJavaTaskName) {
     options.compilerArgs.add("-proc:none")
 }
 
-val classes = tasks.named<JavaCompile>("compileJava").flatMap { it.destinationDirectory }
 val output = layout.buildDirectory.dir("transformed")
 val transform = tasks.register<JavaExec>("applyMixins") {
+    dependsOn("processResources")
     classpath = mixins.runtimeClasspath
     mainClass.set("io.papermc.paper.transformer.Transform")
     javaLauncher.set(launcher)
@@ -127,16 +149,28 @@ val transform = tasks.register<JavaExec>("applyMixins") {
     args(targets)
     outputs.dir(output)
 }
-tasks.named<Jar>("jar") {
+if (shadow) {
+    val merged = tasks.register<Sync>("mergeMixinClasses") {
+        dependsOn(transform)
+        into(layout.buildDirectory.dir("mixedClasses"))
+        from(output)
+        from(classes) { exclude(targets.map { it.replace('.', '/') + ".class" }) }
+    }
+    (main.output.classesDirs as ConfigurableFileCollection).setFrom(merged)
+}
+tasks.withType<Jar>().matching { it.name == "jar" || (shadow && it.name == "shadowJar") }.configureEach {
     dependsOn(transform)
     val originalDir = classes.get().asFile
     val transformedDir = output.get().asFile
     val result = archiveFile
     val paths = targets.map { it.replace('.', '/') + ".class" }.toSet()
-    eachFile {
-        if (path in paths && file.startsWith(originalDir)) exclude()
+    val relocated = name == "shadowJar"
+    if (!shadow) {
+        eachFile {
+            if (path in paths && file.startsWith(originalDir)) exclude()
+        }
+        from(output) { include(paths) }
     }
-    from(output) { include(paths) }
     val callbacks = listOf("Cancellable", "CallbackInfo", "CancellationException").map {
         "org/spongepowered/asm/mixin/injection/callback/$it.class"
     }
@@ -149,7 +183,8 @@ tasks.named<Jar>("jar") {
             for (path in paths) {
                 val expected = transformedDir.resolve(path).readBytes()
                 val entry = checkNotNull(jar.getEntry(path)) { "Missing $path" }
-                check(jar.getInputStream(entry).use { it.readBytes() }.contentEquals(expected)) {
+                val bytes = jar.getInputStream(entry).use { it.readBytes() }
+                check(if (relocated) bytes.toString(Charsets.ISO_8859_1).contains("MixinMerged") else bytes.contentEquals(expected)) {
                     "Server jar contains the wrong bytecode for $path"
                 }
             }

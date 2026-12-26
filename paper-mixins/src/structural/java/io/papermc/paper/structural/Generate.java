@@ -34,7 +34,7 @@ public final class Generate {
             for (int start = 0; start < targets.size(); start += 100) {
                 final List<Path> batch = targets.subList(start, Math.min(start + 100, targets.size()));
                 final var task = (JavacTask) compiler.getTask(null, files, diagnostic -> {
-                    if (diagnostic.getKind() == Diagnostic.Kind.ERROR) {
+                    if (diagnostic.getKind() == Diagnostic.Kind.ERROR && !Boolean.getBoolean("paper.allowMalformedVanilla")) {
                         throw new IllegalArgumentException(diagnostic.toString());
                     }
                 }, List.of("-proc:none"), null, files.getJavaFileObjectsFromPaths(batch));

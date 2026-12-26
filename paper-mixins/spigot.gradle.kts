@@ -2,7 +2,7 @@ val access = rootProject.file("build-data/paper.at")
 val remap = rootProject.tasks.named("remapSpigotSources") {
     (property("additionalAts") as RegularFileProperty).set(access)
 }
-rootProject.tasks.named("mergeAdditionalAts") {
+if (rootProject.tasks.findByName("mergePaperAts") != null) rootProject.tasks.named("mergeAdditionalAts") {
     val inputs = listOf("firstFile", "secondFile").map { property(it) as RegularFileProperty }
     inputs.single { it.get().asFile.name == "mergePaperAts.at" }.set(access)
 }
@@ -36,7 +36,7 @@ val resources = tasks.register<Sync>("prepareSpigotResources") {
         })
     }
 }
-tasks.named("filterPatchedFiles") {
+tasks.matching { it.name == "filterPatchedFiles" }.configureEach {
     (property("inputSrcDir") as DirectoryProperty).fileProvider(sources.map { it.destinationDir })
     (property("inputResourcesDir") as DirectoryProperty).fileProvider(resources.map { it.destinationDir })
 }

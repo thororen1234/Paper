@@ -60,6 +60,14 @@ abstract class PrepareServer : DefaultTask() {
         check(dir.resolve(".git/HEAD").readText().trim() == revision.get() && !dir.resolve(patches).exists()) {
             "Unexpected checkout at $dir. Clean the version build directory."
         }
+        if (dir.name == "1.17.1") {
+            for (name in listOf("build.gradle.kts", "settings.gradle.kts")) {
+                val script = dir.resolve(name)
+                val content = script.readText()
+                val updated = content.replace("https://papermc.io/repo/repository/", "https://repo.papermc.io/repository/")
+                if (updated != content) script.writeText(updated)
+            }
+        }
         val access = dir.resolve("build-data/paper.at")
         val rules = accessRules.orNull?.asFile?.readText()
             ?: access.readLines().dropWhile { it.startsWith('#') }.joinToString("\n", postfix = "\n")
@@ -116,11 +124,19 @@ abstract class PrepareServer : DefaultTask() {
 val mixins = layout.projectDirectory.dir("paper-mixins")
 val root = layout.projectDirectory
 val toolchains = project(":paper-server").extensions.getByType<JavaToolchainService>()
-val spigotVersions = listOf("1.21.3", "1.21.1", "1.20.6")
+abstract class VersionBuilds : BuildService<BuildServiceParameters.None>
+val builds = gradle.sharedServices.registerIfAbsent("versionBuilds", VersionBuilds::class) {
+    maxParallelUsages.set(2)
+}
+val spigotVersions = listOf("1.21.3", "1.21.1", "1.20.6", "1.20.4", "1.19.4", "1.18.2", "1.17.1")
 val previous = mapOf(
     "1.21.3" to "d6c81daebcec6c595dda004bdc13f3cfb305c9ed",
     "1.21.1" to "3cb8529bdbeeec9ff51df2c94e93dbe7e41bb811",
     "1.20.6" to "a4f0f5ccd05592dc9be040d8c17d6795baa7b1b8",
+    "1.20.4" to "9de3f75fa2af7c47dc2ed3bcec850b9e245dda21",
+    "1.19.4" to "3e933fe49d526b6d5e671cb6314ade7e95d69d86",
+    "1.18.2" to "fc9ee65a32622d03a91db39364b6f106cf88335b",
+    "1.17.1" to "6625db387ea9fe5296a6c6f984975b387c3089f0",
     "1.21.4" to "d0d0efee028f9c26bacbb14b8c8422adb257baa5",
     "26.3" to "d03ab77e914d61aa060b81646b40ac4221391ba9",
 ).map { (minecraft, commit) ->
@@ -150,10 +166,15 @@ val previous = mapOf(
         classpath(legacy.map { it.file("gradle/wrapper/gradle-wrapper.jar") })
         mainClass.set("org.gradle.wrapper.GradleWrapperMain")
         javaLauncher.set(toolchains.launcherFor {
-            languageVersion.set(JavaLanguageVersion.of(if (archive) 21 else 25))
+            languageVersion.set(JavaLanguageVersion.of(when {
+                !archive -> 25
+                minecraft.startsWith("1.21.") || minecraft == "1.20.6" -> 21
+                else -> 17
+            }))
         })
+        usesService(builds)
         jvmArgs("--enable-native-access=ALL-UNNAMED")
-        args(task,
+        args(task, "--max-workers=3",
             "--no-configuration-cache", "--init-script", mixins.file("init.gradle.kts").asFile,
             "-PpaperMixins=${mixins.asFile}")
     }
@@ -166,7 +187,24 @@ val previous = mapOf(
     } else prepare
     tasks.register<JavaExec>("createPaperclipJar$minecraft") {
         dependsOn(sources, gradle.includedBuild("paper-mixins").task(":$minecraft:stonecutterGenerate"))
-        runBuild(if (archive) "createMojmapPaperclipJar" else "createPaperclipJar")
+        runBuild(when {
+            minecraft == "1.17.1" -> "mojangMappedPaperclipJar"
+            archive -> "createMojmapPaperclipJar"
+            else -> "createPaperclipJar"
+        })
+    }
+}
+val classic = listOf("1.16.5", "1.15.2", "1.14.4", "1.13.2", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.8").map { minecraft ->
+    tasks.register<JavaExec>("createPaperclipJar$minecraft") {
+        dependsOn(gradle.includedBuild("paper-mixins").task(":$minecraft:stonecutterGenerate"))
+        workingDir(root)
+        classpath(root.file("gradle/wrapper/gradle-wrapper.jar"))
+        mainClass.set("org.gradle.wrapper.GradleWrapperMain")
+        usesService(builds)
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
+        args("-p", "paper-mixins/classic", "-Pminecraft=$minecraft", "createPaperclipJar",
+            "--project-cache-dir", root.dir("build/versions/$minecraft/.gradle").asFile,
+            "--no-configuration-cache", "--max-workers=2")
     }
 }
 val current = tasks.register("createPaperclipJar${providers.gradleProperty("mcVersion").get()}") {
@@ -176,5 +214,5 @@ val current = tasks.register("createPaperclipJar${providers.gradleProperty("mcVe
 tasks.register("buildAll") {
     group = "build"
     description = "Build Paperclip jars for every supported Minecraft version"
-    dependsOn(previous, current)
+    dependsOn(previous, classic, current)
 }

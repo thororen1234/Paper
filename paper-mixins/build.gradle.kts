@@ -14,6 +14,6 @@ if (shared.exists()) {
     }
     tasks.named<Sync>("stonecutterGenerate") {
         dependsOn("stonecutterGenerateLegacy")
-        include(paths)
+        if (paths.isEmpty()) exclude("**/*") else include(paths)
     }
 }

@@ -1,0 +1,211 @@
+import groovy.json.JsonSlurper
+import org.apache.maven.plugins.shade.DefaultShader
+import org.apache.maven.plugins.shade.ShadeRequest
+import org.apache.maven.plugins.shade.filter.SimpleFilter
+import org.apache.maven.plugins.shade.relocation.SimpleRelocator
+import org.apache.maven.plugins.shade.resource.ServicesResourceTransformer
+
+buildscript {
+    repositories { mavenCentral() }
+    dependencies {
+        classpath 'org.apache.maven.plugins:maven-shade-plugin:3.6.0'
+        classpath 'org.apache.maven:maven-plugin-api:3.9.9'
+    }
+}
+
+plugins { id 'java' }
+
+version = providers.gradleProperty('minecraft').get()
+def mc = version.toString()
+def base = file("../versions/$mc")
+def shared = new File(base, 'build/generated/stonecutter/legacy')
+ext.metadata = new JsonSlurper().parse(new File(base, 'classic.json'))
+layout.buildDirectory.set(file("../../build/versions/$mc"))
+def out = layout.buildDirectory.get().asFile
+ext.cache = new File(out, 'upstream')
+apply from: 'prepare.gradle'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+    maven { url = 'https://libraries.minecraft.net/' }
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+def vanilla = new File(cache, 'vanilla')
+def mapped = new File(cache, 'mapped.jar')
+def generated = new File(out, 'generated')
+def transformed = new File(out, 'transformed')
+def brand = 'net.minecraft.server.MinecraftServer'
+def sourceDir = new File(base, 'src/main/transforms')
+def tools = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+
+sourceSets {
+    structural {
+        java.srcDirs = [file('../src/structural/java'), sourceDir]
+    }
+    hooks {
+        java.srcDirs = [new File(shared, 'java')]
+        resources.srcDirs = [new File(shared, 'resources')]
+    }
+    transformer {
+        java.srcDirs = [file('../src/transformer/java')]
+        resources.srcDirs = [file('../src/transformer/resources')]
+    }
+    main {
+        java.srcDirs = [generated, new File(base, 'src/main/server'), new File(base, 'project/MojangAPI/java')]
+        resources.srcDirs = [new File(base, 'project/MojangAPI/resources')]
+        [API: 'Bukkit', Server: 'CraftBukkit'].each { name, repo ->
+            def inherited = new File(cache, "$repo/src/main")
+            def projectFiles = new File(base, "project/$name")
+            def removed = new File(projectFiles, 'exclude.txt')
+            def excludes = removed.exists() ? removed.readLines().toSet() : []
+            [java: java, resources: resources].each { kind, set ->
+                def source = new File(inherited, kind)
+                set.srcDir(source)
+                set.srcDir(new File(projectFiles, kind))
+                set.exclude { item ->
+                    def path = "$kind/$item.path".toString()
+                    !item.directory && item.file.toPath().startsWith(source.toPath()) &&
+                        (path in excludes || new File(projectFiles, path).exists() ||
+                            (kind == 'java' && new File(base, "src/main/server/$item.path").exists()))
+                }
+            }
+        }
+    }
+}
+
+configurations {
+    mixin
+    paperclip
+    hooksImplementation.extendsFrom mixin
+    transformerImplementation.extendsFrom mixin
+}
+
+dependencies {
+    structuralCompileOnly 'org.jspecify:jspecify:1.0.0'
+    transformerCompileOnly 'org.jspecify:jspecify:1.0.0'
+    mixin('net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7') { transitive = false }
+    transformerImplementation 'org.ow2.asm:asm-commons:9.7.1'
+    transformerImplementation 'org.ow2.asm:asm-util:9.7.1'
+    transformerImplementation 'com.google.guava:guava:33.3.1-jre'
+    transformerImplementation 'com.google.code.gson:gson:2.11.0'
+    paperclip('io.papermc:paperclip:2.0.1') { transitive = false }
+    compileOnly files(mapped)
+    compileOnly 'org.jetbrains:annotations:20.1.0'
+    metadata.dependencies.values().flatten().unique().each { coordinate ->
+        if (coordinate.contains('paper-api:') || coordinate.startsWith('org.jetbrains:annotations-java5:')) return
+        if (coordinate.endsWith(':')) coordinate += coordinate.startsWith('net.kyori:') ? '4.7.0' : '2.17.0'
+        implementation(coordinate)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    if (name == 'compileJava') {
+        dependsOn 'generateMinecraftSources'
+        javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(8) }
+        sourceCompatibility = '1.8'
+        targetCompatibility = '1.8'
+        options.forkOptions.memoryMaximumSize = '1500m'
+    } else {
+        javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(21) }
+        options.release = name == 'compileHooksJava' ? 8 : 21
+        options.compilerArgs.add('-proc:none')
+    }
+}
+
+tasks.register('generateMinecraftSources', JavaExec) {
+    dependsOn 'prepareVanilla', 'structuralClasses'
+    javaLauncher = tools
+    mainClass = 'io.papermc.paper.structural.Generate'
+    classpath = sourceSets.structural.runtimeClasspath
+    def recipes = sourceSets.structural.output.classesDirs.singleFile.toPath().resolve('io/papermc/paper/transforms')
+    args mc, vanilla, recipes, generated
+    systemProperty 'paper.allowMalformedVanilla', 'true'
+    inputs.dir vanilla
+    outputs.dir generated
+    maxHeapSize = '1G'
+    doLast {
+        metadata.unmodified.each { path ->
+            def dest = new File(generated, path)
+            dest.parentFile.mkdirs()
+            dest.bytes = new File(vanilla, path).bytes
+        }
+    }
+}
+
+tasks.processResources {
+    dependsOn 'prepareVanilla'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    inputs.property('minecraft', mc)
+    doLast {
+        def group = mc == '1.8.8' ? 'org.github.paperspigot' : 'com.destroystokyo.paper'
+        def artifact = mc == '1.8.8' ? 'paperspigot-api' : 'paper-api'
+        def props = new File(destinationDir, "META-INF/maven/$group/$artifact/pom.properties")
+        props.parentFile.mkdirs()
+        props.text = "groupId=$group\nartifactId=$artifact\nversion=$mc-R0.1-SNAPSHOT\n"
+    }
+}
+
+tasks.processHooksResources {
+    rename 'classic.mixins.json', 'paper.mixins.json'
+}
+
+tasks.register('applyMixins', JavaExec) {
+    dependsOn 'classes', 'hooksClasses', 'transformerClasses'
+    javaLauncher = tools
+    mainClass = 'io.papermc.paper.transformer.Transform'
+    classpath = sourceSets.transformer.runtimeClasspath + sourceSets.hooks.output + sourceSets.main.output + files(mapped)
+    args sourceSets.main.output.classesDirs.singleFile, transformed, brand
+    outputs.dir transformed
+}
+
+tasks.jar {
+    dependsOn 'applyMixins'
+    def original = sourceSets.main.output.classesDirs.singleFile
+    eachFile { entry ->
+        if (entry.path == 'net/minecraft/server/MinecraftServer.class' && entry.file.toPath().startsWith(original.toPath())) entry.exclude()
+    }
+    from transformed
+    manifest.attributes('Main-Class': 'org.bukkit.craftbukkit.Main', 'Implementation-Title': 'Paper',
+        'Implementation-Version': "git-Paper-$mc", 'Specification-Version': "${mc}-R0.1-SNAPSHOT")
+}
+
+def server = new File(out, "libs/paper-server-${mc}.jar")
+tasks.register('serverJar') {
+    dependsOn 'jar'
+    inputs.files(tasks.jar, configurations.runtimeClasspath, mapped, new File(base, 'classic.json'))
+    outputs.file server
+    doLast {
+        def request = new ShadeRequest()
+        def dependencies = configurations.runtimeClasspath
+        request.jars = ([tasks.jar.archiveFile.get().asFile] + dependencies.files + mapped) as LinkedHashSet
+        request.uberJar = server
+        request.relocators = metadata.relocations.collect { from, to, excludes ->
+            new SimpleRelocator(from, to, null, excludes, from.contains('('))
+        }
+        request.resourceTransformers = [new ServicesResourceTransformer()]
+        request.filters = [new SimpleFilter(request.jars, [] as Set,
+            ['META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class'] as Set)]
+        metadata.filters.each { name, excludes ->
+            def artifact = name.tokenize(':')[1]
+            def jars = artifact == 'minecraft-server' ? [mapped] : dependencies.files.findAll { it.name.startsWith("$artifact-") }
+            request.filters.add(new SimpleFilter(jars as Set, [] as Set, excludes as Set))
+        }
+        new DefaultShader().shade(request)
+    }
+}
+
+tasks.register('createPaperclipJar', Exec) {
+    dependsOn 'serverJar'
+    def source = file('PaperclipBuilder.java')
+    def jar = new File(out, "libs/paper-paperclip-${mc}.jar")
+    inputs.files(configurations.paperclip, source, server, new File(cache, 'server.jar'))
+    inputs.property('sourceUrl', metadata.url)
+    outputs.file jar
+    doFirst {
+        def clip = configurations.paperclip.singleFile
+        commandLine tools.get().executablePath.asFile, '-Xmx2G', '-cp', clip, source, clip, new File(cache, 'server.jar'), server, jar, mc, metadata.url
+    }
+}

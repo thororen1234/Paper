@@ -1,0 +1,89 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+
+def version = project.version.toString()
+def minor = version.tokenize('.')[1] as int
+def metadata = project.metadata
+def cache = project.cache
+def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
+def executor = objects.newInstance(CommandRunner)
+abstract class CommandRunner {
+    @Inject abstract ExecOperations getExec()
+}
+
+tasks.register('prepareVanilla') {
+    inputs.file(file("../versions/$version/classic.json"))
+    outputs.files(new File(cache, 'mapped.jar'), new File(cache, 'server.jar'))
+    outputs.dirs(['Bukkit', 'CraftBukkit', 'vanilla'].collect { new File(cache, it) })
+    doLast {
+        cache.mkdirs()
+        def run = { List command ->
+            executor.exec.exec {
+                workingDir cache
+                commandLine command
+            }
+        }
+        ['Bukkit', 'CraftBukkit', 'BuildData'].each { module ->
+            def checkout = new File(cache, module)
+            def commit = metadata[module]
+            def head = new File(checkout, '.git/HEAD')
+            if (!head.isFile() || head.text.trim() != commit) {
+                run(['git', 'init', '-q', module])
+                run(['git', '-C', module, 'fetch', '--quiet', '--depth=1',
+                     "https://hub.spigotmc.org/stash/scm/spigot/${module.toLowerCase(Locale.ROOT)}.git", commit])
+                run(['git', '-C', module, '-c', 'core.autocrlf=false', 'checkout', '--quiet', '--detach', commit])
+            }
+        }
+        def download = { String url, File out ->
+            if (!out.isFile()) {
+                URI.create(url).toURL().withInputStream { input -> out.withOutputStream { it << input } }
+            }
+        }
+        def vanilla = new File(cache, 'server.jar')
+        download(metadata.url, vanilla)
+        if (MessageDigest.getInstance('SHA-1').digest(vanilla.bytes).encodeHex().toString() != metadata.sha1) {
+            throw new GradleException("Invalid Minecraft server jar at $vanilla")
+        }
+        def mappings = new JsonSlurper().parse(new File(cache, 'BuildData/info.json'))
+        def tool = { String name, List arguments ->
+            run([jdk.get().executablePath.asFile, '-Xmx1800m', '-jar', "BuildData/bin/${name}.jar"] + arguments)
+        }
+        def only = minor < 13 ? [] : ['--only', '.', '--only', 'net/minecraft']
+        if (minor == 16) only += ['--only', 'com/mojang/math']
+        def classes = minor < 13 ? [] : ['--auto-lvt', 'BASIC'] + (minor == 13 ? ['--auto-synth'] : ['--auto-member', 'SYNTHETIC'])
+        def members = minor < 14 ? [] : ['--auto-member', 'LOGGER', '--auto-member', 'TOKENS']
+        tool('SpecialSource-2', ['map'] + only + classes + ['-i', 'server.jar', '-m', "BuildData/mappings/$mappings.classMappings", '-o', 'classes.jar'])
+        tool('SpecialSource-2', ['map'] + only + members + ['-i', 'classes.jar', '-m', "BuildData/mappings/$mappings.memberMappings", '-o', 'members.jar'])
+        if (minor == 13) only += ['--only', 'com/mojang/brigadier']
+        tool('SpecialSource', (minor < 13 ? ['--kill-lvt'] : only) + ['-i', 'members.jar',
+            '--access-transformer', "BuildData/mappings/$mappings.accessTransforms", '-m', "BuildData/mappings/$mappings.packageMappings",
+            '-o', new File(cache, 'mapped.jar')])
+        def unpack = { File jar, String dest, Closure selected ->
+            new java.util.zip.ZipFile(jar).withCloseable { zip ->
+                zip.entries().each { entry ->
+                    if (!entry.directory && selected(entry.name)) {
+                        def target = new File(cache, "$dest/$entry.name")
+                        if (!target.canonicalFile.toPath().startsWith(cache.canonicalFile.toPath())) throw new GradleException(entry.name)
+                        target.parentFile.mkdirs()
+                        zip.getInputStream(entry).withCloseable { input -> target.withOutputStream { it << input } }
+                    }
+                }
+            }
+        }
+        unpack(new File(cache, 'mapped.jar'), 'classes') { name ->
+            minor == 16 ? name.startsWith('net/minecraft/') || name.startsWith('com/mojang/math/') : name.startsWith('net/minecraft/server/')
+        }
+        new File(cache, 'vanilla').mkdirs()
+        def options = ['-dgs=1', '-hdc=0', '-asc=1', '-udv=0']
+        if (minor == 8) options.add(2, '-rbr=0')
+        if (minor >= 13) options.add('-rsy=1')
+        if (minor >= 14) options.add('-aoa=1')
+        tool('fernflower', options + ['classes', 'vanilla'])
+        metadata.imports.each { id, entry ->
+            def (group, name, ver) = id.tokenize('/')
+            def library = new File(cache, "$name-$ver-sources.jar")
+            download("https://libraries.minecraft.net/${group.replace('.', '/')}/$name/$ver/$library.name", library)
+            unpack(library, 'vanilla') { it == entry }
+        }
+    }
+}
