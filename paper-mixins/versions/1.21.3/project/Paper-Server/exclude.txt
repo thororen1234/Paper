@@ -1,0 +1,9 @@
+src/main/java/io/papermc/paper/FeatureHooks.java
+src/main/java/io/papermc/paper/registry/entry/RegistryEntryBuilder.java
+src/main/java/io/papermc/paper/registry/entry/RegistryTypeMapper.java
+src/main/java/io/papermc/paper/util/Holderable.java
+src/main/java/io/papermc/paper/util/JsonObjectWrapper.java
+src/main/java/io/papermc/paper/util/SizeLimitedSet.java
+src/main/java/org/bukkit/craftbukkit/block/impl/CraftMultiface.java
+src/main/java/org/bukkit/craftbukkit/block/impl/CraftParticleLeaves.java
+src/main/java/org/bukkit/craftbukkit/inventory/components/CraftCustomModelDataComponent.java

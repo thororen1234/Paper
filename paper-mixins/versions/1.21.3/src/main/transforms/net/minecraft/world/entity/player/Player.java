@@ -1,0 +1,207 @@
+package io.papermc.paper.transforms.net.minecraft.world.entity.player;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class Player implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.replace("Player/hurtDir", """
+            public float hurtDir; // Paper - protected -> public
+        """);
+        source.insert("after Player/currentImpulseContextResetGraceTime", """
+            public boolean affectsSpawning = true; // Paper - Affects Spawning API
+            public net.kyori.adventure.util.TriState flyingFallDamage = net.kyori.adventure.util.TriState.NOT_SET; // Paper - flying fall damage
+        """);
+        source.insert("before Player/tick()/if [4/17]", """
+                    // Paper start - Add PlayerDeepSleepEvent
+                    if (this.sleepCounter == SLEEP_DURATION) {
+                        if (!new io.papermc.paper.event.player.PlayerDeepSleepEvent((org.bukkit.entity.Player) getBukkitEntity()).callEvent()) {
+                            this.sleepCounter = Integer.MIN_VALUE;
+                        }
+                    }
+                    // Paper end - Add PlayerDeepSleepEvent
+        """);
+        source.replace("Player/tick()/call closeContainer", """
+                    this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
+        """);
+        source.insert("before Player/closeContainer()", """
+            // Paper start - Inventory close reason; unused code, but to keep signatures aligned
+            public void closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+                closeContainer();
+                this.containerMenu = this.inventoryMenu;
+            }
+            // Paper end - Inventory close reason
+            // Paper start - special close for unloaded inventory
+            public void closeUnloadedInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+                this.containerMenu = this.inventoryMenu;
+            }
+            // Paper end - special close for unloaded inventory
+
+        """);
+        source.insert("before Player/aiStep()/call removeEntitiesOnShoulder", """
+                    if (!this.level().paperConfig().entities.behavior.parrotsAreUnaffectedByPlayerMovement) // Paper - Add option to make parrots stay
+        """);
+        source.replace("Player/blockUsingShield(LivingEntity)/call disableShield", """
+                    this.disableShield(itemstack, attacker); // Paper - Add PlayerShieldDisableEvent
+        """);
+        source.replace("head Player/removeVehicle()/block", "after Player/removeVehicle()/use super", """
+                // Paper start - Force entity dismount during teleportation
+                this.removeVehicle(false);
+            }
+            @Override
+            public void removeVehicle(boolean suppressCancellation) {
+                super.removeVehicle(suppressCancellation);
+                // Paper end - Force entity dismount during teleportation
+        """);
+        source.replace("head Player/isImmobile()/block", "tail Player/isImmobile()", """
+                return super.isImmobile() || this.isSleeping() || this.isRemoved() || !valid; // Paper - player's who are dead or not in a world shouldn't move...
+        """);
+        source.replace("head Player/attack(Entity)", "after Player/attack(Entity)/call skipAttackInteraction", """
+                // Paper start - PlayerAttackEntityEvent
+                boolean willAttack = target.isAttackable() && !target.skipAttackInteraction(this); // Vanilla logic
+                io.papermc.paper.event.player.PrePlayerAttackEntityEvent playerAttackEntityEvent = new io.papermc.paper.event.player.PrePlayerAttackEntityEvent(
+                    (org.bukkit.entity.Player) this.getBukkitEntity(),
+                    target.getBukkitEntity(),
+                    willAttack
+                );
+
+                if (playerAttackEntityEvent.callEvent() && willAttack) { // Logic moved to willAttack local variable.
+                    {
+                // Paper end - PlayerAttackEntityEvent
+        """);
+        source.replace("Player/attack(Entity)/access PLAYER_ATTACK_KNOCKBACK", """
+                                sendSoundEffect(this, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, this.getSoundSource(), 1.0F, 1.0F); // Paper - send while respecting visibility
+        """);
+        source.insert("before Player/attack(Entity)/if [8/36]", """
+                            flag2 = flag2 && !this.level().paperConfig().entities.behavior.disablePlayerCrits; // Paper - Toggleable player crits
+        """);
+        source.insert("before Player/attack(Entity)/use f [5/7]", """
+                                damagesource = damagesource.critical(true); // Paper start - critical damage API
+        """);
+        source.replace("Player/attack(Entity)/use entityliving1", """
+                                        entityliving1.knockback((double) (f5 * 0.5F), (double) Mth.sin(this.getYRot() * 0.017453292F), (double) (-Mth.cos(this.getYRot() * 0.017453292F)), this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.ENTITY_ATTACK); // Paper - knockback events
+        """);
+        source.replace("Player/attack(Entity)/call push", """
+                                        target.push((double) (-Mth.sin(this.getYRot() * 0.017453292F) * f5 * 0.5F), 0.1D, (double) (Mth.cos(this.getYRot() * 0.017453292F) * f5 * 0.5F), this); // Paper - Add EntityKnockbackByEntityEvent and EntityPushedByEntityAttackEvent
+        """);
+        source.insert("before Player/attack(Entity)/call setSprinting", """
+                                    // Paper start - Configurable sprint interruption on attack
+                                    if (!this.level().paperConfig().misc.disableSprintInterruptionOnAttack) {
+        """);
+        source.insert("after Player/attack(Entity)/call setSprinting", """
+                                    }
+                                    // Paper end - Configurable sprint interruption on attack
+        """);
+        source.replace("Player/attack(Entity)/use f7", """
+                                            if (!entityliving2.hurtServer((ServerLevel) this.level(), this.damageSources().playerAttack(this).sweep().critical(flag2), f7)) { // Paper - add critical damage API
+        """);
+        source.replace("Player/attack(Entity)/use Mth [4/4]", """
+                                            entityliving2.knockback(0.4000000059604645D, (double) Mth.sin(this.getYRot() * 0.017453292F), (double) (-Mth.cos(this.getYRot() * 0.017453292F)), this, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.SWEEP_ATTACK); // CraftBukkit // Paper - knockback events
+        """);
+        source.replace("Player/attack(Entity)/access PLAYER_ATTACK_SWEEP", """
+                                    sendSoundEffect(this, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, this.getSoundSource(), 1.0F, 1.0F); // Paper - send while respecting visibility
+        """);
+        source.replace("Player/attack(Entity)/access PLAYER_ATTACK_CRIT", """
+                                    sendSoundEffect(this, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, this.getSoundSource(), 1.0F, 1.0F); // Paper - send while respecting visibility
+        """);
+        source.replace("Player/attack(Entity)/access PLAYER_ATTACK_STRONG", """
+                                        sendSoundEffect(this, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, this.getSoundSource(), 1.0F, 1.0F); // Paper - send while respecting visibility
+        """);
+        source.replace("Player/attack(Entity)/access PLAYER_ATTACK_WEAK", """
+                                        sendSoundEffect(this, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_ATTACK_WEAK, this.getSoundSource(), 1.0F, 1.0F); // Paper - send while respecting visibility
+        """);
+        source.replace("head Player/attack(Entity)/block [42/43]", "after Player/attack(Entity)/call getX [8/8]", """
+                                sendSoundEffect(this, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_ATTACK_NODAMAGE, this.getSoundSource(), 1.0F, 1.0F); // Paper - send while respecting visibility
+        """);
+        source.insert("before Player/disableShield(ItemStack)", """
+            @io.papermc.paper.annotation.DoNotUse @Deprecated // Paper - Add PlayerShieldDisableEvent
+        """);
+        source.replace("head Player/disableShield(ItemStack)", "after Player/disableShield(ItemStack)/use shield", """
+                // Paper start - Add PlayerShieldDisableEvent
+                this.disableShield(shield, null);
+            }
+            public void disableShield(ItemStack shield, @Nullable LivingEntity attacker) {
+                final org.bukkit.entity.Entity finalAttacker = attacker != null ? attacker.getBukkitEntity() : null;
+                if (finalAttacker != null) {
+                    final io.papermc.paper.event.player.PlayerShieldDisableEvent shieldDisableEvent = new io.papermc.paper.event.player.PlayerShieldDisableEvent((org.bukkit.entity.Player) getBukkitEntity(), finalAttacker, 100);
+                    if (!shieldDisableEvent.callEvent()) return;
+                    this.getCooldowns().addCooldown(shield, shieldDisableEvent.getCooldown());
+                } else {
+                    this.getCooldowns().addCooldown(shield, 100);
+                }
+                // Paper end - Add PlayerShieldDisableEvent
+        """);
+        source.replace("Player/causeFallDamage(float, float, DamageSource)/access mayfly", """
+                if (this.abilities.mayfly && !this.flyingFallDamage.toBooleanOrElse(false)) { // Paper - flying fall damage
+        """);
+        source.replace("head Player/getXpNeededForNextLevel()", "tail Player/getXpNeededForNextLevel()", """
+                return this.experienceLevel >= 30 ? 112 + (this.experienceLevel - 30) * 9 : (this.experienceLevel >= 15 ? 37 + (this.experienceLevel - 15) * 5 : 7 + this.experienceLevel * 2); // Paper - diff on change; calculateTotalExperiencePoints
+        """);
+        source.insert("after Player/getXpNeededForNextLevel()", """
+            // Paper start - send while respecting visibility
+            private static void sendSoundEffect(Player fromEntity, double x, double y, double z, SoundEvent soundEffect, SoundSource soundCategory, float volume, float pitch) {
+                fromEntity.level().playSound(fromEntity, x, y, z, soundEffect, soundCategory, volume, pitch); // This will not send the effect to the entity itself
+                if (fromEntity instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(soundEffect), soundCategory, x, y, z, volume, pitch, fromEntity.random.nextLong()));
+                }
+            }
+            // Paper end - send while respecting visibility
+        """);
+        source.insert("before Player/respawnEntityOnShoulder(CompoundTag)", """
+            // Paper start - release entity api
+            public Entity releaseLeftShoulderEntity() {
+                Entity entity = this.respawnEntityOnShoulder0(this.getShoulderEntityLeft());
+                if (entity != null) {
+                    this.setShoulderEntityLeft(new CompoundTag());
+                }
+                return entity;
+            }
+
+            public Entity releaseRightShoulderEntity() {
+                Entity entity = this.respawnEntityOnShoulder0(this.getShoulderEntityRight());
+                if (entity != null) {
+                    this.setShoulderEntityRight(new CompoundTag());
+                }
+                return entity;
+            }
+            // Paper end - release entity api
+
+        """);
+        source.insert("head Player/respawnEntityOnShoulder(CompoundTag)", """
+            // Paper start - release entity api - return entity - overload
+                return this.respawnEntityOnShoulder0(nbttagcompound) != null;
+            }
+
+            private Entity respawnEntityOnShoulder0(CompoundTag nbttagcompound) { // CraftBukkit void->boolean
+            // Paper end - release entity api - return entity - overload
+        """);
+        source.replace("before Player/respawnEntityOnShoulder(CompoundTag)/use ServerLevel", "after Player/respawnEntityOnShoulder(CompoundTag)/call map", """
+                        return ((ServerLevel) this.level()).addWithUUID(entity, CreatureSpawnEvent.SpawnReason.SHOULDER_ENTITY) ? entity : null; // CraftBukkit // Paper start - release entity api - return entity
+                    }).orElse(null); // CraftBukkit // Paper end - release entity api - return entity
+        """);
+        source.replace("before Player/respawnEntityOnShoulder(CompoundTag)/return [3/3]", "tail Player/respawnEntityOnShoulder(CompoundTag)", """
+                return null; // Paper - return null
+        """);
+        source.insert("before Player/getProjectile(ItemStack)", """
+            // Paper start - PlayerReadyArrowEvent
+            protected boolean tryReadyArrow(ItemStack bow, ItemStack itemstack) {
+                return !(this instanceof ServerPlayer) ||
+                        new com.destroystokyo.paper.event.player.PlayerReadyArrowEvent(
+                            ((ServerPlayer) this).getBukkitEntity(),
+                            org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(bow),
+                            org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemstack)
+                        ).callEvent();
+            }
+            // Paper end - PlayerReadyArrowEvent
+
+        """);
+        source.replace("Player/getProjectile(ItemStack)/predicate", """
+                    Predicate<ItemStack> predicate = ((ProjectileWeaponItem) stack.getItem()).getSupportedHeldProjectiles().and(item -> tryReadyArrow(stack, item)); // Paper - PlayerReadyArrowEvent
+        """);
+        source.replace("Player/getProjectile(ItemStack)/assignment", """
+                        predicate = ((ProjectileWeaponItem) stack.getItem()).getAllSupportedProjectiles().and(item -> tryReadyArrow(stack, item)); // Paper - PlayerReadyArrowEvent
+        """);
+    }
+}

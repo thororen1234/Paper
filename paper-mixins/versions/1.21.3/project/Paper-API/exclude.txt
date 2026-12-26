@@ -1,0 +1,2 @@
+src/main/java/org/bukkit/block/data/type/ResinClump.java
+src/main/java/org/bukkit/inventory/meta/components/CustomModelDataComponent.java
