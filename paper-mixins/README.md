@@ -1,6 +1,6 @@
 # Shared server mixins
 
-Run `./gradlew buildAll` with JDK 25. The archive builds also need a Java 21 toolchain. Use a full Git clone with support for `git clone --revision`. Older versions use the commits pinned in [matrix.gradle.kts](matrix.gradle.kts).
+Run `./gradlew buildAll` with JDK 25. The full build also needs JDKs 8, 16, 17 and 21 available to Gradle. Use a full Git clone with support for `git clone --revision`. Use `./gradlew createPaperclipJar<version>` to build a single release.
 
 | Version | Single build | Output directory |
 | --- | --- | --- |
@@ -10,18 +10,37 @@ Run `./gradlew buildAll` with JDK 25. The archive builds also need a Java 21 too
 | 1.21.3 | `./gradlew createPaperclipJar1.21.3` | `build/versions/1.21.3/build/libs` |
 | 1.21.1 | `./gradlew createPaperclipJar1.21.1` | `build/versions/1.21.1/build/libs` |
 | 1.20.6 | `./gradlew createPaperclipJar1.20.6` | `build/versions/1.20.6/build/libs` |
+| 1.20.4 | `./gradlew createPaperclipJar1.20.4` | `build/versions/1.20.4/build/libs` |
+| 1.19.4 | `./gradlew createPaperclipJar1.19.4` | `build/versions/1.19.4/build/libs` |
+| 1.18.2 | `./gradlew createPaperclipJar1.18.2` | `build/versions/1.18.2/build/libs` |
+| 1.17.1 | `./gradlew createPaperclipJar1.17.1` | `build/versions/1.17.1/build/libs` |
+| 1.16.5 | `./gradlew createPaperclipJar1.16.5` | `build/versions/1.16.5/libs` |
+| 1.15.2 | `./gradlew createPaperclipJar1.15.2` | `build/versions/1.15.2/libs` |
+| 1.14.4 | `./gradlew createPaperclipJar1.14.4` | `build/versions/1.14.4/libs` |
+| 1.13.2 | `./gradlew createPaperclipJar1.13.2` | `build/versions/1.13.2/libs` |
+| 1.12.2 | `./gradlew createPaperclipJar1.12.2` | `build/versions/1.12.2/libs` |
+| 1.11.2 | `./gradlew createPaperclipJar1.11.2` | `build/versions/1.11.2/libs` |
+| 1.10.2 | `./gradlew createPaperclipJar1.10.2` | `build/versions/1.10.2/libs` |
+| 1.9.4 | `./gradlew createPaperclipJar1.9.4` | `build/versions/1.9.4/libs` |
+| 1.8.8 | `./gradlew createPaperclipJar1.8.8` | `build/versions/1.8.8/libs` |
 
-The current build uses the working tree. Each older build reuses a sparse checkout under `build/versions/<version>`. These directories are build output. All versions use Stonecutter 0.9.8 to process shared sources in `paper-mixins/src/main`.
+The current build uses the working tree. Older builds keep their inputs and outputs under `build/versions/<version>`. Stonecutter 0.9.8 processes shared sources in `paper-mixins/src/main` and `paper-mixins/src/legacy`. For releases through 1.16.5, the launcher and server target Java 8.
 
 ## Archive builds
 
 The [1.21.4 archive](https://github.com/PaperMC/Paper-archive/tree/bb4cc9bd03d959f97706da7fdf9738ba30a046ff) stores Paper changes as patches. This port uses the corresponding API sources from `4ea25cd504` and the December 23 server migration from `d0d0efee02`. It builds a Mojang-mapped server. Later 1.21.4 fixes are outside this snapshot.
 
-The [1.21.3](https://github.com/PaperMC/Paper-archive/tree/d6c81daebcec6c595dda004bdc13f3cfb305c9ed), [1.21.1](https://github.com/PaperMC/Paper-archive/tree/3cb8529bdbeeec9ff51df2c94e93dbe7e41bb811) and [1.20.6](https://github.com/PaperMC/Paper-archive/tree/a4f0f5ccd05592dc9be040d8c17d6795baa7b1b8) builds clone the archive for the root Gradle scripts, wrapper, mappings and Spigot submodule revisions. Git downloads the Paper patches but leaves them out of the working tree. The first build needs access to GitHub and the Spigot repositories. Paperweight prepares CraftBukkit and Spigot from their upstream patches and remaps the sources.
+The 1.21.3 through 1.17.1 builds use the [archive](https://github.com/PaperMC/Paper-archive) commits pinned in [matrix.gradle.kts](matrix.gradle.kts). They clone the archive for the root Gradle scripts, wrapper, mappings and Spigot submodule revisions. Git downloads the Paper patches but leaves them out of the working tree. The first build needs access to GitHub and the Spigot repositories. Paperweight prepares CraftBukkit and Spigot from their upstream patches and remaps the sources.
 
 The build starts with API and server files from `4ea25cd504`. It applies the directories under `versions/<version>/project` in order from 1.21.3 through the requested release. Each module's `exclude.txt` removes files from the previous snapshot. A file in the module's `src` replaces the inherited copy.
 
-Each archive version's `shared.txt` selects files from `src/main`. Entries starting with `legacy/` select files from `src/legacy`. All four archive versions use the bubble column and coral mixins. Their APIs predate `EntityEffectTickEvent`.
+Each archive version's `shared.txt` selects files from `src/main`. Entries starting with `legacy/` select files from `src/legacy`. The 1.21.4 through 1.17.1 builds use the bubble column and coral mixins. Their APIs predate `EntityEffectTickEvent`.
+
+## 1.16.5 through 1.8.8
+
+Each version's `classic.json` records the Paper archive revision, upstream commits, Minecraft server hash, dependencies and package relocations. The [classic build](classic/build.gradle) fetches BuildData, Bukkit and CraftBukkit directly from Spigot. It remaps and decompiles the Mojang jar, then applies the version's Java transformations. The `project` directory contains overrides for upstream sources. These builds use the shared [server brand mixin](src/legacy/java/io/papermc/paper/mixin/ServerBrandMixin.java).
+
+The build compiles [Paperclip](https://github.com/PaperMC/Paperclip/tree/1192bbc44f93d1d1ab0232303ff605985e6d1682) and generates a binary delta for the launcher. It does not read Paper source patches.
 
 ## Version guards
 

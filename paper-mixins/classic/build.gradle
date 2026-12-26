@@ -1,4 +1,5 @@
 import groovy.json.JsonSlurper
+import org.apache.logging.log4j.maven.plugins.shade.transformer.Log4j2PluginCacheFileTransformer
 import org.apache.maven.plugins.shade.DefaultShader
 import org.apache.maven.plugins.shade.ShadeRequest
 import org.apache.maven.plugins.shade.filter.SimpleFilter
@@ -9,6 +10,7 @@ buildscript {
     repositories { mavenCentral() }
     dependencies {
         classpath 'org.apache.maven.plugins:maven-shade-plugin:3.6.0'
+        classpath 'org.apache.logging.log4j:log4j-transform-maven-shade-plugin-extensions:0.2.0'
         classpath 'org.apache.maven:maven-plugin-api:3.9.9'
     }
 }
@@ -26,6 +28,16 @@ ext.cache = new File(out, 'upstream')
 apply from: 'prepare.gradle'
 
 repositories {
+    exclusiveContent {
+        forRepository {
+            ivy {
+                url = 'https://codeload.github.com/'
+                patternLayout { artifact '[organisation]/[module]/zip/[revision]' }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeModule 'PaperMC', 'Paperclip' }
+    }
     mavenCentral()
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
     maven { url = 'https://libraries.minecraft.net/' }
@@ -34,7 +46,7 @@ repositories {
 
 def vanilla = new File(cache, 'vanilla')
 def mapped = new File(cache, 'mapped.jar')
-def generated = new File(out, 'generated')
+def generated = new File(out, 'generated/minecraft')
 def transformed = new File(out, 'transformed')
 def brand = 'net.minecraft.server.MinecraftServer'
 def sourceDir = new File(base, 'src/main/transforms')
@@ -77,6 +89,7 @@ sourceSets {
 
 configurations {
     mixin
+    paperclipSources
     paperclip
     hooksImplementation.extendsFrom mixin
     transformerImplementation.extendsFrom mixin
@@ -90,7 +103,8 @@ dependencies {
     transformerImplementation 'org.ow2.asm:asm-util:9.7.1'
     transformerImplementation 'com.google.guava:guava:33.3.1-jre'
     transformerImplementation 'com.google.code.gson:gson:2.11.0'
-    paperclip('io.papermc:paperclip:2.0.1') { transitive = false }
+    paperclipSources 'PaperMC:Paperclip:1192bbc44f93d1d1ab0232303ff605985e6d1682@zip'
+    paperclip 'io.sigpipe:jbsdiff:1.0'
     compileOnly files(mapped)
     compileOnly 'org.jetbrains:annotations:20.1.0'
     metadata.dependencies.values().flatten().unique().each { coordinate ->
@@ -185,7 +199,7 @@ tasks.register('serverJar') {
         request.relocators = metadata.relocations.collect { from, to, excludes ->
             new SimpleRelocator(from, to, null, excludes, from.contains('('))
         }
-        request.resourceTransformers = [new ServicesResourceTransformer()]
+        request.resourceTransformers = [new ServicesResourceTransformer(), new Log4j2PluginCacheFileTransformer()]
         request.filters = [new SimpleFilter(request.jars, [] as Set,
             ['META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class'] as Set)]
         metadata.filters.each { name, excludes ->
@@ -194,18 +208,65 @@ tasks.register('serverJar') {
             request.filters.add(new SimpleFilter(jars as Set, [] as Set, excludes as Set))
         }
         new DefaultShader().shade(request)
+        new java.util.jar.JarFile(server).withCloseable { jar ->
+            def path = "net/minecraft/server/v${metadata.package}/MinecraftServer.class"
+            def entry = jar.getJarEntry(path)
+            if (!entry || !jar.getInputStream(entry).getText('ISO-8859-1').contains('MixinMerged')) {
+                throw new GradleException("Missing Mixin in $path")
+            }
+        }
+    }
+}
+
+def clipSources = providers.provider { zipTree(configurations.paperclipSources.singleFile) }
+def launcher = tasks.register('launcherJar', Jar) {
+    archiveClassifier = 'launcher'
+    manifest.attributes('Main-Class': 'io.papermc.paperclip.Paperclip', 'Multi-Release': 'true',
+        'Launcher-Agent-Class': 'io.papermc.paperclip.Agent', 'Premain-Class': 'io.papermc.paperclip.Agent')
+    from(clipSources) {
+        include '*/license.txt'
+        eachFile { path = 'LICENSE-paperclip.txt' }
+        includeEmptyDirs = false
+    }
+}
+[8, 9].each { level ->
+    def compiler = tasks.register("compileLauncher$level", JavaCompile) {
+        source clipSources
+        include "*/java$level/src/main/java/**/*.java"
+        options.release = level
+        classpath = configurations.paperclip
+        destinationDirectory = new File(out, "classes/launcher$level")
+    }
+    launcher.configure {
+        from(compiler.flatMap { it.destinationDirectory }) {
+            if (level == 9) into 'META-INF/versions/9'
+        }
+    }
+}
+def clip = new File(out, 'launcher.jar')
+tasks.register('shadeLauncher') {
+    dependsOn launcher
+    inputs.files(launcher, configurations.paperclip)
+    outputs.file clip
+    doLast {
+        def request = new ShadeRequest()
+        request.jars = ([launcher.get().archiveFile.get().asFile] + configurations.paperclip.files) as LinkedHashSet
+        request.uberJar = clip
+        request.filters = []
+        request.resourceTransformers = []
+        request.relocators = ['org', 'io.sigpipe'].collect { new SimpleRelocator(it, "paperclip.libs.$it", null, null) }
+        new DefaultShader().shade(request)
     }
 }
 
 tasks.register('createPaperclipJar', Exec) {
-    dependsOn 'serverJar'
+    dependsOn 'serverJar', 'shadeLauncher'
     def source = file('PaperclipBuilder.java')
     def jar = new File(out, "libs/paper-paperclip-${mc}.jar")
-    inputs.files(configurations.paperclip, source, server, new File(cache, 'server.jar'))
+    inputs.files(clip, source, server, new File(cache, 'server.jar'))
     inputs.property('sourceUrl', metadata.url)
     outputs.file jar
     doFirst {
-        def clip = configurations.paperclip.singleFile
         commandLine tools.get().executablePath.asFile, '-Xmx2G', '-cp', clip, source, clip, new File(cache, 'server.jar'), server, jar, mc, metadata.url
     }
 }
