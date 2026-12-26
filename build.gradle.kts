@@ -73,3 +73,5 @@ tasks.register("printPaperVersion") {
         println(paperVersion.get())
     }
 }
+
+apply(from = "paper-mixins/matrix.gradle.kts")
