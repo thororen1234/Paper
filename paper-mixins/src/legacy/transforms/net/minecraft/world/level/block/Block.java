@@ -7,7 +7,34 @@ public final class Block implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("before Block/descriptionId", """
+        source.insert("before Block/descriptionId",
+        //? if >= 1.21.1 {
+            """
+            // Paper start
+            public final boolean isDestroyable() {
+                return io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowPermanentBlockBreakExploits ||
+                    this != Blocks.BARRIER &&
+                    this != Blocks.BEDROCK &&
+                    this != Blocks.END_PORTAL_FRAME &&
+                    this != Blocks.END_PORTAL &&
+                    this != Blocks.END_GATEWAY &&
+                    this != Blocks.COMMAND_BLOCK &&
+                    this != Blocks.REPEATING_COMMAND_BLOCK &&
+                    this != Blocks.CHAIN_COMMAND_BLOCK &&
+                    this != Blocks.STRUCTURE_BLOCK &&
+                    this != Blocks.JIGSAW;
+            }
+            public co.aikar.timings.Timing timing;
+            public co.aikar.timings.Timing getTiming() {
+                if (timing == null) {
+                    timing = co.aikar.timings.MinecraftTimings.getBlockTiming(this);
+                }
+                return timing;
+            }
+            // Paper end
+        """);
+        //?} else {
+        /*    """
             // Paper start
             public final boolean isDestroyable() {
                 return io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowPermanentBlockBreakExploits ||
@@ -31,9 +58,17 @@ public final class Block implements SourceMixin {
             }
             // Paper end
         """);
-        source.replace("head Block/isShapeFullBlock(VoxelShape)", "tail Block/isShapeFullBlock(VoxelShape)", """
+        *///?}
+        source.replace("head Block/isShapeFullBlock(VoxelShape)", "tail Block/isShapeFullBlock(VoxelShape)",
+        //? if >= 1.21.1 {
+            """
+                return ((ca.spottedleaf.moonrise.patches.collisions.shape.CollisionVoxelShape)shape).moonrise$isFullBlock(); // Paper - optimise collisions
+        """);
+        //?} else {
+        /*    """
                 return shape.isFullBlock(); // Paper - optimise collisions
         """);
+        *///?}
         source.insert("before Block/dropResources(BlockState, Level, BlockPos, BlockEntity, Entity, ItemStack)", """
             // Paper start - Add BlockBreakBlockEvent
             public static boolean dropResources(BlockState state, LevelAccessor levelAccessor, BlockPos pos, @Nullable BlockEntity blockEntity, BlockPos source) {

@@ -25,6 +25,17 @@ public final class LayerLightSectionStorage implements SourceMixin {
                 }
                 // Paper end - avoid copying light data
         """);
+        //? if < 1.18.2 {
+        /*source.replace("before LayerLightSectionStorage/createDataLayer(long)/return", "tail LayerLightSectionStorage/createDataLayer(long)", """
+                return dataLayer != null ? dataLayer : new DataLayer().markPoolSafe(); // Paper
+        """);
+        source.replace("LayerLightSectionStorage/queueSectionData(long, DataLayer, boolean)/call put", """
+                    DataLayer remove = this.queuedSections.put(sectionPos, array); if (remove != null && remove.cleaner != null) remove.cleaner.run(); // Paper - clean up when removed
+        """);
+        source.replace("LayerLightSectionStorage/queueSectionData(long, DataLayer, boolean)/call remove", """
+                    DataLayer remove = this.queuedSections.remove(sectionPos); if (remove != null && remove.cleaner != null) remove.cleaner.run(); // Paper - clean up when removed
+        """);
+        *///?}
         source.insert("before LayerLightSectionStorage/swapSectionMap()/call copy", """
                     synchronized (this.visibleUpdateLock) { // Paper - avoid copying light data
         """);

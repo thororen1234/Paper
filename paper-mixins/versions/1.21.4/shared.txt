@@ -3,8 +3,11 @@ java/io/papermc/paper/mixin/CoralBlockMixin.java
 java/io/papermc/paper/mixin/package-info.java
 legacy/1.21.1/server/ca/spottedleaf/dataconverter/minecraft/MCVersions.java
 legacy/1.21.1/transforms/net/minecraft/world/phys/shapes/ArrayVoxelShape.java
+legacy/1.21.3/server/ca/spottedleaf/dataconverter/minecraft/MCVersionRegistry.java
 legacy/1.21.3/server/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java
+legacy/1.21.3/transforms/net/minecraft/core/MappedRegistry.java
 legacy/1.21.3/transforms/net/minecraft/core/registries/BuiltInRegistries.java
+legacy/1.21.3/transforms/net/minecraft/network/syncher/SynchedEntityData.java
 legacy/1.21.3/transforms/net/minecraft/server/commands/BanPlayerCommands.java
 legacy/1.21.3/transforms/net/minecraft/server/level/ThreadedLevelLightEngine.java
 legacy/1.21.3/transforms/net/minecraft/util/SortedArraySet.java
@@ -314,6 +317,8 @@ legacy/server/ca/spottedleaf/moonrise/patches/starlight/light/StarLightInterface
 legacy/server/ca/spottedleaf/moonrise/patches/starlight/util/SaveUtil.java
 legacy/server/io/papermc/paper/command/subcommands/ChunkDebugCommand.java
 legacy/server/io/papermc/paper/command/subcommands/FixLightCommand.java
+legacy/server/io/papermc/paper/inventory/recipe/ItemOrExact.java
+legacy/server/io/papermc/paper/inventory/recipe/StackedContentsExtrasMap.java
 legacy/server/io/papermc/paper/util/PoiAccess.java
 legacy/transforms/com/mojang/authlib/yggdrasil/YggdrasilGameProfileRepository.java
 legacy/transforms/com/mojang/brigadier/CommandDispatcher.java
@@ -325,6 +330,7 @@ legacy/transforms/net/minecraft/advancements/DisplayInfo.java
 legacy/transforms/net/minecraft/advancements/critereon/LocationPredicate.java
 legacy/transforms/net/minecraft/commands/arguments/selector/EntitySelector.java
 legacy/transforms/net/minecraft/commands/arguments/selector/SelectorPattern.java
+legacy/transforms/net/minecraft/commands/arguments/selector/options/EntitySelectorOptions.java
 legacy/transforms/net/minecraft/core/Direction.java
 legacy/transforms/net/minecraft/core/Rotations.java
 legacy/transforms/net/minecraft/core/component/DataComponents.java
@@ -346,6 +352,7 @@ legacy/transforms/net/minecraft/server/commands/BanIpCommands.java
 legacy/transforms/net/minecraft/server/commands/DeOpCommands.java
 legacy/transforms/net/minecraft/server/commands/KickCommand.java
 legacy/transforms/net/minecraft/server/commands/OpCommand.java
+legacy/transforms/net/minecraft/server/gui/StatsComponent.java
 legacy/transforms/net/minecraft/server/level/GenerationChunkHolder.java
 legacy/transforms/net/minecraft/server/players/UserWhiteList.java
 legacy/transforms/net/minecraft/server/rcon/thread/RconThread.java

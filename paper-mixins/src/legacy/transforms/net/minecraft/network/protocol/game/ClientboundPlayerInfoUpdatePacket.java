@@ -44,7 +44,13 @@ public final class ClientboundPlayerInfoUpdatePacket implements SourceMixin {
             }
             // Paper end - Add Listing API for Player
         """);
-        source.replace("after ClientboundPlayerInfoUpdatePacket/Action/buf [3/9]", "after ClientboundPlayerInfoUpdatePacket/Action/buf [4/9]", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "ClientboundPlayerInfoUpdatePacket/Action/buf [4/10]",
+            //?} else {
+            /*"after ClientboundPlayerInfoUpdatePacket/Action/buf [3/9]", "after ClientboundPlayerInfoUpdatePacket/Action/buf [4/9]",
+            *///?}
+            """
                     // Paper start - Prevent causing expired keys from impacting new joins
                     (buf, entry) -> {
                         RemoteChatSession.Data chatSession = entry.chatSession;
@@ -55,7 +61,22 @@ public final class ClientboundPlayerInfoUpdatePacket implements SourceMixin {
                     }
                     // Paper end - Prevent causing expired keys from impacting new joins
         """);
-        source.insert("head ClientboundPlayerInfoUpdatePacket/Entry/<init>(ServerPlayer)", """
+        source.insert("head ClientboundPlayerInfoUpdatePacket/Entry/<init>(ServerPlayer)",
+        //? if >= 1.21.3 {
+            """
+                // Paper start - Add Listing API for Player
+                    this(player, true);
+                }
+                Entry(ServerPlayer player, boolean listed) {
+        """);
+        source.insert("before ClientboundPlayerInfoUpdatePacket/Entry/<init>(ServerPlayer)/call getUUID", """
+                // Paper end - Add Listing API for Player
+        """);
+        source.replace("ClientboundPlayerInfoUpdatePacket/Entry/<init>(ServerPlayer)/boolean_literal", """
+                        listed, // Paper - Add Listing API for Player
+        """);
+        //?} else {
+        /*    """
                     // Paper start - Add Listing API for Player
                     this(player, true);
                 }
@@ -64,11 +85,23 @@ public final class ClientboundPlayerInfoUpdatePacket implements SourceMixin {
         source.replace("before ClientboundPlayerInfoUpdatePacket/Entry/<init>(ServerPlayer)/boolean_literal", "before ClientboundPlayerInfoUpdatePacket/Entry/<init>(ServerPlayer)/call latency", """
                         listed,
         """);
-        source.insert("tail ClientboundPlayerInfoUpdatePacket/Entry", """
+        *///?}
+        source.insert("tail ClientboundPlayerInfoUpdatePacket/Entry",
+        //? if >= 1.21.3 {
+            """
+                // Paper start - Add Listing API for Player
+                Entry(UUID profileId, boolean listed) {
+                    this(profileId, null, listed, 0, GameType.DEFAULT_MODE, null, 0, null);
+                }
+                // Paper end - Add Listing API for Player
+        """);
+        //?} else {
+        /*    """
                 Entry(UUID profileId, boolean listed) {
                     this(profileId, null, listed, 0, GameType.DEFAULT_MODE, null, null);
                 }
                 // Paper end - Add Listing API for Player
         """);
+        *///?}
     }
 }

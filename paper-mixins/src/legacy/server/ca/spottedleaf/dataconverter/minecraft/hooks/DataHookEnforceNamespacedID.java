@@ -18,7 +18,17 @@ public class DataHookEnforceNamespacedID implements DataHook<MapType<String>, Ma
 
     @Override
     public MapType<String> preHook(final MapType<String> data, final long fromVersion, final long toVersion) {
+        //? if >= 1.20.4 {
         NamespaceUtil.enforceForPath(data, this.path);
+        //?} else {
+        /*final String id = data.getString(this.path);
+        if (id != null) {
+            final String replace = NamespaceUtil.correctNamespaceOrNull(id);
+            if (replace != null) {
+                data.setString(this.path, replace);
+            }
+        }
+        *///?}
         return null;
     }
 

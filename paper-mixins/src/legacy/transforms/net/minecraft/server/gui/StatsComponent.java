@@ -7,7 +7,19 @@ public final class StatsComponent implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after StatsComponent/tick()/l", """
+        source.insert("after StatsComponent/tick()/l",
+        //? if >= 1.21.4 {
+            """
+                // Paper start - Improve ServerGUI
+                double[] tps = org.bukkit.Bukkit.getTPS();
+                String[] tpsAvg = new String[tps.length];
+
+                for (int g = 0; g < tps.length; g++) {
+                    tpsAvg[g] = format(tps[g]);
+                }
+        """);
+        //?} else {
+        /*    """
                 // Paper start - Improve ServerGUI
                 double[] tps = org.bukkit.Bukkit.getTPS();
                 String[] tpsAvg = new String[tps.length];
@@ -16,6 +28,7 @@ public final class StatsComponent implements SourceMixin {
                     tpsAvg[g] = format( tps[g] );
                 }
         """);
+        *///?}
         source.insert("before StatsComponent/tick()/and", """
                 this.msgs[2] = "TPS from last 1m, 5m, 15m: " + String.join(", ", tpsAvg);
                 // Paper end - Improve ServerGUI

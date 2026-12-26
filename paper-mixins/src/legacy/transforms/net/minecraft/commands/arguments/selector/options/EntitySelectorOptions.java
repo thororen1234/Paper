@@ -22,7 +22,17 @@ public final class EntitySelectorOptions implements SourceMixin {
             });
             // Paper end - tell clients to ask server for suggestions for EntityArguments
         """);
-        source.insert("after EntitySelectorOptions/bootStrap()/tagKey", """
+        //? if >= 1.21.4 {
+        source.insert("before EntitySelectorOptions/bootStrap()/call is", """
+                                    // Paper start - tell clients to ask server for suggestions for EntityArguments; throw error if invalid entity tag (only on suggestions to keep cmd success behavior)
+                                    if (parser.parsingEntityArgumentSuggestions && io.papermc.paper.configuration.GlobalConfiguration.get().commands.fixTargetSelectorTagCompletion && net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(tagKey).isEmpty()) {
+                                        parser.getReader().setCursor(cursor);
+                                        throw ERROR_ENTITY_TAG_INVALID.createWithContext(parser.getReader(), tagKey);
+                                    }
+                                    // Paper end - tell clients to ask server for suggestions for EntityArguments
+        """);
+        //?} else {
+        /*source.insert("after EntitySelectorOptions/bootStrap()/tagKey", """
                                     // Paper start - tell clients to ask server for suggestions for EntityArguments; throw error if invalid entity tag (only on suggestions to keep cmd success behavior)
                                     if (reader.parsingEntityArgumentSuggestions && io.papermc.paper.configuration.GlobalConfiguration.get().commands.fixTargetSelectorTagCompletion && net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getTag(tagKey).isEmpty()) {
                                         reader.getReader().setCursor(i);
@@ -30,5 +40,6 @@ public final class EntitySelectorOptions implements SourceMixin {
                                     }
                                     // Paper end - tell clients to ask server for suggestions for EntityArguments
         """);
+        *///?}
     }
 }

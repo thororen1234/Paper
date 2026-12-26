@@ -4,11 +4,20 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
+//? if >= 1.19.4 {
 /**
- * Called when a player takes action on a resource pack request sent via
- * {@link Player#setResourcePack(java.lang.String)}.
+ * Called when a player takes action on a resource pack request.
+ * @see Player#setResourcePack(String, String)
+ * @see Player#setResourcePack(String, String, boolean)
  */
 public class PlayerResourcePackStatusEvent extends PlayerEvent {
+//?} else {
+/*/^*
+ * Called when a player takes action on a resource pack request sent via
+ * {@link Player#setResourcePack(java.lang.String)}.
+ ^/
+public class PlayerResourcePackStatusEvent extends PlayerEvent {
+*///?}
 
     private static final HandlerList handlers = new HandlerList();
     @Deprecated

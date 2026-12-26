@@ -1,5 +1,6 @@
 legacy/1.11.2/transforms/net/minecraft/server/EnchantmentThorns.java
 legacy/1.11.2/transforms/net/minecraft/server/EntityEgg.java
+legacy/1.11.2/transforms/net/minecraft/server/EntityLargeFireball.java
 legacy/1.11.2/transforms/net/minecraft/server/InventoryLargeChest.java
 legacy/1.11.2/transforms/net/minecraft/server/InventoryMerchant.java
 legacy/1.11.2/transforms/net/minecraft/server/InventorySubcontainer.java
@@ -26,6 +27,7 @@ legacy/1.12.2/transforms/net/minecraft/server/BlockEnderPortal.java
 legacy/1.12.2/transforms/net/minecraft/server/ContainerPlayer.java
 legacy/1.12.2/transforms/net/minecraft/server/ContainerWorkbench.java
 legacy/1.12.2/transforms/net/minecraft/server/EntityLeash.java
+legacy/1.12.2/transforms/net/minecraft/server/EntityShulker.java
 legacy/1.12.2/transforms/net/minecraft/server/EntityTNTPrimed.java
 legacy/1.12.2/transforms/net/minecraft/server/EntityThrownExpBottle.java
 legacy/1.12.2/transforms/net/minecraft/server/EntityWolf.java
@@ -58,10 +60,16 @@ legacy/1.13.2/api/com/destroystokyo/paper/loottable/LootableEntityInventory.java
 legacy/1.13.2/api/com/destroystokyo/paper/loottable/LootableInventory.java
 legacy/1.13.2/api/com/destroystokyo/paper/loottable/LootableInventoryReplenishEvent.java
 legacy/1.13.2/api/org/bukkit/OfflinePlayer.java
+legacy/1.13.2/api/org/bukkit/block/Block.java
 legacy/1.13.2/api/org/bukkit/command/CommandSender.java
 legacy/1.13.2/api/org/bukkit/command/defaults/PluginsCommand.java
+legacy/1.13.2/api/org/bukkit/entity/AreaEffectCloud.java
+legacy/1.13.2/api/org/bukkit/entity/HumanEntity.java
 legacy/1.13.2/api/org/bukkit/entity/TNTPrimed.java
+legacy/1.13.2/api/org/bukkit/event/entity/PlayerDeathEvent.java
+legacy/1.13.2/api/org/bukkit/event/player/AsyncPlayerPreLoginEvent.java
 legacy/1.13.2/api/org/bukkit/event/player/PlayerResourcePackStatusEvent.java
+legacy/1.13.2/api/org/bukkit/generator/ChunkGenerator.java
 legacy/1.13.2/api/org/bukkit/inventory/PlayerInventory.java
 legacy/1.13.2/api/org/bukkit/metadata/MetadataStoreBase.java
 legacy/1.13.2/api/org/bukkit/plugin/java/PluginClassLoader.java
@@ -119,6 +127,7 @@ legacy/1.14.4/api/com/destroystokyo/paper/event/player/PlayerHandshakeEvent.java
 legacy/1.14.4/api/com/destroystokyo/paper/event/server/ServerExceptionEvent.java
 legacy/1.14.4/api/org/bukkit/event/entity/PigZapEvent.java
 legacy/1.14.4/api/org/bukkit/event/player/PlayerItemConsumeEvent.java
+legacy/1.14.4/api/org/bukkit/event/player/PlayerLoginEvent.java
 legacy/1.14.4/server/org/bukkit/craftbukkit/scoreboard/CraftScoreboardManager.java
 legacy/1.14.4/transforms/net/minecraft/server/AttributeRanged.java
 legacy/1.14.4/transforms/net/minecraft/server/BlockDaylightDetector.java
@@ -244,6 +253,7 @@ legacy/api/com/destroystokyo/paper/util/SneakyThrow.java
 legacy/api/com/destroystokyo/paper/utils/CachedSizeConcurrentLinkedQueue.java
 legacy/api/com/destroystokyo/paper/utils/PaperPluginLogger.java
 legacy/api/com/destroystokyo/paper/utils/UnsafeUtils.java
+legacy/api/org/bukkit/NamespacedKey.java
 legacy/api/org/bukkit/Particle.java
 legacy/api/org/bukkit/WorldBorder.java
 legacy/api/org/bukkit/attribute/AttributeModifier.java
@@ -265,6 +275,7 @@ legacy/api/org/bukkit/entity/EnderDragon.java
 legacy/api/org/bukkit/entity/Enderman.java
 legacy/api/org/bukkit/entity/FallingBlock.java
 legacy/api/org/bukkit/entity/Guardian.java
+legacy/api/org/bukkit/entity/Horse.java
 legacy/api/org/bukkit/entity/Illusioner.java
 legacy/api/org/bukkit/entity/Item.java
 legacy/api/org/bukkit/entity/Llama.java
@@ -279,6 +290,7 @@ legacy/api/org/bukkit/entity/Vex.java
 legacy/api/org/bukkit/entity/Vindicator.java
 legacy/api/org/bukkit/entity/Witch.java
 legacy/api/org/bukkit/entity/Wither.java
+legacy/api/org/bukkit/entity/Zombie.java
 legacy/api/org/bukkit/entity/minecart/HopperMinecart.java
 legacy/api/org/bukkit/entity/minecart/StorageMinecart.java
 legacy/api/org/bukkit/event/Event.java
@@ -298,6 +310,7 @@ legacy/api/org/bukkit/event/server/TabCompleteEvent.java
 legacy/api/org/bukkit/event/vehicle/VehicleExitEvent.java
 legacy/api/org/bukkit/inventory/ArmoredHorseInventory.java
 legacy/api/org/bukkit/inventory/HorseInventory.java
+legacy/api/org/bukkit/inventory/ItemFactory.java
 legacy/api/org/bukkit/inventory/LlamaInventory.java
 legacy/api/org/bukkit/inventory/SaddledHorseInventory.java
 legacy/api/org/bukkit/inventory/ShapedRecipe.java
@@ -528,10 +541,12 @@ legacy/transforms/net/minecraft/server/PersistentScoreboard.java
 legacy/transforms/net/minecraft/server/PotionUtil.java
 legacy/transforms/net/minecraft/server/PropertyManager.java
 legacy/transforms/net/minecraft/server/RandomPositionGenerator.java
+legacy/transforms/net/minecraft/server/RecipeFireworksStar.java
 legacy/transforms/net/minecraft/server/RecipeItemStack.java
 legacy/transforms/net/minecraft/server/RegistryBlockID.java
 legacy/transforms/net/minecraft/server/RegistryID.java
 legacy/transforms/net/minecraft/server/RemoteStatusListener.java
+legacy/transforms/net/minecraft/server/RemoteStatusReply.java
 legacy/transforms/net/minecraft/server/ServerPing.java
 legacy/transforms/net/minecraft/server/ShapedRecipes.java
 legacy/transforms/net/minecraft/server/TagsServer.java

@@ -32,7 +32,20 @@ public final class RandomizableContainerBlockEntity implements SourceMixin {
                     //this.lootTable = null; // Paper
                     this.lootableData.processRefill(player); // Paper
         """);
-        source.replace("before RandomizableContainerBlockEntity/isEmpty()/return", "tail RandomizableContainerBlockEntity/isEmpty()", """
+        source.replace("before RandomizableContainerBlockEntity/isEmpty()/return", "tail RandomizableContainerBlockEntity/isEmpty()",
+        //? if >= 1.19.4 {
+            """
+                // Paper start
+                for (final ItemStack itemStack : this.getItems()) {
+                    if (!itemStack.isEmpty()) {
+                        return false;
+                    }
+                }
+                return true;
+                // Paper end
+        """);
+        //?} else {
+        /*    """
                 // Paper start
                 for (ItemStack itemStack : this.getItems()) {
                     if (!itemStack.isEmpty()) {
@@ -42,8 +55,16 @@ public final class RandomizableContainerBlockEntity implements SourceMixin {
                 // Paper end
                 return true;
         """);
-        source.replace("after RandomizableContainerBlockEntity/getItem(int)/slot", "before RandomizableContainerBlockEntity/getItem(int)/return", """
+        *///?}
+        source.replace("after RandomizableContainerBlockEntity/getItem(int)/slot", "before RandomizableContainerBlockEntity/getItem(int)/return",
+        //? if >= 1.19.4 {
+            """
+                if (slot == 0) this.unpackLootTable((Player)null); // Paper
+        """);
+        //?} else {
+        /*    """
                 if (slot == 0) this.unpackLootTable((Player) null); // Paper
         """);
+        *///?}
     }
 }

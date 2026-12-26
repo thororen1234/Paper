@@ -134,7 +134,11 @@ public class SimpleCommandMap implements CommandMap {
      */
     @Override
     public boolean dispatch(@NotNull CommandSender sender, @NotNull String commandLine) throws CommandException {
-        String[] args = commandLine.split(" ");
+        //? if >= 1.17.1 {
+        String[] args = org.apache.commons.lang3.StringUtils.split(commandLine, ' '); // Paper - fix adjacent spaces (from console/plugins) causing empty array elements
+        //?} else {
+        /*String[] args = commandLine.split(" ");
+        *///?}
 
         if (args.length == 0) {
             return false;

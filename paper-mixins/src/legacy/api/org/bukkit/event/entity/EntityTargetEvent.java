@@ -154,19 +154,34 @@ public class EntityTargetEvent extends EntityEvent implements Cancellable {
          * When a raiding entity selects the same target as one of its compatriots.
          */
         FOLLOW_LEADER,
+        //? if >= 1.19.4 {
         /**
          * When another entity tempts this entity by having a desired item such
-         * as wheat in it's hand.
+         * as wheat in its hand.
          */
         TEMPT,
+        //?} else {
+        /*/^*
+         * When another entity tempts this entity by having a desired item such
+         * as wheat in it's hand.
+         ^/
+        TEMPT,
+        *///?}
         /**
          * When the target is in a different dimension
          */
         TARGET_OTHER_LEVEL, // Paper
+        //? if >= 1.19.4 {
         /**
-         * When the target is in creative or spectator mode, or the gamemode is peaceful, or other reasons
+         * When the target is in creative or spectator gamemode, or the difficulty is peaceful, or other reasons
          */
         TARGET_INVALID, // Paper
+        //?} else {
+        /*/^*
+         * When the target is in creative or spectator mode, or the gamemode is peaceful, or other reasons
+         ^/
+        TARGET_INVALID, // Paper
+        *///?}
         /**
          * A currently unknown reason for the entity changing target.
          */

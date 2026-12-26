@@ -9,10 +9,13 @@ legacy/1.17.1/server/org/spigotmc/RestartCommand.java
 legacy/1.18.2/server/com/destroystokyo/paper/antixray/ChunkPacketBlockController.java
 legacy/1.20.4/server/org/spigotmc/WatchdogThread.java
 legacy/1.20.4/transforms/net/minecraft/world/entity/projectile/ThrownTrident.java
+legacy/1.20.4/transforms/net/minecraft/world/level/block/CakeBlock.java
 legacy/1.20.4/transforms/net/minecraft/world/level/border/WorldBorder.java
 legacy/1.20.4/transforms/net/minecraft/world/level/chunk/ProtoChunk.java
+legacy/1.20.6/api/org/bukkit/TreeType.java
 legacy/1.20.6/server/org/spigotmc/SpigotWorldConfig.java
 legacy/1.20.6/transforms/net/minecraft/world/entity/monster/Spider.java
+legacy/1.20.6/transforms/net/minecraft/world/item/CrossbowItem.java
 legacy/1.21.1/server/ca/spottedleaf/dataconverter/minecraft/MCVersions.java
 legacy/1.21.1/server/org/bukkit/craftbukkit/Main.java
 legacy/1.21.1/transforms/com/mojang/brigadier/tree/CommandNode.java
@@ -33,12 +36,16 @@ legacy/1.21.1/transforms/net/minecraft/world/level/EntityGetter.java
 legacy/1.21.1/transforms/net/minecraft/world/level/block/BaseFireBlock.java
 legacy/1.21.1/transforms/net/minecraft/world/level/block/EndPortalBlock.java
 legacy/1.21.1/transforms/net/minecraft/world/level/block/FireBlock.java
+legacy/1.21.1/transforms/net/minecraft/world/level/block/LecternBlock.java
 legacy/1.21.1/transforms/net/minecraft/world/level/block/NetherPortalBlock.java
 legacy/1.21.1/transforms/net/minecraft/world/level/block/entity/BrewingStandBlockEntity.java
 legacy/1.21.1/transforms/net/minecraft/world/level/levelgen/structure/StructureCheck.java
 legacy/1.21.1/transforms/net/minecraft/world/phys/shapes/ArrayVoxelShape.java
+legacy/1.21.3/server/ca/spottedleaf/dataconverter/minecraft/MCVersionRegistry.java
 legacy/1.21.3/server/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java
+legacy/1.21.3/transforms/net/minecraft/core/MappedRegistry.java
 legacy/1.21.3/transforms/net/minecraft/core/registries/BuiltInRegistries.java
+legacy/1.21.3/transforms/net/minecraft/network/syncher/SynchedEntityData.java
 legacy/1.21.3/transforms/net/minecraft/server/commands/BanPlayerCommands.java
 legacy/1.21.3/transforms/net/minecraft/server/level/ThreadedLevelLightEngine.java
 legacy/1.21.3/transforms/net/minecraft/util/SortedArraySet.java
@@ -64,8 +71,10 @@ legacy/1.21.3/transforms/net/minecraft/world/level/material/FluidState.java
 legacy/1.21.3/transforms/net/minecraft/world/level/redstone/CollectingNeighborUpdater.java
 legacy/1.21.3/transforms/net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape.java
 legacy/1.21.3/transforms/net/minecraft/world/ticks/LevelChunkTicks.java
+legacy/api/org/bukkit/EntityEffect.java
 legacy/api/org/bukkit/MinecraftExperimental.java
 legacy/api/org/bukkit/entity/minecart/ExplosiveMinecart.java
+legacy/api/org/bukkit/inventory/meta/trim/TrimMaterial.java
 legacy/resources/paper.mixins.json
 legacy/server/alternate/current/wire/LevelHelper.java
 legacy/server/alternate/current/wire/WireNode.java
@@ -76,11 +85,13 @@ legacy/server/ca/spottedleaf/concurrentutil/function/BiLongObjectConsumer.java
 legacy/server/ca/spottedleaf/concurrentutil/lock/ReentrantAreaLock.java
 legacy/server/ca/spottedleaf/concurrentutil/map/SWMRHashTable.java
 legacy/server/ca/spottedleaf/concurrentutil/map/SWMRLong2ObjectHashTable.java
+legacy/server/ca/spottedleaf/concurrentutil/scheduler/SchedulerThreadPool.java
 legacy/server/ca/spottedleaf/concurrentutil/set/LinkedSortedSet.java
 legacy/server/ca/spottedleaf/concurrentutil/util/CollectionUtil.java
 legacy/server/ca/spottedleaf/concurrentutil/util/ConcurrentUtil.java
 legacy/server/ca/spottedleaf/concurrentutil/util/HashUtil.java
 legacy/server/ca/spottedleaf/concurrentutil/util/IntPairUtil.java
+legacy/server/ca/spottedleaf/concurrentutil/util/IntegerUtil.java
 legacy/server/ca/spottedleaf/concurrentutil/util/ThrowUtil.java
 legacy/server/ca/spottedleaf/concurrentutil/util/TimeUtil.java
 legacy/server/ca/spottedleaf/concurrentutil/util/Validate.java
@@ -388,6 +399,8 @@ legacy/server/ca/spottedleaf/moonrise/patches/starlight/util/SaveUtil.java
 legacy/server/com/destroystokyo/paper/antixray/ChunkPacketBlockControllerAntiXray.java
 legacy/server/io/papermc/paper/command/subcommands/ChunkDebugCommand.java
 legacy/server/io/papermc/paper/command/subcommands/FixLightCommand.java
+legacy/server/io/papermc/paper/inventory/recipe/ItemOrExact.java
+legacy/server/io/papermc/paper/inventory/recipe/StackedContentsExtrasMap.java
 legacy/server/io/papermc/paper/registry/PaperRegistryBuilder.java
 legacy/server/io/papermc/paper/registry/PaperRegistryListenerManager.java
 legacy/server/io/papermc/paper/registry/WritableCraftRegistry.java
@@ -458,6 +471,7 @@ legacy/transforms/net/minecraft/network/protocol/game/ClientboundBlockEntityData
 legacy/transforms/net/minecraft/network/protocol/game/ClientboundChunksBiomesPacket.java
 legacy/transforms/net/minecraft/network/protocol/game/ClientboundContainerSetContentPacket.java
 legacy/transforms/net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket.java
+legacy/transforms/net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket.java
 legacy/transforms/net/minecraft/network/protocol/game/ClientboundSectionBlocksUpdatePacket.java
 legacy/transforms/net/minecraft/network/protocol/game/ClientboundSetEntityDataPacket.java
 legacy/transforms/net/minecraft/network/protocol/game/ClientboundSetEquipmentPacket.java
@@ -475,6 +489,7 @@ legacy/transforms/net/minecraft/server/ReloadableServerResources.java
 legacy/transforms/net/minecraft/server/ServerAdvancementManager.java
 legacy/transforms/net/minecraft/server/ServerFunctionLibrary.java
 legacy/transforms/net/minecraft/server/ServerFunctionManager.java
+legacy/transforms/net/minecraft/server/ServerScoreboard.java
 legacy/transforms/net/minecraft/server/WorldLoader.java
 legacy/transforms/net/minecraft/server/commands/BanIpCommands.java
 legacy/transforms/net/minecraft/server/commands/DeOpCommands.java
@@ -502,6 +517,7 @@ legacy/transforms/net/minecraft/server/network/ServerStatusPacketListenerImpl.ja
 legacy/transforms/net/minecraft/server/packs/PathPackResources.java
 legacy/transforms/net/minecraft/server/packs/VanillaPackResourcesBuilder.java
 legacy/transforms/net/minecraft/server/packs/repository/ServerPacksSource.java
+legacy/transforms/net/minecraft/server/players/GameProfileCache.java
 legacy/transforms/net/minecraft/server/players/OldUsersConverter.java
 legacy/transforms/net/minecraft/server/players/StoredUserList.java
 legacy/transforms/net/minecraft/server/players/UserWhiteList.java
@@ -536,6 +552,7 @@ legacy/transforms/net/minecraft/world/entity/ai/behavior/ShufflingList.java
 legacy/transforms/net/minecraft/world/entity/ai/behavior/SleepInBed.java
 legacy/transforms/net/minecraft/world/entity/ai/behavior/VillagerGoalPackages.java
 legacy/transforms/net/minecraft/world/entity/ai/goal/BreakDoorGoal.java
+legacy/transforms/net/minecraft/world/entity/ai/goal/EatBlockGoal.java
 legacy/transforms/net/minecraft/world/entity/ai/goal/FloatGoal.java
 legacy/transforms/net/minecraft/world/entity/ai/goal/FollowOwnerGoal.java
 legacy/transforms/net/minecraft/world/entity/ai/goal/Goal.java
@@ -615,6 +632,7 @@ legacy/transforms/net/minecraft/world/inventory/ResultContainer.java
 legacy/transforms/net/minecraft/world/inventory/ResultSlot.java
 legacy/transforms/net/minecraft/world/item/ArmorStandItem.java
 legacy/transforms/net/minecraft/world/item/BucketItem.java
+legacy/transforms/net/minecraft/world/item/EnderEyeItem.java
 legacy/transforms/net/minecraft/world/item/FishingRodItem.java
 legacy/transforms/net/minecraft/world/item/HoneycombItem.java
 legacy/transforms/net/minecraft/world/item/ItemUtils.java
@@ -678,6 +696,7 @@ legacy/transforms/net/minecraft/world/level/block/SmokerBlock.java
 legacy/transforms/net/minecraft/world/level/block/SnifferEggBlock.java
 legacy/transforms/net/minecraft/world/level/block/SpongeBlock.java
 legacy/transforms/net/minecraft/world/level/block/SugarCaneBlock.java
+legacy/transforms/net/minecraft/world/level/block/TargetBlock.java
 legacy/transforms/net/minecraft/world/level/block/TrapDoorBlock.java
 legacy/transforms/net/minecraft/world/level/block/TurtleEggBlock.java
 legacy/transforms/net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java

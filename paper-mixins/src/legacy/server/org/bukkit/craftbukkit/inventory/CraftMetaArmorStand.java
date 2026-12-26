@@ -2,10 +2,18 @@ package org.bukkit.craftbukkit.inventory;
 
 import com.google.common.collect.ImmutableMap.Builder;
 import java.util.Map;
-import net.minecraft.server.NBTBase;
+//? if >= 1.16.5 {
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTTagCompound;
+//?} else {
+/*import net.minecraft.server.NBTBase;
 import net.minecraft.server.NBTTagCompound;
+*///?}
 import org.bukkit.Material;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
+//? if >= 1.16.5 {
+import org.bukkit.craftbukkit.inventory.CraftMetaItem.ItemMetaKey;
+//?}
 
 @DelegateDeserialization(CraftMetaItem.SerializableMeta.class)
 public class CraftMetaArmorStand extends CraftMetaItem implements com.destroystokyo.paper.inventory.meta.ArmorStandMeta { // Paper
@@ -29,18 +37,33 @@ public class CraftMetaArmorStand extends CraftMetaItem implements com.destroysto
     CraftMetaArmorStand(CraftMetaItem meta) {
         super(meta);
 
-        // Paper start
+        //? if < 1.16.5 {
+        /*// Paper start
+        *///?}
         if (!(meta instanceof CraftMetaArmorStand)) {
             return;
         }
 
-        CraftMetaArmorStand standMeta = (CraftMetaArmorStand) meta;
+        //? if >= 1.16.5 {
+        CraftMetaArmorStand armorStand = (CraftMetaArmorStand) meta;
+        // Paper start
+        this.invisible = armorStand.invisible;
+        this.noBasePlate = armorStand.noBasePlate;
+        this.showArms = armorStand.showArms;
+        this.small = armorStand.small;
+        this.marker = armorStand.marker;
+        //?} else {
+        /*CraftMetaArmorStand standMeta = (CraftMetaArmorStand) meta;
         this.invisible = standMeta.invisible;
         this.noBasePlate = standMeta.noBasePlate;
         this.showArms = standMeta.showArms;
         this.small = standMeta.small;
         this.marker = standMeta.marker;
+        *///?}
         // Paper end
+        //? if >= 1.16.5 {
+        this.entityTag = armorStand.entityTag;
+        //?}
     }
 
     CraftMetaArmorStand(NBTTagCompound tag) {

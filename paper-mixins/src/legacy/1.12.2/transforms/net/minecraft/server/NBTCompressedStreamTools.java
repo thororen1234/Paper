@@ -7,6 +7,14 @@ public final class NBTCompressedStreamTools implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.15.2 {
+        source.insert("before NBTCompressedStreamTools/a(InputStream)", """
+            public static NBTTagCompound readNBT(InputStream inputstream) throws IOException { return a(inputstream); } // Paper - OBFHELPER
+        """);
+        source.insert("before NBTCompressedStreamTools/a(NBTTagCompound, OutputStream)", """
+            public static void writeNBT(NBTTagCompound nbttagcompound, OutputStream outputstream) throws IOException { a(nbttagcompound, outputstream); } // Paper - OBFHELPER
+        """);
+        //?}
         source.insert("before NBTCompressedStreamTools/a(DataInputStream)", """
             public static NBTTagCompound readNBT(DataInputStream datainputstream) throws IOException { return a(datainputstream); } // Paper - OBFHELPER
         """);

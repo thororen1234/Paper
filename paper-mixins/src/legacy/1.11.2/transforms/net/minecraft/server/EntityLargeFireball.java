@@ -17,7 +17,21 @@ public final class EntityLargeFireball implements SourceMixin {
         source.insert("tail EntityLargeFireball/<init>(World, EntityLiving, double, double, double)", """
                 isIncendiary = this.world.getGameRules().getBoolean("mobGriefing"); // CraftBukkit
         """);
-        source.replace("EntityLargeFireball/a(MovingObjectPosition)/type_cast", """
+        source.replace("EntityLargeFireball/a(MovingObjectPosition)/type_cast",
+        //? if >= 1.13.2 {
+            """
+                    // CraftBukkit start - fire ExplosionPrimeEvent
+                    ExplosionPrimeEvent event = new ExplosionPrimeEvent((org.bukkit.entity.Explosive) this.getBukkitEntity());
+                    this.world.getServer().getPluginManager().callEvent(event);
+
+                    if (!event.isCancelled()) {
+                        // give 'this' instead of (Entity) null so we know what causes the damage
+                        this.world.createExplosion(this, this.locX, this.locY, this.locZ, event.getRadius(), event.getFire(), isIncendiary);
+                    }
+                    // CraftBukkit end
+        """);
+        //?} else {
+        /*    """
                     // CraftBukkit start - fire ExplosionPrimeEvent
                     ExplosionPrimeEvent event = new ExplosionPrimeEvent((org.bukkit.entity.Explosive) org.bukkit.craftbukkit.entity.CraftEntity.getEntity(this.world.getServer(), this));
                     this.world.getServer().getPluginManager().callEvent(event);
@@ -28,6 +42,7 @@ public final class EntityLargeFireball implements SourceMixin {
                     }
                     // CraftBukkit end
         """);
+        *///?}
         source.replace("after EntityLargeFireball/a(NBTTagCompound)/int_literal", "after EntityLargeFireball/a(NBTTagCompound)/assignment", """
                     // CraftBukkit - set bukkitYield when setting explosionpower
                     bukkitYield = this.yield = nbttagcompound.getInt("ExplosionPower");

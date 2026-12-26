@@ -14,20 +14,34 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.slf4j.Logger;
 
+//? if >= 1.21.3 {
 // note: keep in-sync with SerializableChunkDataMixin
 public final class SaveUtil {
+//?} else {
+/*public final class SaveUtil {
+*///?}
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    //? if >= 1.21.3 {
     public static final int STARLIGHT_LIGHT_VERSION = 9;
+    //?} else {
+    /*private static final int STARLIGHT_LIGHT_VERSION = 9;
+    *///?}
 
     public static int getLightVersion() {
         return STARLIGHT_LIGHT_VERSION;
     }
 
+    //? if >= 1.21.3 {
     public static final String BLOCKLIGHT_STATE_TAG = "starlight.blocklight_state";
     public static final String SKYLIGHT_STATE_TAG = "starlight.skylight_state";
     public static final String STARLIGHT_VERSION_TAG = "starlight.light_version";
+    //?} else {
+    /*private static final String BLOCKLIGHT_STATE_TAG = "starlight.blocklight_state";
+    private static final String SKYLIGHT_STATE_TAG = "starlight.skylight_state";
+    private static final String STARLIGHT_VERSION_TAG = "starlight.light_version";
+    *///?}
 
     public static void saveLightHook(final Level world, final ChunkAccess chunk, final CompoundTag nbt) {
         try {

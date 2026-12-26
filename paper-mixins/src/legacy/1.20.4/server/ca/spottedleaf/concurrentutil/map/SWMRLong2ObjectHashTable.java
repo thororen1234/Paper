@@ -86,12 +86,21 @@ public class SWMRLong2ObjectHashTable<V> {
         this(capacity, DEFAULT_LOAD_FACTOR);
     }
 
+    //? if >= 1.20.4 {
     /**
      * Constructs this map with the specified capacity and load factor.
      * @param capacity specified capacity, > 0
      * @param loadFactor specified load factor, > 0 and finite
      */
     public SWMRLong2ObjectHashTable(final int capacity, final float loadFactor) {
+    //?} else {
+    /*/^*
+     * Constructs this map with the specified capacity and load factor.
+     * @param capacity specified capacity, > 0
+     * @param loadFactor specified load factor, > 0 && finite
+     ^/
+    public SWMRLong2ObjectHashTable(final int capacity, final float loadFactor) {
+    *///?}
         final int tableSize = getCapacityFor(capacity);
 
         if (loadFactor <= 0.0 || !Float.isFinite(loadFactor)) {
@@ -132,6 +141,7 @@ public class SWMRLong2ObjectHashTable<V> {
         this(capacity, DEFAULT_LOAD_FACTOR, other);
     }
 
+    //? if >= 1.20.4 {
     /**
      * Constructs this map with a min capacity of the specified capacity or the specified map's size, whichever is larger, and
      * with the specified load factor.
@@ -141,6 +151,17 @@ public class SWMRLong2ObjectHashTable<V> {
      * @param other The specified map.
      */
     public SWMRLong2ObjectHashTable(final int capacity, final float loadFactor, final SWMRLong2ObjectHashTable<V> other) {
+    //?} else {
+    /*/^*
+     * Constructs this map with a min capacity of the specified capacity or the specified map's size, whichever is larger, and
+     * with the specified load factor.
+     * All of the specified map's entries are copied into this map.
+     * @param capacity specified capacity, > 0
+     * @param loadFactor specified load factor, > 0 && finite
+     * @param other The specified map.
+     ^/
+    public SWMRLong2ObjectHashTable(final int capacity, final float loadFactor, final SWMRLong2ObjectHashTable<V> other) {
+    *///?}
         this(Math.max(Validate.notNull(other, "Null map").size(), capacity), loadFactor);
         this.putAll(other);
     }

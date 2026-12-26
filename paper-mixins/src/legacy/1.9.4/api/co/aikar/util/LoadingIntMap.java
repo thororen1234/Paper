@@ -55,11 +55,20 @@ public class LoadingIntMap<V> extends Int2ObjectOpenHashMap<V> {
         return res;
     }
 
+    //? if >= 1.12.2 {
     /**
      * Due to java stuff, you will need to cast it to (Function) for some cases
-     * @param <T>
+     *
+     * @param <T> Type
      */
     public abstract static class Feeder <T> implements Function<T, T> {
+    //?} else {
+    /*/^*
+     * Due to java stuff, you will need to cast it to (Function) for some cases
+     * @param <T>
+     ^/
+    public abstract static class Feeder <T> implements Function<T, T> {
+    *///?}
         @Override
         public T apply(Object input) {
             return apply();

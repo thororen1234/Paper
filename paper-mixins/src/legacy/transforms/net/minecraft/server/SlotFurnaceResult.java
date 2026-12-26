@@ -14,6 +14,11 @@ public final class SlotFurnaceResult implements SourceMixin {
         import org.bukkit.event.inventory.FurnaceExtractEvent;
         // CraftBukkit end
         """);
+        //? if >= 1.12.2 {
+        source.replace("SlotFurnaceResult/a", """
+            private final EntityHuman a;public EntityHuman getPlayer() { return a; } // Paper OBFHELPER
+        """);
+        //?}
         source.insert("before SlotFurnaceResult/c(ItemStack)/while_loop", """
                     // CraftBukkit start - fire FurnaceExtractEvent
                     Player player = (Player) a.getBukkitEntity();
@@ -28,5 +33,10 @@ public final class SlotFurnaceResult implements SourceMixin {
                     // CraftBukkit end
 
         """);
+        //? if >= 1.12.2 {
+        source.replace("SlotFurnaceResult/c(ItemStack)/plus", """
+                        this.a.world.addEntity(new EntityExperienceOrb(this.a.world, this.a.locX, this.a.locY + 0.5D, this.a.locZ + 0.5D, j, org.bukkit.entity.ExperienceOrb.SpawnReason.FURNACE, getPlayer())); // Paper
+        """);
+        //?}
     }
 }

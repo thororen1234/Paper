@@ -1,0 +1,69 @@
+package io.papermc.paper.transforms.net.minecraft.server;
+
+import io.papermc.paper.structural.Source;
+import io.papermc.paper.structural.SourceMixin;
+
+public final class EntityVillager implements SourceMixin {
+
+    @Override
+    public void apply(final Source source) {
+        source.insert("after use javax", """
+        // CraftBukkit start
+        import org.bukkit.Bukkit;
+        import org.bukkit.craftbukkit.entity.CraftVillager;
+        import org.bukkit.craftbukkit.inventory.CraftMerchantRecipe;
+        import org.bukkit.entity.Villager;
+        import org.bukkit.event.entity.VillagerAcquireTradeEvent;
+        import org.bukkit.event.entity.VillagerReplenishTradeEvent;
+        // CraftBukkit end
+        """);
+        source.replace("after EntityVillager/<init>(World, int)/call super", "after EntityVillager/<init>(World, int)/assignment", """
+                this.inventory = new InventorySubcontainer("Items", false, 8, (CraftVillager) this.getBukkitEntity()); // CraftBukkit add argument
+        """);
+        source.replace("after EntityVillager/M()/call h", "after EntityVillager/M()/plus [2/2]", """
+                                    // CraftBukkit start
+                                    int bonus = this.random.nextInt(6) + this.random.nextInt(6) + 2;
+                                    VillagerReplenishTradeEvent event = new VillagerReplenishTradeEvent((Villager) this.getBukkitEntity(), merchantrecipe.asBukkit(), bonus);
+                                    Bukkit.getPluginManager().callEvent(event);
+                                    if (!event.isCancelled()) {
+                                        merchantrecipe.a(event.getBonus());
+                                    }
+                                    // CraftBukkit end
+        """);
+        source.replace(
+            //? if >= 1.10.2 {
+            "EntityVillager/dp()/call a",
+            //?} else {
+            /*"EntityVillager/dl()/call a",
+            *///?}
+            """
+                        // CraftBukkit start
+                        // this is a hack. this must be done because otherwise, if
+                        // mojang adds a new type of villager merchant option, it will need to
+                        // have event handling added manually. this is better than having to do that.
+                        MerchantRecipeList list = new MerchantRecipeList();
+                        entityvillager_imerchantrecipeoption.a(list, this.random);
+                        for (MerchantRecipe recipe : list) {
+                            VillagerAcquireTradeEvent event = new VillagerAcquireTradeEvent((Villager) getBukkitEntity(), recipe.asBukkit());
+                            Bukkit.getPluginManager().callEvent(event);
+                            if (!event.isCancelled()) {
+                                this.trades.add(CraftMerchantRecipe.fromBukkit(event.getRecipe()).toMinecraft());
+                            }
+                        }
+                        // CraftBukkit end
+        """);
+        //? if >= 1.10.2 {
+        source.insert("before EntityVillager/onLightningStrike(EntityLightning)/call setPositionRotation", """
+                    // Paper start
+                    if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityZapEvent(this, entitylightning, entitywitch).isCancelled()) {
+                        return;
+                    }
+                    // Paper end
+
+        """);
+        source.replace("before EntityVillager/onLightningStrike(EntityLightning)/call addEntity", "before EntityVillager/onLightningStrike(EntityLightning)/call die", """
+                    this.world.addEntity(entitywitch, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.LIGHTNING); // Paper - Added lightning spawn reason for this entity
+        """);
+        //?}
+    }
+}

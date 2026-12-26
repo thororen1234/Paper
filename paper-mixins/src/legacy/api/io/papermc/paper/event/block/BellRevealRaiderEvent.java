@@ -8,9 +8,17 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.block.BlockEvent;
 import org.jetbrains.annotations.NotNull;
 
+//? if >= 1.19.4 {
 /**
  * Called when a {@link org.bukkit.entity.Raider} is revealed by a bell.
+ * @deprecated use {@link org.bukkit.event.block.BellResonateEvent}
  */
+@Deprecated
+//?} else {
+/*/^*
+ * Called when a {@link org.bukkit.entity.Raider} is revealed by a bell.
+ ^/
+*///?}
 public class BellRevealRaiderEvent extends BlockEvent implements Cancellable {
     private static final HandlerList handlers = new HandlerList();
 

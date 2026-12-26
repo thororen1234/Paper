@@ -4,12 +4,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.player.PlayerEvent;
 
+//? if >= 1.12.2 {
 /**
  * Called when the locale of the player is changed.
  *
  * @deprecated Replaced by {@link org.bukkit.event.player.PlayerLocaleChangeEvent} upstream
  */
 @Deprecated
+//?} else {
+/*/^*
+ * Called when the locale of the player is changed.
+ ^/
+*///?}
 public class PlayerLocaleChangeEvent extends PlayerEvent {
     private static final HandlerList handlers = new HandlerList();
     private final String oldLocale;

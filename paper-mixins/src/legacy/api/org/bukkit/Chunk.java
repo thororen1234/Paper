@@ -1,17 +1,27 @@
 package org.bukkit;
 
 import java.util.Collection;
+//? if >= 1.16.5 {
+import java.util.function.Predicate;
+//?}
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
+//? if >= 1.16.5 {
+import org.bukkit.persistence.PersistentDataHolder;
+//?}
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Represents a chunk of blocks
  */
-public interface Chunk {
+//? if >= 1.16.5 {
+public interface Chunk extends PersistentDataHolder {
+//?} else {
+/*public interface Chunk {
+*///?}
 
     /**
      * Gets the X-coordinate of this chunk
@@ -121,6 +131,17 @@ public interface Chunk {
      */
     @NotNull
     BlockState[] getTileEntities(boolean useSnapshot);
+    //? if >= 1.16.5 {
+    /**
+     * Get a list of all tile entities that match a given predicate in the chunk.
+     *
+     * @param blockPredicate The predicate of blocks to return tile entities for
+     * @param useSnapshot Take snapshots or direct references
+     * @return The tile entities.
+     */
+    @NotNull
+    Collection<BlockState> getTileEntities(@NotNull Predicate<Block> blockPredicate, boolean useSnapshot);
+    //?}
     // Paper end
 
     /**

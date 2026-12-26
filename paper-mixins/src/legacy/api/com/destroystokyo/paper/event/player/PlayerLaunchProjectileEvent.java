@@ -8,10 +8,21 @@ import org.bukkit.event.player.PlayerEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
+//? if >= 1.19.4 {
 /**
- * Called when a player shoots a projectile
+ * Called when a player shoots a projectile.
+ * <p>
+ * Notably this event is not called for arrows as the player does not launch them, rather shoots them with the help
+ * of a bow or crossbow. A plugin may listen to {@link org.bukkit.event.entity.EntityShootBowEvent} for these actions
+ * instead.
  */
 public class PlayerLaunchProjectileEvent extends PlayerEvent implements Cancellable {
+//?} else {
+/*/^*
+ * Called when a player shoots a projectile
+ ^/
+public class PlayerLaunchProjectileEvent extends PlayerEvent implements Cancellable {
+*///?}
     private static final HandlerList handlers = new HandlerList();
     @NotNull private final Projectile projectile;
     @NotNull private final ItemStack itemStack;

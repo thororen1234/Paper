@@ -129,6 +129,7 @@ public interface ItemFactory {
     @NotNull
     Color getDefaultLeatherColor();
 
+    //? if >= 1.14.4 {
     /**
      * Apply a material change for an item meta. Do not use under any
      * circumstances.
@@ -140,6 +141,19 @@ public interface ItemFactory {
      * @deprecated for internal use only
      */
     @Deprecated
+    //?} else {
+    /*/^*
+     * Apply a material change for an item meta. Do not use under any
+     * circumstances.
+     *
+     * @param meta meta
+     * @param material material
+     * @return updated material
+     * @throws IllegalArgumentException exception
+     * @deprecated for internal use only
+     ^/
+    @Deprecated
+    *///?}
     @NotNull
     Material updateMaterial(@NotNull final ItemMeta meta, @NotNull final Material material) throws IllegalArgumentException;
     // Paper start

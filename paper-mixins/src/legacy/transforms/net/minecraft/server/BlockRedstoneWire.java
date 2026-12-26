@@ -40,7 +40,22 @@ public final class BlockRedstoneWire implements SourceMixin {
 
 
         """);
-        source.insert("before BlockRedstoneWire/b(World, BlockPosition)/array_type", """
+        source.insert("before BlockRedstoneWire/b(World, BlockPosition)/array_type",
+        //? if >= 1.11.2 {
+            """
+                    if (world.paperConfig.oldCannonBehaviors) {
+                        world.applyPhysics(blockposition.shift(EnumDirection.WEST), this, false);
+                        world.applyPhysics(blockposition.shift(EnumDirection.EAST), this, false);
+                        world.applyPhysics(blockposition.shift(EnumDirection.NORTH), this, false);
+                        world.applyPhysics(blockposition.shift(EnumDirection.SOUTH), this, false);
+                        world.applyPhysics(blockposition.shift(EnumDirection.DOWN), this, false);
+                        world.applyPhysics(blockposition.shift(EnumDirection.UP), this, false);
+                        return;
+                    }
+                    // Paper end
+        """);
+        //?} else {
+        /*    """
                     // Paper start - Old TNT cannon behaviors
                     if (world.paperConfig.oldCannonBehaviors) {
                         world.applyPhysics(blockposition.shift(EnumDirection.WEST), this);
@@ -53,5 +68,6 @@ public final class BlockRedstoneWire implements SourceMixin {
                     }
                     // Paper end
         """);
+        *///?}
     }
 }

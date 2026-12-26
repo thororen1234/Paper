@@ -1,16 +1,21 @@
 legacy/1.10.2/api/co/aikar/timings/TimingHistoryEntry.java
+legacy/1.14.4/transforms/net/minecraft/server/MobEffectList.java
 legacy/1.8.8/api/co/aikar/timings/FullServerTickHandler.java
 legacy/1.8.8/api/co/aikar/timings/TimingData.java
+legacy/1.8.8/server/org/bukkit/craftbukkit/entity/CraftArrow.java
 legacy/1.8.8/transforms/net/minecraft/server/BlockCake.java
 legacy/1.8.8/transforms/net/minecraft/server/BlockMinecartDetector.java
 legacy/1.8.8/transforms/net/minecraft/server/BlockPressurePlateAbstract.java
 legacy/1.8.8/transforms/net/minecraft/server/DispenseBehaviorProjectile.java
 legacy/1.8.8/transforms/net/minecraft/server/EntityPig.java
+legacy/1.8.8/transforms/net/minecraft/server/EntitySlime.java
 legacy/1.8.8/transforms/net/minecraft/server/FoodMetaData.java
 legacy/1.8.8/transforms/net/minecraft/server/InventoryEnderChest.java
 legacy/1.8.8/transforms/net/minecraft/server/ItemMinecart.java
+legacy/1.8.8/transforms/net/minecraft/server/ItemSkull.java
 legacy/1.8.8/transforms/net/minecraft/server/PathfinderGoalMakeLove.java
 legacy/1.8.8/transforms/net/minecraft/server/ShapedRecipes.java
+legacy/1.8.8/transforms/net/minecraft/server/TileEntityFurnace.java
 legacy/1.9.4/api/co/aikar/timings/NullTimingHandler.java
 legacy/1.9.4/api/co/aikar/timings/Timing.java
 legacy/1.9.4/api/co/aikar/timings/TimingsManager.java
@@ -36,6 +41,7 @@ legacy/api/org/bukkit/conversations/BooleanPrompt.java
 legacy/api/org/bukkit/conversations/Conversation.java
 legacy/api/org/bukkit/conversations/ConversationContext.java
 legacy/api/org/bukkit/entity/LightningStrike.java
+legacy/api/org/bukkit/entity/TNTPrimed.java
 legacy/api/org/bukkit/event/entity/EntitySpawnEvent.java
 legacy/api/org/bukkit/event/entity/ItemSpawnEvent.java
 legacy/api/org/bukkit/event/entity/SpawnerSpawnEvent.java
@@ -102,6 +108,7 @@ legacy/transforms/net/minecraft/server/BlockPortal.java
 legacy/transforms/net/minecraft/server/BlockRedstoneLamp.java
 legacy/transforms/net/minecraft/server/BlockSnow.java
 legacy/transforms/net/minecraft/server/BlockStationary.java
+legacy/transforms/net/minecraft/server/BlockStem.java
 legacy/transforms/net/minecraft/server/ChatBaseComponent.java
 legacy/transforms/net/minecraft/server/ChatModifier.java
 legacy/transforms/net/minecraft/server/CommandDispatcher.java
@@ -123,6 +130,7 @@ legacy/transforms/net/minecraft/server/EntityCreature.java
 legacy/transforms/net/minecraft/server/EntityDamageSourceIndirect.java
 legacy/transforms/net/minecraft/server/EntityEgg.java
 legacy/transforms/net/minecraft/server/EntityExperienceOrb.java
+legacy/transforms/net/minecraft/server/EntityItemFrame.java
 legacy/transforms/net/minecraft/server/EntityLargeFireball.java
 legacy/transforms/net/minecraft/server/EntityMinecartCommandBlock.java
 legacy/transforms/net/minecraft/server/EntityMushroomCow.java
@@ -131,6 +139,7 @@ legacy/transforms/net/minecraft/server/EntityPainting.java
 legacy/transforms/net/minecraft/server/EntitySilverfish.java
 legacy/transforms/net/minecraft/server/EntitySlice.java
 legacy/transforms/net/minecraft/server/EntitySmallFireball.java
+legacy/transforms/net/minecraft/server/EntitySnowman.java
 legacy/transforms/net/minecraft/server/EntitySpider.java
 legacy/transforms/net/minecraft/server/EntityThrownExpBottle.java
 legacy/transforms/net/minecraft/server/EntityWitherSkull.java
@@ -151,6 +160,7 @@ legacy/transforms/net/minecraft/server/NBTTagIntArray.java
 legacy/transforms/net/minecraft/server/NetworkManager.java
 legacy/transforms/net/minecraft/server/PacketPlayInChat.java
 legacy/transforms/net/minecraft/server/PacketPlayInCloseWindow.java
+legacy/transforms/net/minecraft/server/PacketPlayOutPlayerListHeaderFooter.java
 legacy/transforms/net/minecraft/server/PathfinderGoalBreakDoor.java
 legacy/transforms/net/minecraft/server/PathfinderGoalBreed.java
 legacy/transforms/net/minecraft/server/PathfinderGoalDefendVillage.java

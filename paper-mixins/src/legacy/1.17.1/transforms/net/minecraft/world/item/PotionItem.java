@@ -7,7 +7,13 @@ public final class PotionItem implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("before PotionItem/finishUsingItem(ItemStack, Level, LivingEntity)/access isClientSide", """
+        source.insert(
+            //? if >= 1.19.4 {
+            "before PotionItem/finishUsingItem(ItemStack, Level, LivingEntity)/use world",
+            //?} else {
+            /*"before PotionItem/finishUsingItem(ItemStack, Level, LivingEntity)/access isClientSide",
+            *///?}
+            """
                 List<MobEffectInstance> instantLater = new java.util.ArrayList<>(); // Paper - Fix harming potion dupe
         """);
         source.replace("PotionItem/finishUsingItem(ItemStack, Level, LivingEntity)/double_literal", """
@@ -28,5 +34,15 @@ public final class PotionItem implements SourceMixin {
                     }
                     // Paper end
         """);
+        //? if >= 1.19.4 {
+        source.insert("after PotionItem/useOn(UseOnContext)/call is", """
+                    // Paper start
+                    if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entityhuman, blockposition, Blocks.MUD.defaultBlockState()).isCancelled()) {
+                        entityhuman.containerMenu.sendAllDataToRemote();
+                        return InteractionResult.PASS;
+                    }
+                    // Paper end
+        """);
+        //?}
     }
 }

@@ -20,6 +20,7 @@ public class PlayerLoginEvent extends PlayerEvent {
     private String message = "";
     private final InetAddress realAddress; // Spigot
 
+    //? if >= 1.14.4 {
     /**
      * This constructor defaults message to an empty string, and result to
      * ALLOWED
@@ -31,6 +32,19 @@ public class PlayerLoginEvent extends PlayerEvent {
      * @param realAddress the actual, unspoofed connecting address
      */
     public PlayerLoginEvent(@NotNull final Player player, @NotNull final String hostname, @NotNull final InetAddress address, final @NotNull InetAddress realAddress) { // Spigot
+    //?} else {
+    /*/^*
+     * This constructor defaults message to an empty string, and result to
+     * ALLOWED
+     *
+     * @param player The {@link Player} for this event
+     * @param hostname The hostname that was used to connect to the server
+     * @param address The address the player used to connect, provided for
+     *     timing issues
+     * @param realAddress The unspoofed, actual address, that the player used to connect
+     ^/
+    public PlayerLoginEvent(@NotNull final Player player, @NotNull final String hostname, @NotNull final InetAddress address, final @NotNull InetAddress realAddress) { // Spigot
+    *///?}
         super(player);
         this.hostname = hostname;
         this.address = address;
@@ -43,6 +57,7 @@ public class PlayerLoginEvent extends PlayerEvent {
         // Spigot end
     }
 
+    //? if >= 1.14.4 {
     /**
      * This constructor pre-configures the event with a result and message
      *
@@ -55,6 +70,20 @@ public class PlayerLoginEvent extends PlayerEvent {
      * @param realAddress the actual, unspoofed connecting address
      */
     public PlayerLoginEvent(@NotNull final Player player, @NotNull String hostname, @NotNull final InetAddress address, @NotNull final Result result, @NotNull final String message, @NotNull final InetAddress realAddress) { // Spigot
+    //?} else {
+    /*/^*
+     * This constructor pre-configures the event with a result and message
+     *
+     * @param player The {@link Player} for this event
+     * @param hostname The hostname that was used to connect to the server
+     * @param address The address the player used to connect, provided for
+     *     timing issues
+     * @param result The result status for this event
+     * @param message The message to be displayed if result denies login
+     * @param realAddress The unspoofed, actual address, that the player used to connect
+     ^/
+    public PlayerLoginEvent(@NotNull final Player player, @NotNull String hostname, @NotNull final InetAddress address, @NotNull final Result result, @NotNull final String message, @NotNull final InetAddress realAddress) { // Spigot
+    *///?}
         this(player, hostname, address, realAddress); // Spigot
         this.result = result;
         this.message = message;

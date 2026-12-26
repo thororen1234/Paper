@@ -7,6 +7,12 @@ import org.bukkit.event.player.PlayerEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+//? if >= 1.16.5 {
+/**
+ * @deprecated Not used
+ */
+@Deprecated
+//?}
 public class IllegalPacketEvent extends PlayerEvent {
     @Nullable private final String type;
     @Nullable private final String ex;

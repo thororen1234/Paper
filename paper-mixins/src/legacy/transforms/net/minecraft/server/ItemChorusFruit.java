@@ -7,6 +7,7 @@ public final class ItemChorusFruit implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
+        //? if >= 1.11.2 {
         source.insert("after package", """
 
         // CraftBukkit start
@@ -15,6 +16,15 @@ public final class ItemChorusFruit implements SourceMixin {
         import org.bukkit.event.player.PlayerTeleportEvent;
         // CraftBukkit end
         """);
+        //?} else {
+        /*source.insert("after use javax", """
+        // CraftBukkit start
+        import org.bukkit.Location;
+        import org.bukkit.entity.Player;
+        import org.bukkit.event.player.PlayerTeleportEvent;
+        // CraftBukkit end
+        """);
+        *///?}
         source.insert("before ItemChorusFruit/a(ItemStack, World, EntityLiving)/call isPassenger", """
                         // CraftBukkit start
                         if (entityliving instanceof EntityPlayer) {

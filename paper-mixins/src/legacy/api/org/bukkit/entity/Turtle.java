@@ -51,5 +51,13 @@ public interface Turtle extends Animals {
      * @param hasEgg True if carrying egg
      */
     void setHasEgg(boolean hasEgg);
+    //? if >= 1.18.2 {
+    /**
+     * Returns whether the turtle is currently laying an egg.
+     *
+     * @return whether the turtle is laying an egg
+     */
+    boolean isLayingEgg();
+    //?}
     // Paper end
 }

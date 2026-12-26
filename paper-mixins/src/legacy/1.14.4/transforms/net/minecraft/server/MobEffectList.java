@@ -7,16 +7,28 @@ public final class MobEffectList implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after use javax", """
+        source.insert(
+            //? if >= 1.14.4 {
+            "after use javax",
+            //?} else {
+            /*"after access Entry",
+            *///?}
+            """
 
         // CraftBukkit start
         import org.bukkit.craftbukkit.event.CraftEventFactory;
         import org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason;
         // CraftBukkit end
         """);
+        //? if >= 1.14.4 {
         source.replace("head MobEffectList/getId(MobEffectList)", "tail MobEffectList/getId(MobEffectList)", """
                 return IRegistry.MOB_EFFECT.a(mobeffectlist); // CraftBukkit - decompile error
         """);
+        //?} else {
+        /*source.insert("tail MobEffectList/<init>(int, MinecraftKey, boolean, int)", """
+                org.bukkit.potion.PotionEffectType.registerPotionEffectType(new org.bukkit.craftbukkit.potion.CraftPotionEffectType(this)); // CraftBukkit
+        """);
+        *///?}
         source.replace("after MobEffectList/tick(EntityLiving, int)/less_than", "tail MobEffectList/tick(EntityLiving, int)/block [3/12]", """
                         entityliving.heal(1.0F, RegainReason.MAGIC_REGEN); // CraftBukkit
         """);

@@ -78,14 +78,27 @@ public interface PluginLoader {
      */
     public void disablePlugin(@NotNull Plugin plugin);
     // Paper start - close Classloader on disable
+    //? if >= 1.17.1 {
     /**
+     * This method is no longer useful as upstream has
+     * made it so plugin classloaders are always closed on disable.
+     * Use {@link #disablePlugin(Plugin)} instead.
+     *
+     * @param plugin Plugin to disable
+     * @param closeClassloader unused
+     * @deprecated Classloader is always closed by upstream now.
+     */
+    @Deprecated(forRemoval = true)
+    //?} else {
+    /*/^*
      * Disables the specified plugin
      * <p>
      * Attempting to disable a plugin that is not enabled will have no effect
      *
      * @param plugin Plugin to disable
      * @param closeClassloader if the classloader for the Plugin should be closed
-     */
+     ^/
+    *///?}
     // provide default to allow other PluginLoader implementations to work
     default public void disablePlugin(@NotNull Plugin plugin, boolean closeClassloader) {
         disablePlugin(plugin);

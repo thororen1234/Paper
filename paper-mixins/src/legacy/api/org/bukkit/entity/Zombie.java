@@ -31,19 +31,35 @@ public interface Zombie extends Monster {
     @Deprecated
     public boolean isVillager();
 
+    //? if >= 1.14.4 {
     /**
      * @param flag flag
      * @deprecated must spawn {@link ZombieVillager}.
      */
     @Deprecated
+    //?} else {
+    /*/^*
+     * @param flag Sets whether the Zombie is a villager
+     * @deprecated must spawn {@link ZombieVillager}.
+     ^/
+    @Deprecated
+    *///?}
     @Contract("_ -> fail")
     public void setVillager(boolean flag);
 
+    //? if >= 1.14.4 {
     /**
      * @param profession profession
      * @see ZombieVillager#getVillagerProfession()
      */
     @Deprecated
+    //?} else {
+    /*/^*
+     * @param profession Sets the ZombieVillager's profession
+     * @see ZombieVillager#getVillagerProfession()
+     ^/
+    @Deprecated
+    *///?}
     @Contract("_ -> fail")
     public void setVillagerProfession(Villager.Profession profession);
 

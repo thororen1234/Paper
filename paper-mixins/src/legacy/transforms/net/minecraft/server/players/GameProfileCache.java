@@ -45,7 +45,13 @@ public final class GameProfileCache implements SourceMixin {
             // Paper end
 
         """);
-        source.insert("after GameProfileCache/get(String)/s1", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before GameProfileCache/get(String)/use s1",
+            //?} else {
+            /*"after GameProfileCache/get(String)/s1",
+            *///?}
+            """
                 boolean stateLocked = true; try { this.stateLock.lock(); // Paper - Fix GameProfileCache concurrency
         """);
         source.insert("after GameProfileCache/get(String)/call of", """
@@ -73,10 +79,22 @@ public final class GameProfileCache implements SourceMixin {
         source.insert("tail GameProfileCache/get(UUID)", """
                 } finally { this.stateLock.unlock(); } // Paper - Fix GameProfileCache concurrency
         """);
-        source.replace("before GameProfileCache/save()", "head GameProfileCache/save()", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "before GameProfileCache/save()", "after GameProfileCache/save()/modifiers",
+            //?} else {
+            /*"before GameProfileCache/save()", "head GameProfileCache/save()",
+            *///?}
+            """
             public void save(boolean asyncSave) { // Paper - Perf: Async GameProfileCache saving
         """);
-        source.replace("before GameProfileCache/save()/call forEach", "before GameProfileCache/save()/call add", """
+        source.replace(
+            //? if >= 1.21.3 {
+            "GameProfileCache/save()/use org",
+            //?} else {
+            /*"before GameProfileCache/save()/call forEach", "before GameProfileCache/save()/call add",
+            *///?}
+            """
                 this.listTopMRUProfiles(org.spigotmc.SpigotConfig.userCacheCap).forEach((usercache_usercacheentry) -> { // Spigot // Paper - Fix GameProfileCache concurrency
         """);
         source.insert("after GameProfileCache/save()/s", """
@@ -92,11 +110,34 @@ public final class GameProfileCache implements SourceMixin {
                 }
                 // Paper end - Perf: Async GameProfileCache saving
         """);
-        source.replace("head GameProfileCache/getTopMRUProfiles(int)", "tail GameProfileCache/getTopMRUProfiles(int)", """
+        source.replace("head GameProfileCache/getTopMRUProfiles(int)", "tail GameProfileCache/getTopMRUProfiles(int)",
+        //? if >= 1.21.3 {
+            """
+                // Paper start - Fix GameProfileCache concurrency
+                return this.listTopMRUProfiles(limit).stream();
+            }
+
+            private List<GameProfileCache.GameProfileInfo> listTopMRUProfiles(int limit) {
+                try {
+                    this.stateLock.lock();
+                    return this.profilesByUUID.values().stream().sorted(Comparator.comparing(GameProfileCache.GameProfileInfo::getLastAccess).reversed()).limit(limit).toList();
+                } finally {
+                    this.stateLock.unlock();
+                }
+        """);
+        //?} else {
+        /*    """
                 // Paper start - Fix GameProfileCache concurrency
                 return this.listTopMRUProfiles(limit).stream();
         """);
-        source.insert("after GameProfileCache/getTopMRUProfiles(int)", """
+        *///?}
+        source.insert("after GameProfileCache/getTopMRUProfiles(int)",
+        //? if >= 1.21.3 {
+            """
+            // Paper end - Fix GameProfileCache concurrency
+        """);
+        //?} else {
+        /*    """
 
             private List<GameProfileCache.GameProfileInfo> listTopMRUProfiles(int limit) {
                 try {
@@ -108,5 +149,6 @@ public final class GameProfileCache implements SourceMixin {
             }
             // Paper end - Fix GameProfileCache concurrency
         """);
+        *///?}
     }
 }

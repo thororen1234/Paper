@@ -15,10 +15,18 @@ public final class PathfinderGoalTempt implements SourceMixin {
         import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
         // CraftBukkit end
         """);
+        //? if >= 1.14.4 {
         source.replace("after PathfinderGoalTempt/i", "before PathfinderGoalTempt/j", """
             protected EntityLiving target; // CraftBukkit
         """);
-        source.replace("after PathfinderGoalTempt/a()/type_cast", "after PathfinderGoalTempt/a()/equal_to", """
+        source.replace("after PathfinderGoalTempt/a()/type_cast", "after PathfinderGoalTempt/a()/equal_to",
+        //?} else {
+        /*source.replace("after PathfinderGoalTempt/g", "before PathfinderGoalTempt/i", """
+            private EntityLiving target; // CraftBukkit
+        """);
+        source.replace("PathfinderGoalTempt/a()/call a",
+        *///?}
+            """
                     // CraftBukkit start
                     boolean tempt = this.target == null ? false : this.a(this.target.getItemInMainHand()) || this.a(this.target.getItemInOffHand());
                     if (tempt) {

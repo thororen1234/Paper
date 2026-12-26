@@ -28,7 +28,22 @@ public final class ServerScoreboard implements SourceMixin {
             // Paper end - Multiple Entries with Scoreboards
 
         """);
-        source.insert("after ServerScoreboard/removePlayerFromTeam(String, PlayerTeam)", """
+        //? if >= 1.21.3 {
+        source.insert("before ServerScoreboard/onObjectiveAdded(Objective)", """
+            // Paper start - Multiple Entries with Scoreboards
+            public void removePlayersFromTeam(java.util.Collection<String> players, PlayerTeam team) {
+                for (String playerName : players) {
+                    super.removePlayerFromTeam(playerName, team);
+                }
+
+                this.broadcastAll(ClientboundSetPlayerTeamPacket.createMultiplePlayerPacket(team, players, ClientboundSetPlayerTeamPacket.Action.REMOVE));
+                this.setDirty();
+            }
+            // Paper end - Multiple Entries with Scoreboards
+
+        """);
+        //?} else {
+        /*source.insert("after ServerScoreboard/removePlayerFromTeam(String, PlayerTeam)", """
 
             // Paper start - Multiple Entries with Scoreboards
             public void removePlayersFromTeam(java.util.Collection<String> players, PlayerTeam team) {
@@ -41,5 +56,6 @@ public final class ServerScoreboard implements SourceMixin {
             }
             // Paper end - Multiple Entries with Scoreboards
         """);
+        *///?}
     }
 }

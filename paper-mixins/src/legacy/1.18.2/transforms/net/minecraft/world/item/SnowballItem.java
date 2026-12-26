@@ -27,7 +27,9 @@ public final class SnowballItem implements SourceMixin {
         source.insert("before SnowballItem/use(Level, Player, InteractionHand)/call get", """
                 /* // Paper tart - moved up
         """);
-        source.replace("after SnowballItem/use(Level, Player, InteractionHand)/call get", "before SnowballItem/use(Level, Player, InteractionHand)/return", """
+        source.replace("after SnowballItem/use(Level, Player, InteractionHand)/call get", "before SnowballItem/use(Level, Player, InteractionHand)/return",
+        //? if >= 1.18.2 {
+            """
                 // CraftBukkit start - moved up
                 /*
                 if (!entityhuman.getAbilities().instabuild) {
@@ -37,5 +39,17 @@ public final class SnowballItem implements SourceMixin {
                 // Paper end
 
         """);
+        //?} else {
+        /*    """
+                // CraftBukkit start - moved up
+                /^
+                if (!entityhuman.getAbilities().instabuild) {
+                    itemstack.subtract(1);
+                }
+                ^/
+                // Paper end
+
+        """);
+        *///?}
     }
 }

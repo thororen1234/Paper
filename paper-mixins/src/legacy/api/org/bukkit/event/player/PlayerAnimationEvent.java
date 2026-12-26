@@ -14,24 +14,48 @@ public class PlayerAnimationEvent extends PlayerEvent implements Cancellable {
     private final PlayerAnimationType animationType;
     private boolean isCancelled = false;
 
+    //? if >= 1.19.4 {
+    @Deprecated
+    //?} else {
+    /*/^*
+     * Construct a new PlayerAnimation event
+     *
+     * @param player The player instance
+     ^/
+    @Deprecated // Paper
+    *///?}
+    public PlayerAnimationEvent(@NotNull final Player player) {
+        //? if >= 1.19.4 {
+        this(player, PlayerAnimationType.ARM_SWING);
+        //?} else {
+        /*super(player);
+
+        // Only supported animation type for now:
+        animationType = PlayerAnimationType.ARM_SWING;
+        *///?}
+    }
+    //? if >= 1.19.4 {
     /**
      * Construct a new PlayerAnimation event
      *
      * @param player The player instance
+     * @param playerAnimationType The animation type
      */
-    @Deprecated // Paper
-    public PlayerAnimationEvent(@NotNull final Player player) {
-        super(player);
-
-        // Only supported animation type for now:
-        animationType = PlayerAnimationType.ARM_SWING;
-    }
-    // Paper start
+    public PlayerAnimationEvent(@NotNull final Player player, @NotNull final PlayerAnimationType playerAnimationType) {
+    //?} else {
+    /*// Paper start
     public PlayerAnimationEvent(@NotNull final Player player, @NotNull PlayerAnimationType animationType) {
+    *///?}
         super(player);
-        this.animationType = animationType;
+        //? if >= 1.19.4 {
+        animationType = playerAnimationType;
+        //?} else {
+        /*this.animationType = animationType;
+        *///?}
     }
-    // Paper end
+    //? if < 1.19.4 {
+    /*// Paper end
+    *///?}
 
     /**
      * Get the type of this animation event

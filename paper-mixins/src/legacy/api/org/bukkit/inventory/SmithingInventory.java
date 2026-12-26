@@ -1,10 +1,23 @@
 package org.bukkit.inventory;
 
+//? if >= 1.19.4 {
+import org.bukkit.MinecraftExperimental;
+//?}
 import org.jetbrains.annotations.Nullable;
 
+//? if >= 1.19.4 {
 /**
  * Interface to the inventory of a Smithing table.
+ *
+ * @apiNote Check {@link #getType()} to better handle either the current or experimental
+ * variant of this inventory
  */
+@MinecraftExperimental
+//?} else {
+/*/^*
+ * Interface to the inventory of a Smithing table.
+ ^/
+*///?}
 public interface SmithingInventory extends Inventory {
 
     /**

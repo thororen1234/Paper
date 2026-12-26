@@ -14,7 +14,18 @@ public final class EatBlockGoal implements SourceMixin {
                 }
                 // Paper end
         """);
-        source.replace("before EatBlockGoal/tick()/call test", "before EatBlockGoal/tick()/boolean_literal", """
+        source.replace("before EatBlockGoal/tick()/call test", "before EatBlockGoal/tick()/boolean_literal",
+        //? if >= 1.21.3 {
+            """
+                    final BlockState blockState = this.level.getBlockState(blockposition); // Paper - fix wrong block state
+                    if (EatBlockGoal.IS_TALL_GRASS.test(blockState)) { // Paper - fix wrong block state
+                        if (CraftEventFactory.callEntityChangeBlockEvent(this.mob, blockposition, blockState.getFluidState().createLegacyBlock(), !getServerLevel(this.level).getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING))) { // CraftBukkit // Paper - fix wrong block state
+        """);
+        source.replace("after EatBlockGoal/tick()/call is", "before EatBlockGoal/tick()/use Block", """
+                            if (CraftEventFactory.callEntityChangeBlockEvent(this.mob, blockposition1, Blocks.DIRT.defaultBlockState(), !getServerLevel(this.level).getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING))) { // CraftBukkit // Paper - Fix wrong block state
+        """);
+        //?} else {
+        /*    """
                     final BlockState blockState = this.level.getBlockState(blockposition); // Paper - fix wrong block state
                     if (EatBlockGoal.IS_TALL_GRASS.test(blockState)) { // Paper - fix wrong block state
                         if (CraftEventFactory.callEntityChangeBlockEvent(this.mob, blockposition, blockState.getFluidState().createLegacyBlock(), !this.level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING))) { // CraftBukkit // Paper - fix wrong block state
@@ -22,5 +33,6 @@ public final class EatBlockGoal implements SourceMixin {
         source.replace("after EatBlockGoal/tick()/call is", "before EatBlockGoal/tick()/call getId", """
                             if (CraftEventFactory.callEntityChangeBlockEvent(this.mob, blockposition1, Blocks.DIRT.defaultBlockState(), !this.level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING))) { // CraftBukkit // Paper - Fix wrong block state
         """);
+        *///?}
     }
 }

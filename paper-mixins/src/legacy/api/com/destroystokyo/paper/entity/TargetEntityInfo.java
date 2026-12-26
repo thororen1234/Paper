@@ -4,9 +4,17 @@ import org.bukkit.entity.Entity;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 
+//? if >= 1.19.4 {
 /**
  * Represents information about a targeted entity
+ * @deprecated use {@link org.bukkit.util.RayTraceResult}
  */
+@Deprecated(forRemoval = true)
+//?} else {
+/*/^*
+ * Represents information about a targeted entity
+ ^/
+*///?}
 public class TargetEntityInfo {
     private final Entity entity;
     private final Vector hitVec;

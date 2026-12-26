@@ -97,7 +97,11 @@ public final class IntegerUtil {
     // copied from hacker's delight (signed division magic value)
     // http://www.hackersdelight.org/hdcodetxt/magic.c.txt
     public static long getDivisorNumbers(final int d) {
-        final int ad = IntegerUtil.branchlessAbs(d);
+        //? if >= 1.20.4 {
+        final int ad = branchlessAbs(d);
+        //?} else {
+        /*final int ad = IntegerUtil.branchlessAbs(d);
+        *///?}
 
         if (ad < 2) {
             throw new IllegalArgumentException("|number| must be in [2, 2^31 -1], not: " + d);
@@ -106,11 +110,34 @@ public final class IntegerUtil {
         final int two31 = 0x80000000;
         final long mask = 0xFFFFFFFFL; // mask for enforcing unsigned behaviour
 
+        //? if >= 1.20.4 {
+        /*
+         Signed usage:
+         int number;
+         long magic = getDivisorNumbers(div);
+         long mul = magic >>> 32;
+         int sign = number >> 31;
+         int result = (int)(((long)number * mul) >>> magic) - sign;
+         */
+        /*
+         Unsigned usage:
+         int number;
+         long magic = getDivisorNumbers(div);
+         long mul = magic >>> 32;
+         int result = (int)(((long)number * mul) >>> magic);
+         */
         int p = 31;
+        //?} else {
+        /*int p = 31;
+        *///?}
 
         // all these variables are UNSIGNED!
         int t = two31 + (d >>> 31);
-        int anc = t - 1 - t%ad;
+        //? if >= 1.20.4 {
+        int anc = t - 1 - (int)((t & mask)%ad);
+        //?} else {
+        /*int anc = t - 1 - t%ad;
+        *///?}
         int q1 = (int)((two31 & mask)/(anc & mask));
         int r1 = two31 - q1*anc;
         int q2 = (int)((two31 & mask)/(ad & mask));
@@ -138,7 +165,11 @@ public final class IntegerUtil {
         if (d < 0) {
             magicNum = -magicNum;
         }
-        int shift = p - 32;
+        //? if >= 1.20.4 {
+        int shift = p;
+        //?} else {
+        /*int shift = p - 32;
+        *///?}
         return ((long)magicNum << 32) | shift;
     }
 

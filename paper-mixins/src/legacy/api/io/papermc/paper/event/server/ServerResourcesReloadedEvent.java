@@ -2,20 +2,35 @@ package io.papermc.paper.event.server;
 
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.server.ServerEvent;
+//? if >= 1.20.4 {
+import org.jetbrains.annotations.ApiStatus;
+//?}
 import org.jetbrains.annotations.NotNull;
 
+//? if >= 1.20.4 {
 /**
+ * Called when resources such as datapacks are reloaded (e.g. /minecraft:reload)
+ * <p>
+ * Intended for use to re-register custom recipes, advancements that may be lost during a reload like this.
+ */
+public class ServerResourcesReloadedEvent extends ServerEvent {
+//?} else {
+/*/^*
  * Called when resources such as datapacks are reloaded (e.g. /minecraft:reload)
  * <p>
  *     Intended for use to re-register custom recipes, advancements that may be lost during a reload like this.
  * </p>
- */
+ ^/
 public class ServerResourcesReloadedEvent extends ServerEvent {
+*///?}
 
     public static final HandlerList HANDLER_LIST = new HandlerList();
 
     private final Cause cause;
 
+    //? if >= 1.20.4 {
+    @ApiStatus.Internal
+    //?}
     public ServerResourcesReloadedEvent(@NotNull Cause cause) {
         this.cause = cause;
     }
@@ -27,7 +42,11 @@ public class ServerResourcesReloadedEvent extends ServerEvent {
      */
     @NotNull
     public Cause getCause() {
-        return cause;
+        //? if >= 1.20.4 {
+        return this.cause;
+        //?} else {
+        /*return cause;
+        *///?}
     }
 
     @NotNull

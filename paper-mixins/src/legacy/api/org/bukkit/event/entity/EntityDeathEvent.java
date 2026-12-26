@@ -121,7 +121,6 @@ public class EntityDeathEvent extends EntityEvent implements org.bukkit.event.Ca
         this.reviveHealth = reviveHealth;
     }
 
-
     /**
      * Whether or not the death sound should play when the entity dies. If the event is cancelled it does not play!
      *
@@ -205,12 +204,21 @@ public class EntityDeathEvent extends EntityEvent implements org.bukkit.event.Ca
         return deathSoundPitch;
     }
 
+    //? if >= 1.19.4 {
     /**
-     * GSetet the pitch that the death sound should play with.
+     * Set the pitch that the death sound should play with.
      *
      * @param pitch The pitch the death sound should play with
      */
     public void setDeathSoundPitch(float pitch) {
+    //?} else {
+    /*/^*
+     * GSetet the pitch that the death sound should play with.
+     *
+     * @param pitch The pitch the death sound should play with
+     ^/
+    public void setDeathSoundPitch(float pitch) {
+    *///?}
         this.deathSoundPitch = pitch;
     }
     // Paper end

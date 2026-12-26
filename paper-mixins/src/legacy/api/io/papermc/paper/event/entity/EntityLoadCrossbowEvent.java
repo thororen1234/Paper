@@ -73,7 +73,16 @@ public class EntityLoadCrossbowEvent extends EntityEvent implements Cancellable 
         return cancelled;
     }
 
+    //? if >= 1.18.2 {
     /**
+     * Set whether or not to cancel the crossbow being loaded. If canceled, the
+     * projectile that would be loaded into the crossbow will not be consumed.
+     *
+     * @param cancel true if you wish to cancel this event
+     */
+    @Override
+    //?} else {
+    /*/^*
      * Set whether or not to cancel the crossbow being loaded. If canceled, the
      * projectile that would be loaded into the crossbow will not be consumed.
      *
@@ -82,8 +91,9 @@ public class EntityLoadCrossbowEvent extends EntityEvent implements Cancellable 
      * as the client may think the server still loaded an item into the crossbow.
      *
      * @param cancel true if you wish to cancel this event
-     */
+     ^/
     @Override
+    *///?}
     public void setCancelled(boolean cancel) {
         this.cancelled = cancel;
     }

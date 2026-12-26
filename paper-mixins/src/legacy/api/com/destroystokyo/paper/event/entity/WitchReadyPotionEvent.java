@@ -17,13 +17,23 @@ public class WitchReadyPotionEvent extends EntityEvent implements Cancellable {
         this.potion = potion;
     }
 
+    //? if >= 1.19.4 {
     /**
-     * Fires thee event, returning the desired potion, or air of cancelled
+     * Fires the event, returning the desired potion, or air of cancelled
      * @param witch the witch whom is readying to use a potion
      * @param potion the potion to be used
      * @return The ItemStack to be used
      */
     @Nullable
+    //?} else {
+    /*/^*
+     * Fires thee event, returning the desired potion, or air of cancelled
+     * @param witch the witch whom is readying to use a potion
+     * @param potion the potion to be used
+     * @return The ItemStack to be used
+     ^/
+    @Nullable
+    *///?}
     public static ItemStack process(@NotNull Witch witch, @Nullable ItemStack potion) {
         WitchReadyPotionEvent event = new WitchReadyPotionEvent(witch, potion);
         if (!event.callEvent() || event.getPotion() == null) {

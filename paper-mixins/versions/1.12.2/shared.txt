@@ -1,12 +1,20 @@
 legacy/1.10.2/api/co/aikar/timings/TimingHistory.java
 legacy/1.10.2/api/co/aikar/timings/TimingHistoryEntry.java
 legacy/1.10.2/api/com/destroystokyo/paper/event/entity/EntityZapEvent.java
+legacy/1.10.2/api/org/bukkit/command/Command.java
+legacy/1.10.2/api/org/bukkit/event/entity/CreatureSpawnEvent.java
+legacy/1.11.2/api/co/aikar/timings/Timings.java
 legacy/1.11.2/api/co/aikar/timings/TimingsExport.java
 legacy/1.11.2/api/co/aikar/timings/TimingsReportListener.java
 legacy/1.11.2/api/com/destroystokyo/paper/event/entity/ProjectileCollideEvent.java
 legacy/1.11.2/api/com/destroystokyo/paper/event/player/IllegalPacketEvent.java
+legacy/1.11.2/api/org/bukkit/command/CommandMap.java
 legacy/1.11.2/api/org/bukkit/command/MessageCommandSender.java
+legacy/1.11.2/api/org/bukkit/entity/ArmorStand.java
 legacy/1.11.2/api/org/bukkit/event/player/PlayerExpChangeEvent.java
+legacy/1.11.2/api/org/bukkit/event/player/PlayerLoginEvent.java
+legacy/1.11.2/api/org/bukkit/inventory/meta/ItemMeta.java
+legacy/1.11.2/server/net/minecraft/server/MCUtil.java
 legacy/1.11.2/server/org/bukkit/craftbukkit/entity/CraftArmorStand.java
 legacy/1.11.2/server/org/bukkit/craftbukkit/inventory/CraftInventoryPlayer.java
 legacy/1.11.2/server/org/spigotmc/RestartCommand.java
@@ -35,6 +43,7 @@ legacy/1.11.2/transforms/net/minecraft/server/EntityFireworks.java
 legacy/1.11.2/transforms/net/minecraft/server/EntityFishingHook.java
 legacy/1.11.2/transforms/net/minecraft/server/EntityItemFrame.java
 legacy/1.11.2/transforms/net/minecraft/server/EntityLargeFireball.java
+legacy/1.11.2/transforms/net/minecraft/server/EntityMinecartContainer.java
 legacy/1.11.2/transforms/net/minecraft/server/EntityPotion.java
 legacy/1.11.2/transforms/net/minecraft/server/EntitySilverfish.java
 legacy/1.11.2/transforms/net/minecraft/server/EntitySmallFireball.java
@@ -81,6 +90,7 @@ legacy/1.12.2/transforms/net/minecraft/server/BlockEnderPortal.java
 legacy/1.12.2/transforms/net/minecraft/server/ContainerPlayer.java
 legacy/1.12.2/transforms/net/minecraft/server/ContainerWorkbench.java
 legacy/1.12.2/transforms/net/minecraft/server/EntityLeash.java
+legacy/1.12.2/transforms/net/minecraft/server/EntityShulker.java
 legacy/1.12.2/transforms/net/minecraft/server/EntityTNTPrimed.java
 legacy/1.12.2/transforms/net/minecraft/server/EntityThrownExpBottle.java
 legacy/1.12.2/transforms/net/minecraft/server/EntityWolf.java
@@ -94,13 +104,16 @@ legacy/1.12.2/transforms/net/minecraft/server/UserCache.java
 legacy/1.12.2/transforms/net/minecraft/server/WorldData.java
 legacy/1.12.2/transforms/net/minecraft/server/WorldManager.java
 legacy/1.13.2/api/co/aikar/timings/TimedEventExecutor.java
+legacy/1.13.2/api/co/aikar/timings/TimingIdentifier.java
 legacy/1.13.2/api/org/bukkit/entity/TNTPrimed.java
 legacy/1.13.2/api/org/bukkit/util/CachedServerIcon.java
 legacy/1.13.2/transforms/net/minecraft/server/EntitySnowman.java
 legacy/1.13.2/transforms/net/minecraft/server/StatisticManager.java
 legacy/1.14.4/transforms/net/minecraft/server/AttributeRanged.java
 legacy/1.14.4/transforms/net/minecraft/server/EntityAnimal.java
+legacy/1.8.8/transforms/net/minecraft/server/EntitySlime.java
 legacy/1.9.4/api/co/aikar/timings/NullTimingHandler.java
+legacy/1.9.4/api/co/aikar/util/LoadingIntMap.java
 legacy/1.9.4/api/com/destroystokyo/paper/event/entity/EntityPathfindEvent.java
 legacy/1.9.4/api/com/destroystokyo/paper/event/executor/asm/SafeClassDefiner.java
 legacy/1.9.4/api/org/bukkit/entity/FallingBlock.java
@@ -118,6 +131,7 @@ legacy/api/co/aikar/timings/TimingData.java
 legacy/api/co/aikar/timings/TimingsCommand.java
 legacy/api/co/aikar/timings/TimingsManager.java
 legacy/api/co/aikar/timings/UnsafeTimingHandler.java
+legacy/api/co/aikar/util/MRUMapCache.java
 legacy/api/com/destroystokyo/paper/VersionHistoryManager.java
 legacy/api/com/destroystokyo/paper/entity/RangedEntity.java
 legacy/api/com/destroystokyo/paper/event/block/BeaconEffectEvent.java
@@ -184,6 +198,7 @@ legacy/api/org/bukkit/inventory/HorseInventory.java
 legacy/api/org/bukkit/inventory/PlayerInventory.java
 legacy/api/org/bukkit/inventory/SaddledHorseInventory.java
 legacy/api/org/bukkit/metadata/MetadataStoreBase.java
+legacy/api/org/bukkit/plugin/java/JavaPluginLoader.java
 legacy/api/org/bukkit/potion/PotionBrewer.java
 legacy/api/org/spigotmc/event/entity/EntityDismountEvent.java
 legacy/api/org/spigotmc/event/entity/EntityMountEvent.java
@@ -334,6 +349,7 @@ legacy/transforms/net/minecraft/server/DragonControllerManager.java
 legacy/transforms/net/minecraft/server/EULA.java
 legacy/transforms/net/minecraft/server/Enchantment.java
 legacy/transforms/net/minecraft/server/EnchantmentManager.java
+legacy/transforms/net/minecraft/server/EntityArrow.java
 legacy/transforms/net/minecraft/server/EntityBoat.java
 legacy/transforms/net/minecraft/server/EntityChicken.java
 legacy/transforms/net/minecraft/server/EntityCow.java
@@ -417,6 +433,7 @@ legacy/transforms/net/minecraft/server/PathfinderGoalSit.java
 legacy/transforms/net/minecraft/server/PathfinderGoalTame.java
 legacy/transforms/net/minecraft/server/PathfinderGoalTarget.java
 legacy/transforms/net/minecraft/server/PathfinderGoalTargetNearestPlayer.java
+legacy/transforms/net/minecraft/server/PathfinderGoalTempt.java
 legacy/transforms/net/minecraft/server/PathfinderGoalVillagerFarm.java
 legacy/transforms/net/minecraft/server/PersistentCollection.java
 legacy/transforms/net/minecraft/server/PersistentScoreboard.java
@@ -426,6 +443,8 @@ legacy/transforms/net/minecraft/server/RecipesFurnace.java
 legacy/transforms/net/minecraft/server/RemoteControlListener.java
 legacy/transforms/net/minecraft/server/ScoreboardServer.java
 legacy/transforms/net/minecraft/server/SecondaryWorldServer.java
+legacy/transforms/net/minecraft/server/ServerConnection.java
+legacy/transforms/net/minecraft/server/SlotFurnaceResult.java
 legacy/transforms/net/minecraft/server/TileEntityBeacon.java
 legacy/transforms/net/minecraft/server/TileEntityCommand.java
 legacy/transforms/net/minecraft/server/TileEntityLootable.java

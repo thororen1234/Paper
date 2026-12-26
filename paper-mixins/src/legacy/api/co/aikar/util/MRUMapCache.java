@@ -28,12 +28,22 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 
+//? if >= 1.12.2 {
 /**
+ * Implements a Most Recently Used cache in front of a backing map, to quickly access the last accessed result.
+ *
+ * @param <K> Key Type of the Map
+ * @param <V> Value Type of the Map
+ */
+public class MRUMapCache<K, V> extends AbstractMap<K, V> {
+//?} else {
+/*/^*
  * Implements a Most Recently Used cache in front of a backing map, to quickly access the last accessed result.
  * @param <K>
  * @param <V>
- */
+ ^/
 public class MRUMapCache<K, V> extends AbstractMap<K, V> {
+*///?}
     final Map<K, V> backingMap;
     Object cacheKey;
     V cacheValue;
@@ -87,14 +97,26 @@ public class MRUMapCache<K, V> extends AbstractMap<K, V> {
 
     public Set<Map.Entry<K, V>> entrySet() {return backingMap.entrySet();}
 
+    //? if >= 1.12.2 {
     /**
+     * Wraps the specified map with a most recently used cache
+     *
+     * @param map Map to be wrapped
+     * @param <K> Key Type of the Map
+     * @param <V> Value Type of the Map
+     * @return Map
+     */
+    public static <K, V> Map<K, V> of(Map<K, V> map) {
+    //?} else {
+    /*/^*
      * Wraps the specified map with a most recently used cache
      * @param map
      * @param <K>
      * @param <V>
      * @return
-     */
+     ^/
     public static <K, V> Map<K, V> of(Map<K, V> map) {
+    *///?}
         return new MRUMapCache<K, V>(map);
     }
 }

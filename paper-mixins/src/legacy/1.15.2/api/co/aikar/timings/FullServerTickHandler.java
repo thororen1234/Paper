@@ -5,6 +5,12 @@ import static co.aikar.timings.TimingsManager.*;
 import org.bukkit.Bukkit;
 import org.jetbrains.annotations.NotNull;
 
+//? if >= 1.21.1 {
+/**
+ * @deprecated Timings will be removed in the future
+ */
+@Deprecated(forRemoval = true)
+//?}
 public class FullServerTickHandler extends TimingHandler {
     private static final TimingIdentifier IDENTITY = new TimingIdentifier("Minecraft", "Full Server Tick", null);
     final TimingData minuteData;
@@ -31,7 +37,11 @@ public class FullServerTickHandler extends TimingHandler {
     @Override
     public void stopTiming() {
         super.stopTiming();
-        if (!isEnabled() || Bukkit.isStopping()) {
+        //? if >= 1.21.1 {
+        if (!isEnabled()) {
+        //?} else {
+        /*if (!isEnabled() || Bukkit.isStopping()) {
+        *///?}
             return;
         }
         if (TimingHistory.timedTicks % 20 == 0) {

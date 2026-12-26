@@ -10,6 +10,7 @@ public final class MerchantOffer implements SourceMixin {
         source.insert("after MerchantOffer/xp", """
             public boolean ignoreDiscounts; // Paper
         """);
+        //? if >= 1.18.2 {
         source.replace("head MerchantOffer/<init>(ItemStack, ItemStack, ItemStack, int, int, int, float, int, CraftMerchantRecipe)", "after MerchantOffer/<init>(ItemStack, ItemStack, ItemStack, int, int, int, float, int, CraftMerchantRecipe)/call this", """
                 // Paper start - add ignoreDiscounts param
                 this(itemstack, itemstack1, itemstack2, uses, maxUses, experience, priceMultiplier, demand, false, bukkit);
@@ -21,6 +22,16 @@ public final class MerchantOffer implements SourceMixin {
                 this(itemstack, itemstack1, itemstack2, uses, maxUses, experience, priceMultiplier, demand, ignoreDiscounts);
                 // Paper end
         """);
+        //?} else {
+        /*source.replace("head MerchantOffer/<init>(ItemStack, ItemStack, ItemStack, int, int, int, float, CraftMerchantRecipe)", "after MerchantOffer/<init>(ItemStack, ItemStack, ItemStack, int, int, int, float, CraftMerchantRecipe)/call this", """
+                // Paper start - add ignoreDiscounts param
+                this(itemstack, itemstack1, itemstack2, uses, maxUses, experience, priceMultiplier, false, bukkit);
+            }
+            public MerchantOffer(ItemStack itemstack, ItemStack itemstack1, ItemStack itemstack2, int uses, int maxUses, int experience, float priceMultiplier, boolean ignoreDiscounts, CraftMerchantRecipe bukkit) {
+                this(itemstack, itemstack1, itemstack2, uses, maxUses, experience, priceMultiplier, 0, ignoreDiscounts);
+                // Paper end
+        """);
+        *///?}
         source.insert("tail MerchantOffer/<init>(CompoundTag)", """
                 this.ignoreDiscounts = nbt.getBoolean("Paper.IgnoreDiscounts"); // Paper
         """);
@@ -44,5 +55,10 @@ public final class MerchantOffer implements SourceMixin {
         source.insert("before MerchantOffer/createTag()/return", """
                 nbttagcompound.putBoolean("Paper.IgnoreDiscounts", this.ignoreDiscounts); // Paper
         """);
+        //? if < 1.18.2 {
+        /*source.insert("before MerchantOffer/take(ItemStack, ItemStack)/call getCostA", """
+                    if (!this.getCostA().isEmpty()) // Paper
+        """);
+        *///?}
     }
 }

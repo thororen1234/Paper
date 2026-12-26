@@ -212,7 +212,7 @@ public interface CreatureSpawner extends TileState {
      * Resets the spawn delay timer within the min/max range
      */
     public void resetTimer();
-
+    //? if >= 1.16.5 {
     /**
      * Sets the {@link EntityType} to {@link EntityType#DROPPED_ITEM} and sets the data to the given
      * {@link org.bukkit.inventory.ItemStack ItemStack}.
@@ -224,5 +224,6 @@ public interface CreatureSpawner extends TileState {
      * @see #setSpawnedType(EntityType)
      */
     void setSpawnedItem(@NotNull org.bukkit.inventory.ItemStack itemStack);
+    //?}
     // Paper end
 }

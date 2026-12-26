@@ -2,10 +2,17 @@ package com.destroystokyo.paper.util.set;
 
 import java.util.Collection;
 
+//? if >= 1.20.4 {
 /**
- * @author Spottedleaf <Spottedleaf@users.noreply.github.com>
+ * @author Spottedleaf &lt;Spottedleaf@users.noreply.github.com>
  */
 public final class OptimizedSmallEnumSet<E extends Enum<E>> {
+//?} else {
+/*/^*
+ * @author Spottedleaf <Spottedleaf@users.noreply.github.com>
+ ^/
+public final class OptimizedSmallEnumSet<E extends Enum<E>> {
+*///?}
 
     private final Class<E> enumClass;
     private long backingSet;
@@ -20,7 +27,11 @@ public final class OptimizedSmallEnumSet<E extends Enum<E>> {
         this.enumClass = clazz;
     }
 
-    public boolean addUnchecked(final E element) {
+    //? if >= 1.20.4 {
+    public boolean add(final E element) {
+    //?} else {
+    /*public boolean addUnchecked(final E element) {
+    *///?}
         final int ordinal = element.ordinal();
         final long key = 1L << ordinal;
 
@@ -30,7 +41,11 @@ public final class OptimizedSmallEnumSet<E extends Enum<E>> {
         return (prev & key) == 0;
     }
 
-    public boolean removeUnchecked(final E element) {
+    //? if >= 1.20.4 {
+    public boolean remove(final E element) {
+    //?} else {
+    /*public boolean removeUnchecked(final E element) {
+    *///?}
         final int ordinal = element.ordinal();
         final long key = 1L << ordinal;
 
@@ -48,7 +63,11 @@ public final class OptimizedSmallEnumSet<E extends Enum<E>> {
         return Long.bitCount(this.backingSet);
     }
 
-    public void addAllUnchecked(final Collection<E> enums) {
+    //? if >= 1.20.4 {
+    public void addAll(final Collection<E> enums) {
+    //?} else {
+    /*public void addAllUnchecked(final Collection<E> enums) {
+    *///?}
         for (final E element : enums) {
             if (element == null) {
                 throw new NullPointerException("Null element");
@@ -65,7 +84,11 @@ public final class OptimizedSmallEnumSet<E extends Enum<E>> {
         return (other.backingSet & this.backingSet) != 0;
     }
 
-    public boolean hasElement(final E element) {
+    //? if >= 1.20.4 {
+    public boolean contains(final E element) {
+    //?} else {
+    /*public boolean hasElement(final E element) {
+    *///?}
         return (this.backingSet & (1L << element.ordinal())) != 0;
     }
 }

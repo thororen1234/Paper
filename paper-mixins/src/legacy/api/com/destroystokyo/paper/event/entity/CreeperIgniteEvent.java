@@ -6,10 +6,19 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.entity.EntityEvent;
 import org.jetbrains.annotations.NotNull;
 
+//? if >= 1.19.4 {
 /**
- * Called when a Creeper is ignite flag is changed (armed/disarmed to explode).
+ * Called when a Creeper is ignited either by a
+ * flint and steel, {@link Creeper#ignite()} or
+ * {@link Creeper#setIgnited(boolean)}.
  */
 public class CreeperIgniteEvent extends EntityEvent implements Cancellable {
+//?} else {
+/*/^*
+ * Called when a Creeper is ignite flag is changed (armed/disarmed to explode).
+ ^/
+public class CreeperIgniteEvent extends EntityEvent implements Cancellable {
+*///?}
     private static final HandlerList handlers = new HandlerList();
     private boolean canceled;
     private boolean ignited;

@@ -8,6 +8,7 @@ import org.bukkit.event.block.BlockEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+//? if >= 1.19.4 {
 /**
  * Called when TNT block is about to turn into {@link org.bukkit.entity.TNTPrimed}
  * <p>
@@ -15,7 +16,19 @@ import org.jetbrains.annotations.Nullable;
  * the TNT block as-is
  *
  * @author Mark Vainomaa
+ * @deprecated use {@link org.bukkit.event.block.TNTPrimeEvent}
  */
+@Deprecated(forRemoval = true)
+//?} else {
+/*/^*
+ * Called when TNT block is about to turn into {@link org.bukkit.entity.TNTPrimed}
+ * <p>
+ * Cancelling it won't turn TNT into {@link org.bukkit.entity.TNTPrimed} and leaves
+ * the TNT block as-is
+ *
+ * @author Mark Vainomaa
+ ^/
+*///?}
 public class TNTPrimeEvent extends BlockEvent implements Cancellable {
     private static final HandlerList handlers = new HandlerList();
     private boolean cancelled;

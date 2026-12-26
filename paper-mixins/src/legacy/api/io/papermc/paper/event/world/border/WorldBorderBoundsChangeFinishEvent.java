@@ -5,10 +5,17 @@ import org.bukkit.WorldBorder;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
+//? if >= 1.19.4 {
 /**
- * Called when a moving world border has finished it's move.
+ * Called when a moving world border has finished its move.
  */
 public class WorldBorderBoundsChangeFinishEvent extends WorldBorderEvent {
+//?} else {
+/*/^*
+ * Called when a moving world border has finished it's move.
+ ^/
+public class WorldBorderBoundsChangeFinishEvent extends WorldBorderEvent {
+*///?}
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 

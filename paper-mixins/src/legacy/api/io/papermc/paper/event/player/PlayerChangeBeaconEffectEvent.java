@@ -75,27 +75,51 @@ public class PlayerChangeBeaconEffectEvent extends PlayerEvent implements Cancel
         return beacon;
     }
 
+    //? if >= 1.19.4 {
     /**
+     * Gets if the item used to change the beacon will be consumed.
+     * <p>
+     * Independent of {@link #isCancelled()}. If the event is cancelled
+     * the item will <b>NOT</b> be consumed.
+     *
+     * @return true if item will be consumed
+     */
+    public boolean willConsumeItem() {
+    //?} else {
+    /*/^*
      * Gets if the item used to change the beacon will be consume.
      * <p>
      * Independant of {@link #isCancelled()}. If the event is cancelled
      * the item will <b>NOT</b> be consumed.
      *
      * @return true if item will be consumed
-     */
+     ^/
     public boolean willConsumeItem() {
+    *///?}
         return consumeItem;
     }
 
+    //? if >= 1.19.4 {
     /**
+     * Sets if the item used to change the beacon should be consumed.
+     * <p>
+     * Independent of {@link #isCancelled()}. If the event is cancelled
+     * the item will <b>NOT</b> be consumed.
+     *
+     * @param consumeItem true if item should be consumed
+     */
+    public void setConsumeItem(boolean consumeItem) {
+    //?} else {
+    /*/^*
      * Sets if the item used to change the beacon should be consumed.
      * <p>
      * Independant of {@link #isCancelled()}. If the event is cancelled
      * the item will <b>NOT</b> be consumed.
      *
      * @param consumeItem true if item should be consumed
-     */
+     ^/
     public void setConsumeItem(boolean consumeItem) {
+    *///?}
         this.consumeItem = consumeItem;
     }
 

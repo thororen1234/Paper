@@ -32,8 +32,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+//? if >= 1.13.2 {
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+//?}
 
 /**
  * <p>Used as a basis for fast HashMap key comparisons for the Timing Map.</p>
@@ -51,18 +53,30 @@ final class TimingIdentifier {
     final TimingHandler groupHandler;
     private final int hashCode;
 
+    //? if >= 1.13.2 {
     TimingIdentifier(@Nullable String group, @NotNull String name, @Nullable Timing groupHandler) {
+    //?} else {
+    /*TimingIdentifier(String group, String name, Timing groupHandler) {
+    *///?}
         this.group = group != null ? group: DEFAULT_GROUP.name;
         this.name = name;
         this.groupHandler = groupHandler != null ? groupHandler.getTimingHandler() : null;
         this.hashCode = (31 * this.group.hashCode()) + this.name.hashCode();
     }
 
+    //? if >= 1.13.2 {
     @NotNull
     static TimingGroup getGroup(@Nullable String groupName) {
+    //?} else {
+    /*static TimingGroup getGroup(String groupName) {
+    *///?}
         if (groupName == null) {
+            //? if >= 1.13.2 {
             //noinspection ConstantConditions
             return DEFAULT_GROUP;
+            //?} else {
+            /*return DEFAULT_GROUP;
+            *///?}
         }
 
         return GROUP_MAP.get(groupName);

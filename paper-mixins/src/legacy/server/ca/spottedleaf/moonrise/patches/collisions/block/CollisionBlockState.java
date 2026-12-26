@@ -1,6 +1,7 @@
 package ca.spottedleaf.moonrise.patches.collisions.block;
-
+//? if >= 1.21.3 {
 import net.minecraft.world.phys.shapes.VoxelShape;
+//?}
 
 public interface CollisionBlockState {
 
@@ -10,9 +11,10 @@ public interface CollisionBlockState {
 
     // whether the cached collision shape exists and is empty
     public boolean moonrise$emptyCollisionShape();
-
+    //? if >= 1.21.3 {
     // whether the context-sensitive shape is constant and is empty
     public boolean moonrise$emptyContextCollisionShape();
+    //?}
 
     // indicates that occludesFullBlock is cached for the collision shape
     public boolean moonrise$hasCache();
@@ -25,5 +27,11 @@ public interface CollisionBlockState {
     // value is still unique
     public int moonrise$uniqueId2();
 
+    //? if >= 1.21.3 {
     public VoxelShape moonrise$getConstantContextCollisionShape();
+    //?} else {
+    /*public net.minecraft.world.phys.shapes.VoxelShape moonrise$getConstantCollisionShape();
+
+    public net.minecraft.world.phys.AABB moonrise$getConstantCollisionAABB();
+    *///?}
 }

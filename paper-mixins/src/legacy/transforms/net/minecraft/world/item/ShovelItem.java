@@ -19,7 +19,9 @@ public final class ShovelItem implements SourceMixin {
         source.insert("after ShovelItem/useOn(UseOnContext)/call dowse", """
                         }; // Paper
         """);
-        source.insert("before ShovelItem/useOn(UseOnContext)/call setBlock", """
+        source.insert("before ShovelItem/useOn(UseOnContext)/call setBlock",
+        //? if >= 1.20.4 {
+            """
                             // Paper start
                             if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(context.getPlayer(), blockPos, blockState3)) {
                                 return InteractionResult.PASS;
@@ -27,5 +29,15 @@ public final class ShovelItem implements SourceMixin {
                             afterAction.run();
                             // Paper end
         """);
+        //?} else {
+        /*    """
+                            // Paper start
+                            if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(context.getPlayer(), blockPos, blockState3).isCancelled()) {
+                                return InteractionResult.PASS;
+                            }
+                            afterAction.run();
+                            // Paper end
+        """);
+        *///?}
     }
 }

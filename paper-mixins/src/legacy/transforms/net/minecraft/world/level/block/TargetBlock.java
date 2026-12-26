@@ -7,13 +7,25 @@ public final class TargetBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("after TargetBlock/onProjectileHit(Level, BlockState, BlockHitResult, Projectile)/i", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before TargetBlock/onProjectileHit(Level, BlockState, BlockHitResult, Projectile)/if",
+            //?} else {
+            /*"after TargetBlock/onProjectileHit(Level, BlockState, BlockHitResult, Projectile)/i",
+            *///?}
+            """
                 // Paper start - Add TargetHitEvent
             }
             private static void awardTargetHitCriteria(Projectile projectile, BlockHitResult hit, int i) {
                 // Paper end - Add TargetHitEvent
         """);
-        source.insert("after TargetBlock/updateRedstoneOutput(LevelAccessor, BlockState, BlockHitResult, Entity)/j", """
+        source.insert(
+            //? if >= 1.21.3 {
+            "before TargetBlock/updateRedstoneOutput(LevelAccessor, BlockState, BlockHitResult, Entity)/if",
+            //?} else {
+            /*"after TargetBlock/updateRedstoneOutput(LevelAccessor, BlockState, BlockHitResult, Entity)/j",
+            *///?}
+            """
                 // Paper start - Add TargetHitEvent
                 boolean shouldAward = false;
                 if (entity instanceof Projectile) {
@@ -30,7 +42,17 @@ public final class TargetBlock implements SourceMixin {
                 }
                 // Paper end - Add TargetHitEvent
         """);
-        source.insert("after TargetBlock/updateRedstoneOutput(LevelAccessor, BlockState, BlockHitResult, Entity)/if", """
+        //? if >= 1.21.3 {
+        source.insert("before TargetBlock/updateRedstoneOutput(LevelAccessor, BlockState, BlockHitResult, Entity)/return", """
+                // Paper start - Award Hit Criteria after Block Update
+                if (shouldAward) {
+                    awardTargetHitCriteria((Projectile) entity, hitResult, i);
+                }
+                // Paper end - Award Hit Criteria after Block Update
+
+        """);
+        //?} else {
+        /*source.insert("after TargetBlock/updateRedstoneOutput(LevelAccessor, BlockState, BlockHitResult, Entity)/if", """
 
                 // Paper start - Award Hit Criteria after Block Update
                 if (shouldAward) {
@@ -38,5 +60,6 @@ public final class TargetBlock implements SourceMixin {
                 }
                 // Paper end - Award Hit Criteria after Block Update
         """);
+        *///?}
     }
 }

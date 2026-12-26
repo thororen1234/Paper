@@ -413,6 +413,14 @@ public class ParticleBuilder {
         return this;
     }
 
+    //? if >= 1.17.1 {
+    /**
+     * @return whether the particle is forcefully shown to players.
+     */
+    public boolean force() {
+        return force;
+    }
+    //?}
     /**
      * Sets whether the particle is forcefully shown to the player. If forced, the particle will show
      * faraway, as far as the player's view distance allows. If false, the particle will show

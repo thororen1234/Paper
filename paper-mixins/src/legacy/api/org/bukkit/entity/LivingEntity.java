@@ -276,6 +276,7 @@ public interface LivingEntity extends Attributable, Entity, Damageable, Projecti
      */
     public boolean hasPotionEffect(PotionEffectType type);
 
+    //? if >= 1.10.2 {
     /**
      * Returns the active {@link PotionEffect} of the specified type.
      * <p>
@@ -285,7 +286,7 @@ public interface LivingEntity extends Attributable, Entity, Damageable, Projecti
      * @return the effect active on this entity, or null if not active.
      */
     public PotionEffect getPotionEffect(PotionEffectType type);
-
+    //?}
     /**
      * Removes any effects present of the given {@link PotionEffectType}.
      *
@@ -336,6 +337,7 @@ public interface LivingEntity extends Attributable, Entity, Damageable, Projecti
      */
     public EntityEquipment getEquipment();
 
+    //? if >= 1.10.2 {
     /**
      * Sets whether or not the living entity can pick up items.
      * <p>
@@ -344,6 +346,14 @@ public interface LivingEntity extends Attributable, Entity, Damageable, Projecti
      * @param pickup whether or not the living entity can pick up items
      */
     public void setCanPickupItems(boolean pickup);
+    //?} else {
+    /*/^*
+     * Sets whether or not the living entity can pick up items.
+     *
+     * @param pickup whether or not the living entity can pick up items
+     ^/
+    public void setCanPickupItems(boolean pickup);
+    *///?}
 
     /**
      * Gets if the living entity can pick up items.

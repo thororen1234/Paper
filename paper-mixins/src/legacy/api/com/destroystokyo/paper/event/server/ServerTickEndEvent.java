@@ -34,7 +34,19 @@ public class ServerTickEndEvent extends Event {
         return tickDuration;
     }
 
+    //? if >= 1.19.4 {
     /**
+     * Amount of nanoseconds remaining before the next tick should start.
+     *
+     * If this value is negative, then that means the server has exceeded the tick time limit and TPS has been lost.
+     *
+     * Method will continuously return the updated time remaining value. (return value is not static)
+     *
+     * @return Amount of nanoseconds remaining before the next tick should start
+     */
+    public long getTimeRemaining() {
+    //?} else {
+    /*/^*
      * Amount of nanoseconds remaining before the next tick should start.
      *
      * If this value is negative, then that means the server has exceeded the tick time limit and TPS has been lost.
@@ -42,8 +54,9 @@ public class ServerTickEndEvent extends Event {
      * Method will continously return the updated time remaining value. (return value is not static)
      *
      * @return Amount of nanoseconds remaining before the next tick should start
-     */
+     ^/
     public long getTimeRemaining() {
+    *///?}
         return this.timeEnd - System.nanoTime();
     }
 

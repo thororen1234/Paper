@@ -3,13 +3,22 @@ package ca.spottedleaf.concurrentutil.completable;
 import ca.spottedleaf.concurrentutil.collection.MultiThreadedQueue;
 import ca.spottedleaf.concurrentutil.executor.Cancellable;
 import ca.spottedleaf.concurrentutil.util.ConcurrentUtil;
-import com.mojang.logging.LogUtils;
+//? if < 1.21.1 {
+/*import com.mojang.logging.LogUtils;
+*///?}
 import org.slf4j.Logger;
+//? if >= 1.21.1 {
+import org.slf4j.LoggerFactory;
+//?}
 import java.util.function.BiConsumer;
 
 public final class Completable<T> {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
+    //? if >= 1.21.1 {
+    private static final Logger LOGGER = LoggerFactory.getLogger(Completable.class);
+    //?} else {
+    /*private static final Logger LOGGER = LogUtils.getLogger();
+    *///?}
 
     private final MultiThreadedQueue<BiConsumer<T, Throwable>> waiters = new MultiThreadedQueue<>();
     private T result;
@@ -36,7 +45,18 @@ public final class Completable<T> {
         return this.throwable;
     }
 
+    //? if >= 1.21.1 {
+    /**
+     * Adds a waiter that should only be completed asynchronously by the complete() calls. If complete()
+     * has already been called, returns {@code null} and does not invoke the specified consumer.
+     * @param consumer Consumer to be executed on completion
+     * @throws NullPointerException If consumer is null
+     * @return A cancellable which will control the execution of the specified consumer
+     */
     public Cancellable addAsynchronousWaiter(final BiConsumer<T, Throwable> consumer) {
+    //?} else {
+    /*public Cancellable addAsynchronousWaiter(final BiConsumer<T, Throwable> consumer) {
+    *///?}
         if (this.waiters.add(consumer)) {
             return new CancellableImpl(consumer);
         }
@@ -61,7 +81,18 @@ public final class Completable<T> {
         }
     }
 
+    //? if >= 1.21.1 {
+    /**
+     * Adds a waiter that will be completed asynchronously by the complete() calls. If complete()
+     * has already been called, then invokes the consumer synchronously with the completed result.
+     * @param consumer Consumer to be executed on completion
+     * @throws NullPointerException If consumer is null
+     * @return A cancellable which will control the execution of the specified consumer
+     */
     public Cancellable addWaiter(final BiConsumer<T, Throwable> consumer) {
+    //?} else {
+    /*public Cancellable addWaiter(final BiConsumer<T, Throwable> consumer) {
+    *///?}
         if (this.waiters.add(consumer)) {
             return new CancellableImpl(consumer);
         }

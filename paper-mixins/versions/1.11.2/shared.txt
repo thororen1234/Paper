@@ -4,13 +4,20 @@ legacy/1.10.2/api/com/destroystokyo/paper/event/entity/EntityZapEvent.java
 legacy/1.10.2/api/org/bukkit/command/SimpleCommandMap.java
 legacy/1.10.2/api/org/bukkit/plugin/SimplePluginManager.java
 legacy/1.10.2/transforms/net/minecraft/server/EntityAnimal.java
+legacy/1.10.2/transforms/net/minecraft/server/EntityCreeper.java
 legacy/1.10.2/transforms/net/minecraft/server/PathfinderGoalTempt.java
+legacy/1.11.2/api/co/aikar/timings/Timings.java
 legacy/1.11.2/api/co/aikar/timings/TimingsExport.java
 legacy/1.11.2/api/co/aikar/timings/TimingsReportListener.java
 legacy/1.11.2/api/com/destroystokyo/paper/event/entity/ProjectileCollideEvent.java
 legacy/1.11.2/api/com/destroystokyo/paper/event/player/IllegalPacketEvent.java
+legacy/1.11.2/api/org/bukkit/command/CommandMap.java
 legacy/1.11.2/api/org/bukkit/command/MessageCommandSender.java
+legacy/1.11.2/api/org/bukkit/entity/ArmorStand.java
 legacy/1.11.2/api/org/bukkit/event/player/PlayerExpChangeEvent.java
+legacy/1.11.2/api/org/bukkit/event/player/PlayerLoginEvent.java
+legacy/1.11.2/api/org/bukkit/inventory/meta/ItemMeta.java
+legacy/1.11.2/server/net/minecraft/server/MCUtil.java
 legacy/1.11.2/server/org/bukkit/craftbukkit/entity/CraftArmorStand.java
 legacy/1.11.2/server/org/bukkit/craftbukkit/inventory/CraftInventoryPlayer.java
 legacy/1.11.2/server/org/spigotmc/RestartCommand.java
@@ -39,6 +46,7 @@ legacy/1.11.2/transforms/net/minecraft/server/EntityFireworks.java
 legacy/1.11.2/transforms/net/minecraft/server/EntityFishingHook.java
 legacy/1.11.2/transforms/net/minecraft/server/EntityItemFrame.java
 legacy/1.11.2/transforms/net/minecraft/server/EntityLargeFireball.java
+legacy/1.11.2/transforms/net/minecraft/server/EntityMinecartContainer.java
 legacy/1.11.2/transforms/net/minecraft/server/EntityPotion.java
 legacy/1.11.2/transforms/net/minecraft/server/EntitySilverfish.java
 legacy/1.11.2/transforms/net/minecraft/server/EntitySmallFireball.java
@@ -70,6 +78,7 @@ legacy/1.12.2/transforms/net/minecraft/server/EntityLeash.java
 legacy/1.12.2/transforms/net/minecraft/server/EntityThrownExpBottle.java
 legacy/1.12.2/transforms/net/minecraft/server/InventoryCraftResult.java
 legacy/1.12.2/transforms/net/minecraft/server/PathfinderGoalFloat.java
+legacy/1.8.8/server/org/bukkit/craftbukkit/entity/CraftArrow.java
 legacy/1.8.8/transforms/net/minecraft/server/ShapedRecipes.java
 legacy/1.9.4/api/co/aikar/timings/NullTimingHandler.java
 legacy/1.9.4/api/co/aikar/timings/Timing.java
@@ -77,7 +86,6 @@ legacy/1.9.4/api/co/aikar/timings/TimingsManager.java
 legacy/1.9.4/api/co/aikar/util/LoadingIntMap.java
 legacy/1.9.4/api/com/destroystokyo/paper/event/entity/EntityPathfindEvent.java
 legacy/1.9.4/api/com/destroystokyo/paper/event/executor/asm/SafeClassDefiner.java
-legacy/1.9.4/api/com/destroystokyo/paper/event/player/PlayerLocaleChangeEvent.java
 legacy/1.9.4/api/org/bukkit/block/Chest.java
 legacy/1.9.4/api/org/bukkit/block/Dispenser.java
 legacy/1.9.4/api/org/bukkit/block/Hopper.java
@@ -85,6 +93,7 @@ legacy/1.9.4/api/org/bukkit/command/FormattedCommandAlias.java
 legacy/1.9.4/api/org/bukkit/command/defaults/ReloadCommand.java
 legacy/1.9.4/api/org/bukkit/entity/FallingBlock.java
 legacy/1.9.4/api/org/bukkit/event/Event.java
+legacy/1.9.4/api/org/bukkit/event/entity/CreatureSpawnEvent.java
 legacy/1.9.4/api/org/bukkit/event/entity/EntityRegainHealthEvent.java
 legacy/1.9.4/api/org/bukkit/plugin/EventExecutor.java
 legacy/1.9.4/server/org/bukkit/craftbukkit/block/CraftChest.java
@@ -111,6 +120,7 @@ legacy/api/com/destroystokyo/paper/event/executor/asm/ASMEventExecutorGenerator.
 legacy/api/com/destroystokyo/paper/event/executor/asm/ClassDefiner.java
 legacy/api/com/destroystokyo/paper/event/player/PlayerHandshakeEvent.java
 legacy/api/com/destroystokyo/paper/event/player/PlayerInitialSpawnEvent.java
+legacy/api/com/destroystokyo/paper/event/player/PlayerLocaleChangeEvent.java
 legacy/api/com/destroystokyo/paper/event/player/PlayerUseUnknownEntityEvent.java
 legacy/api/com/destroystokyo/paper/event/server/ServerExceptionEvent.java
 legacy/api/com/destroystokyo/paper/exception/ServerCommandException.java
@@ -254,6 +264,7 @@ legacy/transforms/net/minecraft/server/BlockPressurePlateBinary.java
 legacy/transforms/net/minecraft/server/BlockPressurePlateWeighted.java
 legacy/transforms/net/minecraft/server/BlockPumpkin.java
 legacy/transforms/net/minecraft/server/BlockRedstoneOre.java
+legacy/transforms/net/minecraft/server/BlockRedstoneWire.java
 legacy/transforms/net/minecraft/server/BlockReed.java
 legacy/transforms/net/minecraft/server/BlockSapling.java
 legacy/transforms/net/minecraft/server/BlockSnow.java
@@ -270,6 +281,7 @@ legacy/transforms/net/minecraft/server/BlockVine.java
 legacy/transforms/net/minecraft/server/BlockWaterLily.java
 legacy/transforms/net/minecraft/server/ChatBaseComponent.java
 legacy/transforms/net/minecraft/server/ChatModifier.java
+legacy/transforms/net/minecraft/server/Chunk.java
 legacy/transforms/net/minecraft/server/ChunkCache.java
 legacy/transforms/net/minecraft/server/ChunkProviderFlat.java
 legacy/transforms/net/minecraft/server/ChunkProviderGenerate.java
@@ -308,6 +320,7 @@ legacy/transforms/net/minecraft/server/DragonControllerManager.java
 legacy/transforms/net/minecraft/server/EULA.java
 legacy/transforms/net/minecraft/server/Enchantment.java
 legacy/transforms/net/minecraft/server/EntityAreaEffectCloud.java
+legacy/transforms/net/minecraft/server/EntityArrow.java
 legacy/transforms/net/minecraft/server/EntityBoat.java
 legacy/transforms/net/minecraft/server/EntityChicken.java
 legacy/transforms/net/minecraft/server/EntityCow.java
@@ -426,6 +439,7 @@ legacy/transforms/net/minecraft/server/RemoteControlCommandListener.java
 legacy/transforms/net/minecraft/server/RemoteControlListener.java
 legacy/transforms/net/minecraft/server/ScoreboardServer.java
 legacy/transforms/net/minecraft/server/SecondaryWorldServer.java
+legacy/transforms/net/minecraft/server/ServerConnection.java
 legacy/transforms/net/minecraft/server/ShapelessRecipes.java
 legacy/transforms/net/minecraft/server/SlotFurnaceResult.java
 legacy/transforms/net/minecraft/server/StatisticManager.java

@@ -36,6 +36,7 @@ public final class NamespacedKey implements com.destroystokyo.paper.Namespaced {
     private final String namespace;
     private final String key;
 
+    //? if >= 1.14.4 {
     /**
      * Create a key in a specific namespace.
      *
@@ -44,6 +45,16 @@ public final class NamespacedKey implements com.destroystokyo.paper.Namespaced {
      * @deprecated should never be used by plugins, for internal use only!!
      */
     @Deprecated
+    //?} else {
+    /*/^*
+     * Create a key in a specific namespace.
+     *
+     * @param namespace String representing a grouping of keys
+     * @param key Name for this specific key
+     * @deprecated should never be used by plugins, for internal use only!!
+     ^/
+    @Deprecated
+    *///?}
     public NamespacedKey(@NotNull String namespace, @NotNull String key) {
         Preconditions.checkArgument(namespace != null && VALID_NAMESPACE.matcher(namespace).matches(), "Invalid namespace. Must be [a-z0-9._-]: %s", namespace);
         Preconditions.checkArgument(key != null && VALID_KEY.matcher(key).matches(), "Invalid key. Must be [a-z0-9/._-]: %s", key);
@@ -72,7 +83,11 @@ public final class NamespacedKey implements com.destroystokyo.paper.Namespaced {
         Preconditions.checkArgument(key != null, "Key cannot be null");
 
         this.namespace = plugin.getName().toLowerCase(Locale.ROOT);
+        //? if >= 1.14.4 {
         this.key = key.toLowerCase(Locale.ROOT);
+        //?} else {
+        /*this.key = key.toLowerCase().toLowerCase(Locale.ROOT);
+        *///?}
 
         // Check validity after normalization
         Preconditions.checkArgument(VALID_NAMESPACE.matcher(this.namespace).matches(), "Invalid namespace. Must be [a-z0-9._-]: %s", this.namespace);

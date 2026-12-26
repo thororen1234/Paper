@@ -15,7 +15,8 @@ public final class FlowingFluid implements SourceMixin {
                     BlockState iblockdata1 = world.getBlockStateIfLoaded(blockposition1); // Paper - Prevent chunk loading from fluid flowing
                     if (iblockdata1 == null) continue; // Paper - Prevent chunk loading from fluid flowing
         """);
-        source.insert("head FlowingFluid/canPassThroughWall(Direction, BlockGetter, BlockPos, BlockState, BlockPos, BlockState)", """
+        //? if < 1.21.1 {
+        /*source.insert("head FlowingFluid/canPassThroughWall(Direction, BlockGetter, BlockPos, BlockState, BlockPos, BlockState)", """
                 // Paper start - optimise collisions
                 if (state.emptyCollisionShape() & fromState.emptyCollisionShape()) {
                     // don't even try to cache simple cases
@@ -28,6 +29,7 @@ public final class FlowingFluid implements SourceMixin {
                 }
                 // Paper end - optimise collisions
         """);
+        *///?}
         source.replace("after FlowingFluid/spreadTo(LevelAccessor, BlockPos, BlockState, Direction, FluidState)/call isAir", "after FlowingFluid/spreadTo(LevelAccessor, BlockPos, BlockState, Direction, FluidState)/call beforeDestroyingBlock", """
                         this.beforeDestroyingBlock(world, pos, state, pos.relative(direction.getOpposite())); // Paper - Add BlockBreakBlockEvent
         """);

@@ -2,7 +2,6 @@ package ca.spottedleaf.concurrentutil.collection;
 
 import ca.spottedleaf.concurrentutil.util.ConcurrentUtil;
 import ca.spottedleaf.concurrentutil.util.Validate;
-
 import java.lang.invoke.VarHandle;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -393,6 +392,7 @@ public class MultiThreadedQueue<E> implements Queue<E> {
         }
     }
 
+    //? if >= 1.21.1 {
     /**
      * Returns whether this queue is currently add-blocked. That is, whether {@link #add(Object)} and friends will return {@code false}.
      */
@@ -410,7 +410,7 @@ public class MultiThreadedQueue<E> implements Queue<E> {
             tail = next;
         }
     }
-
+    //?}
     /**
      * Atomically removes the head from this queue if it exists, otherwise prevents additions to this queue if no
      * head is removed.

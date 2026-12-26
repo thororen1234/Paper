@@ -36,6 +36,7 @@ public interface TNTPrimed extends Explosive {
      */
     public Entity getSource();
 
+    //? if >= 1.9.4 {
     /**
      * Gets the source block location of the TNTPrimed
      *
@@ -43,5 +44,12 @@ public interface TNTPrimed extends Explosive {
      * @deprecated replaced by {@link Entity#getOrigin()}
      */
     @Deprecated
+    //?} else {
+    /*/^*
+     * Gets the source block location of the primed TNT.
+     *
+     * @return the source block location the TNT was spawned from
+     ^/
+    *///?}
     public org.bukkit.Location getSourceLoc();
 }

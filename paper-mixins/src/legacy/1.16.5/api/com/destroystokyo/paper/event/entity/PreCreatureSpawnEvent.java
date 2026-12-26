@@ -26,7 +26,11 @@ public class PreCreatureSpawnEvent extends Event implements Cancellable {
     private boolean shouldAbortSpawn;
 
     public PreCreatureSpawnEvent(@NotNull Location location, @NotNull EntityType type, @NotNull CreatureSpawnEvent.SpawnReason reason) {
-        this.location = Preconditions.checkNotNull(location, "Location may not be null").clone();
+        //? if >= 1.19.4 {
+        this.location = Preconditions.checkNotNull(location, "Location may not be null");
+        //?} else {
+        /*this.location = Preconditions.checkNotNull(location, "Location may not be null").clone();
+        *///?}
         this.type = Preconditions.checkNotNull(type, "Type may not be null");
         this.reason = Preconditions.checkNotNull(reason, "Reason may not be null");
     }
@@ -94,11 +98,19 @@ public class PreCreatureSpawnEvent extends Event implements Cancellable {
         return cancelled;
     }
 
+    //? if >= 1.19.4 {
     /**
-     * Cancelling this event is more effecient than cancelling CreatureSpawnEvent
+     * Cancelling this event is more efficient than cancelling CreatureSpawnEvent
      * @param cancel true if you wish to cancel this event, and abort the spawn of this creature
      */
     @Override
+    //?} else {
+    /*/^*
+     * Cancelling this event is more effecient than cancelling CreatureSpawnEvent
+     * @param cancel true if you wish to cancel this event, and abort the spawn of this creature
+     ^/
+    @Override
+    *///?}
     public void setCancelled(boolean cancel) {
         cancelled = cancel;
     }

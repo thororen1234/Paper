@@ -26,5 +26,15 @@ public final class PacketPlayOutPlayerListHeaderFooter implements SourceMixin {
                 }
                 // Paper end
         """);
+        //? if < 1.9.4 {
+        /*source.insert("before PacketPlayOutPlayerListHeaderFooter/a(PacketListener)", """
+            // PaperSpigot start - fix compile error
+            /^
+        """);
+        source.insert("tail PacketPlayOutPlayerListHeaderFooter", """
+            ^/
+            // PaperSpigot end
+        """);
+        *///?}
     }
 }

@@ -14,7 +14,13 @@ public final class ContainerChest implements SourceMixin {
         import org.bukkit.craftbukkit.inventory.CraftInventoryView;
         // CraftBukkit end
         """);
-        source.insert("after ContainerChest/f", """
+        source.insert(
+            //? if >= 1.14.4 {
+            "after ContainerChest/d",
+            //?} else {
+            /*"after ContainerChest/f",
+            *///?}
+            """
             // CraftBukkit start
             private CraftInventoryView bukkitEntity = null;
             private PlayerInventory player;
@@ -39,14 +45,25 @@ public final class ContainerChest implements SourceMixin {
             }
             // CraftBukkit end
         """);
-        source.insert("after ContainerChest/<init>(IInventory, IInventory, EntityHuman)/i", """
+        //? if >= 1.14.4 {
+        source.insert("before ContainerChest/<init>(Containers<?>, int, PlayerInventory, IInventory, int)/l", """
+                // CraftBukkit start - Save player
+                this.player = playerinventory;
+                // CraftBukkit end
+
+        """);
+        source.insert("head ContainerChest/canUse(EntityHuman)/block",
+        //?} else {
+        /*source.insert("after ContainerChest/<init>(IInventory, IInventory, EntityHuman)/i", """
 
                 // CraftBukkit start - Save player
                 // TODO: Should we check to make sure it really is an InventoryPlayer?
                 this.player = (PlayerInventory) iinventory;
                 // CraftBukkit end
         """);
-        source.insert("head ContainerChest/a(EntityHuman)", """
+        source.insert("head ContainerChest/a(EntityHuman)",
+        *///?}
+            """
                 if (!this.checkReachable) return true; // CraftBukkit
         """);
     }

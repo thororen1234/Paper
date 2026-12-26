@@ -37,15 +37,29 @@ public final class NamespacedKey implements net.kyori.adventure.key.Key, com.des
     private final String namespace;
     private final String key;
 
+    //? if >= 1.18.2 {
     /**
+     * Create a key in a specific namespace.
+     * <p>
+     * For most plugin related code, you should prefer using the
+     * {@link NamespacedKey#NamespacedKey(Plugin, String)} constructor.
+     *
+     * @param namespace namespace
+     * @param key key
+     * @see #NamespacedKey(Plugin, String)
+     */
+    public NamespacedKey(@NotNull String namespace, @NotNull String key) {
+    //?} else {
+    /*/^*
      * Create a key in a specific namespace.
      *
      * @param namespace namespace
      * @param key key
      * @deprecated should never be used by plugins, for internal use only!!
-     */
+     ^/
     @Deprecated
     public NamespacedKey(@NotNull String namespace, @NotNull String key) {
+    *///?}
         Preconditions.checkArgument(namespace != null && VALID_NAMESPACE.matcher(namespace).matches(), "Invalid namespace. Must be [a-z0-9._-]: %s", namespace);
         Preconditions.checkArgument(key != null && VALID_KEY.matcher(key).matches(), "Invalid key. Must be [a-z0-9/._-]: %s", key);
 

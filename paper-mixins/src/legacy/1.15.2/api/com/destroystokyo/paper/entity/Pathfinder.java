@@ -193,11 +193,19 @@ public interface Pathfinder {
         @NotNull
         List<Location> getPoints();
 
+        //? if >= 1.20.6 {
         /**
          * @return Returns the index of the current point along the points returned in {@link #getPoints()} the entity
-         * is trying to reach, or null if we are done with this pathfinding.
+         * is trying to reach. This value will be higher than the maximum index of {@link #getPoints()} if this path finding is done.
          */
         int getNextPointIndex();
+        //?} else {
+        /*/^*
+         * @return Returns the index of the current point along the points returned in {@link #getPoints()} the entity
+         * is trying to reach, or null if we are done with this pathfinding.
+         ^/
+        int getNextPointIndex();
+        *///?}
 
         /**
          * @return The next location in the path points the entity is trying to reach, or null if there is no next point
@@ -208,5 +216,14 @@ public interface Pathfinder {
          * @return The closest point the path can get to the target location
          */
         @Nullable Location getFinalPoint();
+        //? if >= 1.20.6 {
+        /**
+         * Checks whether the final point can be reached
+         *
+         * @return whether the final point can be reached
+         * @see #getFinalPoint()
+         */
+        boolean canReachFinalPoint();
+        //?}
     }
 }

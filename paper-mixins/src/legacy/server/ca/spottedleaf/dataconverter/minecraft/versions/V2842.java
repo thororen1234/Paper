@@ -11,7 +11,11 @@ import ca.spottedleaf.dataconverter.types.ObjectType;
 
 public final class V2842 {
 
+    //? if >= 1.20.6 {
     private static final int VERSION = MCVersions.V21W42A + 2;
+    //?} else {
+    /*protected static final int VERSION = MCVersions.V21W42A + 2;
+    *///?}
 
     public static void register() {
         MCTypeRegistry.CHUNK.addStructureConverter(new DataConverter<>(VERSION) {
@@ -23,8 +27,13 @@ public final class V2842 {
                 if (!root.isEmpty()) {
                     for (final String key : root.keys()) {
                         if (level.hasKey(key)) {
+                            //? if >= 1.20.6 {
                             // Don't clobber Level's data
                             continue;
+                            //?} else {
+                            /*// Don't clobber level's data
+                            continue;
+                            *///?}
                         }
                         level.setGeneric(key, root.getGeneric(key));
                     }
@@ -73,6 +82,7 @@ public final class V2842 {
             return null;
         });
     }
-
+    //? if >= 1.20.6 {
     private V2842() {}
+    //?}
 }
