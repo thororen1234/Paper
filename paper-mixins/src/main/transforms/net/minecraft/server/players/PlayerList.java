@@ -233,11 +233,9 @@ public final class PlayerList implements SourceMixin {
         source.insert("before PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call initInventoryMenu", """
                 // Paper - move loading pearls / parent vehicle up
         """);
-        //? if >= 26.4.1 {
         source.insert("before PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call resumeFlushing", """
                 playerConnection.resetPosition(); // Paper - ensure initial position is set before client can acknowledge join teleport
         """);
-        //?}
         source.insert("after PlayerList/placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)/call resumeFlushing", """
                 // Paper start - Configurable player collision; Add to collideRule team if needed
                 final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();

@@ -381,7 +381,6 @@ public final class ServerGamePacketListenerImpl implements SourceMixin {
         source.replace("ServerGamePacketListenerImpl/handleAcceptTeleportPacket(ServerboundAcceptTeleportationPacket)/call disconnect", """
                         this.disconnect(Component.translatable("multiplayer.disconnect.invalid_player_movement"), org.bukkit.event.player.PlayerKickEvent.Cause.INVALID_PLAYER_MOVEMENT); // Paper - kick event cause
         """);
-        //? if >= 26.4.1 {
         source.insert("before ServerGamePacketListenerImpl/handleAcceptTeleportPacket(ServerboundAcceptTeleportationPacket)/call handlePlayerPositionChange", """
                     // Paper start - match handleMovePlayer initial tick guard
                     if (this.tickCount == 0) {
@@ -389,7 +388,6 @@ public final class ServerGamePacketListenerImpl implements SourceMixin {
                     }
                     // Paper end - match handleMovePlayer initial tick guard
         """);
-        //?}
         source.replace("ServerGamePacketListenerImpl/handleAcceptPlayerLoad(ServerboundPlayerLoadedPacket)/call markClientLoaded", """
                 this.markClientLoaded(false); // Paper - Add PlayerLoadedWorldEvent
         """);
