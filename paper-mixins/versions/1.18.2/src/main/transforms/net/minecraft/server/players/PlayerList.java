@@ -234,7 +234,7 @@ public final class PlayerList implements SourceMixin {
                 // Paper start - Remove from collideRule team if needed
                 if (this.collideRuleTeamName != null) {
                     final Scoreboard scoreBoard = this.server.getLevel(Level.OVERWORLD).getScoreboard();
-                    final PlayerTeam team = scoreBoard.getPlayersTeam(this.collideRuleTeamName);
+                    final PlayerTeam team = scoreBoard.getPlayerTeam(this.collideRuleTeamName);
                     if (entityplayer.getTeam() == team && team != null) {
                         scoreBoard.removePlayerFromTeam(entityplayer.getScoreboardName(), team);
                     }
@@ -463,7 +463,7 @@ public final class PlayerList implements SourceMixin {
                 // Paper start - Remove collideRule team if it exists
                 if (this.collideRuleTeamName != null) {
                     final Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
-                    final PlayerTeam team = scoreboard.getPlayersTeam(this.collideRuleTeamName);
+                    final PlayerTeam team = scoreboard.getPlayerTeam(this.collideRuleTeamName);
                     if (team != null) scoreboard.removePlayerTeam(team);
                 }
                 // Paper end

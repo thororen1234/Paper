@@ -307,7 +307,6 @@ public final class PlayerList implements SourceMixin {
             public net.kyori.adventure.text.@Nullable Component remove(final ServerPlayer player, final net.kyori.adventure.text.@Nullable Component leaveMessage) {
                 // Paper end - Fix kick event leave message not being sent
         """);
-        //? if >= 26.4.1 {
         source.insert("before PlayerList/remove(ServerPlayer)/call save", """
                 // CraftBukkit start - Quitting must be before we do final save of data, in case plugins need to modify it
                 // See SPIGOT-5799, SPIGOT-6145
@@ -339,39 +338,6 @@ public final class PlayerList implements SourceMixin {
                 }
                 // Paper end - Drop carried item when player has disconnected
         """);
-        //?} else {
-        /*source.insert("before PlayerList/remove(ServerPlayer)/call save", """
-                // CraftBukkit start - Quitting must be before we do final save of data, in case plugins need to modify it
-                // See SPIGOT-5799, SPIGOT-6145
-                if (player.containerMenu != player.inventoryMenu) {
-                    player.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.DISCONNECT); // Paper - Inventory close reason
-                }
-
-                org.bukkit.event.player.PlayerQuitEvent playerQuitEvent = new org.bukkit.event.player.PlayerQuitEvent(player.getBukkitEntity(), leaveMessage, player.quitReason); // Paper - Adventure & Add API for quit reason
-                this.cserver.getPluginManager().callEvent(playerQuitEvent);
-                player.getBukkitEntity().disconnect();
-
-                // CraftBukkit end
-
-                // Paper start - Configurable player collision; Remove from collideRule team if needed
-                if (this.collideRuleTeamName != null) {
-                    final net.minecraft.world.scores.Scoreboard scoreBoard = this.server.getLevel(Level.OVERWORLD).getScoreboard();
-                    final PlayerTeam team = scoreBoard.getPlayersTeam(this.collideRuleTeamName);
-                    if (player.getTeam() == team && team != null) {
-                        scoreBoard.removePlayerFromTeam(player.getScoreboardName(), team);
-                    }
-                }
-                // Paper end - Configurable player collision
-
-                // Paper - Drop carried item when player has disconnected
-                if (!player.containerMenu.getCarried().isEmpty()) {
-                    net.minecraft.world.item.ItemStack carried = player.containerMenu.getCarried();
-                    player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
-                    player.drop(carried, false, net.minecraft.util.Prediction.PREDICTED);
-                }
-                // Paper end - Drop carried item when player has disconnected
-        """);
-        *///?}
         source.replace("PlayerList/remove(ServerPlayer)/call forEach", """
                         vehicle.getPassengersAndSelf().forEach(e -> {
                             // Paper start - Fix villager boat exploit
@@ -834,7 +800,7 @@ public final class PlayerList implements SourceMixin {
                 // Paper start - Configurable player collision; Remove collideRule team if it exists
                 if (this.collideRuleTeamName != null) {
                     final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
-                    final PlayerTeam team = scoreboard.getPlayersTeam(this.collideRuleTeamName);
+                    final PlayerTeam team = scoreboard.getPlayerTeam(this.collideRuleTeamName);
                     if (team != null) scoreboard.removePlayerTeam(team);
         """);
         source.insert("after PlayerList/removeAll()/for_loop", "        // Paper end - Configurable player collision\n");
