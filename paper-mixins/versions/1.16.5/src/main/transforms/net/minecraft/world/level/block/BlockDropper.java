@@ -22,15 +22,9 @@ public final class BlockDropper implements SourceMixin {
                             // CraftBukkit start - Fire event when pushing items into other inventories
                             CraftItemStack oitemstack = CraftItemStack.asCraftMirror(itemstack.cloneItemStack().cloneAndSubtract(1));
 
-                            org.bukkit.inventory.Inventory destinationInventory;
-                            // Have to special case large chests as they work oddly
-                            if (iinventory instanceof InventoryLargeChest) {
-                                destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest((InventoryLargeChest) iinventory);
-                            } else {
-                                destinationInventory = iinventory.getOwner().getInventory();
-                            }
+                            org.bukkit.inventory.Inventory destinationInventory = TileEntityHopper.getInventory(iinventory);
 
-                            InventoryMoveItemEvent event = new InventoryMoveItemEvent(tileentitydispenser.getOwner().getInventory(), oitemstack.clone(), destinationInventory, true);
+                            InventoryMoveItemEvent event = new InventoryMoveItemEvent(TileEntityHopper.getInventory(tileentitydispenser), oitemstack.clone(), destinationInventory, true);
                             worldserver.getServer().getPluginManager().callEvent(event);
                             if (event.isCancelled()) {
                                 return;

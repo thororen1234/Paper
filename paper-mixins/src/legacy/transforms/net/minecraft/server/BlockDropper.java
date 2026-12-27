@@ -14,19 +14,19 @@ public final class BlockDropper implements SourceMixin {
         import org.bukkit.event.inventory.InventoryMoveItemEvent;
         // CraftBukkit end
         """);
-        source.replace("before BlockDropper/dispense(World, BlockPosition)/call addItem", "head BlockDropper/dispense(World, BlockPosition)/block [7/8]", """
+        source.replace("before BlockDropper/dispense(World, BlockPosition)/call addItem",
+            //? if >= 1.13.2 {
+            "head BlockDropper/dispense(World, BlockPosition)/block [7/8]",
+            //?} else {
+            /*"head BlockDropper/dispense(World, BlockPosition)/block [8/9]",
+            *///?}
+            """
                             // CraftBukkit start - Fire event when pushing items into other inventories
                             CraftItemStack oitemstack = CraftItemStack.asCraftMirror(itemstack.cloneItemStack().cloneAndSubtract(1));
 
-                            org.bukkit.inventory.Inventory destinationInventory;
-                            // Have to special case large chests as they work oddly
-                            if (iinventory instanceof InventoryLargeChest) {
-                                destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest((InventoryLargeChest) iinventory);
-                            } else {
-                                destinationInventory = iinventory.getOwner().getInventory();
-                            }
+                            org.bukkit.inventory.Inventory destinationInventory = TileEntityHopper.getInventory(iinventory);
 
-                            InventoryMoveItemEvent event = new InventoryMoveItemEvent(tileentitydispenser.getOwner().getInventory(), oitemstack.clone(), destinationInventory, true);
+                            InventoryMoveItemEvent event = new InventoryMoveItemEvent(TileEntityHopper.getInventory(tileentitydispenser), oitemstack.clone(), destinationInventory, true);
                             world.getServer().getPluginManager().callEvent(event);
                             if (event.isCancelled()) {
                                 return;

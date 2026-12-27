@@ -143,7 +143,7 @@ public final class HopperBlockEntity implements SourceMixin {
                 }
             }
 
-            private static Inventory getInventory(final Container container) {
+            public static Inventory getInventory(final Container container) {
                 final Inventory sourceInventory;
                 if (container instanceof CompoundContainer compoundContainer) {
                     // Have to special-case large chests as they work oddly

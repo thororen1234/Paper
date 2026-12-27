@@ -7,9 +7,6 @@ public final class DropperBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("before access Container", """
-        import net.minecraft.world.CompoundContainer;
-        """);
         source.replace("DropperBlock/DISPENSE_BEHAVIOUR", """
             private static final DispenseItemBehavior DISPENSE_BEHAVIOUR = new DefaultDispenseItemBehavior(true); // CraftBukkit
         """);
@@ -23,15 +20,9 @@ public final class DropperBlock implements SourceMixin {
                                 // CraftBukkit start - Fire event when pushing items into other inventories
                                 org.bukkit.craftbukkit.inventory.CraftItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item.copyWithCount(1));
 
-                                org.bukkit.inventory.Inventory destinationInventory;
-                                // Have to special case large chests as they work oddly
-                                if (containerAt instanceof CompoundContainer) {
-                                    destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest((CompoundContainer) containerAt);
-                                } else {
-                                    destinationInventory = containerAt.getOwner().getInventory();
-                                }
+                                org.bukkit.inventory.Inventory destinationInventory = HopperBlockEntity.getInventory(containerAt);
 
-                                org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(dispenserBlockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true);
+                                org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(HopperBlockEntity.getInventory(dispenserBlockEntity), oitemstack, destinationInventory, true);
                                 level.getCraftServer().getPluginManager().callEvent(event);
                                 if (event.isCancelled()) {
                                     return;

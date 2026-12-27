@@ -167,7 +167,7 @@ public final class TileEntityHopper implements SourceMixin {
                 }
             }
 
-            private static Inventory getInventory(IInventory iinventory) {
+            public static Inventory getInventory(IInventory iinventory) {
                 Inventory sourceInventory;// Have to special case large chests as they work oddly
                 if (iinventory instanceof InventoryLargeChest) {
                     sourceInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest((InventoryLargeChest) iinventory);

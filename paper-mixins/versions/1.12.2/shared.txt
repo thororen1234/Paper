@@ -23,7 +23,6 @@ legacy/1.11.2/transforms/net/minecraft/server/Block.java
 legacy/1.11.2/transforms/net/minecraft/server/BlockButtonAbstract.java
 legacy/1.11.2/transforms/net/minecraft/server/BlockCauldron.java
 legacy/1.11.2/transforms/net/minecraft/server/BlockDoor.java
-legacy/1.11.2/transforms/net/minecraft/server/BlockDropper.java
 legacy/1.11.2/transforms/net/minecraft/server/BlockFire.java
 legacy/1.11.2/transforms/net/minecraft/server/BlockFlowing.java
 legacy/1.11.2/transforms/net/minecraft/server/BlockJukeBox.java
@@ -290,6 +289,7 @@ legacy/transforms/net/minecraft/server/BlockCocoa.java
 legacy/transforms/net/minecraft/server/BlockCrops.java
 legacy/transforms/net/minecraft/server/BlockDaylightDetector.java
 legacy/transforms/net/minecraft/server/BlockDragonEgg.java
+legacy/transforms/net/minecraft/server/BlockDropper.java
 legacy/transforms/net/minecraft/server/BlockFurnace.java
 legacy/transforms/net/minecraft/server/BlockGrass.java
 legacy/transforms/net/minecraft/server/BlockIce.java

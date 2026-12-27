@@ -7,9 +7,6 @@ public final class CrafterBlock implements SourceMixin {
 
     @Override
     public void apply(final Source source) {
-        source.insert("before access Container", """
-        import net.minecraft.world.CompoundContainer;
-        """);
         source.insert("after CrafterBlock/dispenseFrom(BlockState, ServerLevel, BlockPos)/itemStack", """
                         // CraftBukkit start
                         org.bukkit.event.block.CrafterCraftEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callCrafterCraftEvent(pos, level, crafterBlockEntity, itemStack, recipeHolder);
@@ -23,15 +20,9 @@ public final class CrafterBlock implements SourceMixin {
                     // CraftBukkit start - InventoryMoveItemEvent
                     org.bukkit.craftbukkit.inventory.CraftItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack);
 
-                    org.bukkit.inventory.Inventory destinationInventory;
-                    // Have to special case large chests as they work oddly
-                    if (containerAt instanceof CompoundContainer) {
-                        destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest((CompoundContainer) containerAt);
-                    } else {
-                        destinationInventory = containerAt.getOwner().getInventory();
-                    }
+                    org.bukkit.inventory.Inventory destinationInventory = HopperBlockEntity.getInventory(containerAt);
 
-                    org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(crafter.getOwner().getInventory(), oitemstack, destinationInventory, true);
+                    org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(HopperBlockEntity.getInventory(crafter), oitemstack, destinationInventory, true);
                     level.getCraftServer().getPluginManager().callEvent(event);
                     itemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
         """);
@@ -45,15 +36,9 @@ public final class CrafterBlock implements SourceMixin {
                     // CraftBukkit start - InventoryMoveItemEvent
                     org.bukkit.craftbukkit.inventory.CraftItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack);
 
-                    org.bukkit.inventory.Inventory destinationInventory;
-                    // Have to special case large chests as they work oddly
-                    if (containerAt instanceof CompoundContainer) {
-                        destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest((CompoundContainer) containerAt);
-                    } else {
-                        destinationInventory = containerAt.getOwner().getInventory();
-                    }
+                    org.bukkit.inventory.Inventory destinationInventory = HopperBlockEntity.getInventory(containerAt);
 
-                    org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(crafter.getOwner().getInventory(), oitemstack, destinationInventory, true);
+                    org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(HopperBlockEntity.getInventory(crafter), oitemstack, destinationInventory, true);
                     level.getCraftServer().getPluginManager().callEvent(event);
                     itemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
         """);

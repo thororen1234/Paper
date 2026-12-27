@@ -515,7 +515,6 @@ public final class HopperBlockEntity implements SourceMixin {
                 if (io.papermc.paper.event.inventory.PrepareHopperTransferEvent.getHandlerList().getRegisteredListeners().length == 0 || level.paperConfig().hopper.disableMoveEvent || source.isEmpty()) {
                     return 0L;
         """);
-        //? if >= 26.4.1 {
         source.replace("after HopperBlockEntity/ejectItems(Level, BlockPos, HopperBlockEntity)/for_loop", "tail HopperBlockEntity/ejectItems(Level, BlockPos, HopperBlockEntity)", """
                 final io.papermc.paper.event.inventory.PaperPrepareHopperTransferEvent event = new io.papermc.paper.event.inventory.PaperPrepareHopperTransferEvent(getInventory(source), getInventory(destination), didSourceInitiate);
                 event.callEvent();
@@ -542,34 +541,6 @@ public final class HopperBlockEntity implements SourceMixin {
                 }
                 return sourceInventory;
         """);
-        //?} else {
-        /*source.replace("after HopperBlockEntity/ejectItems(Level, BlockPos, HopperBlockEntity)/for_loop", "tail HopperBlockEntity/ejectItems(Level, BlockPos, HopperBlockEntity)", """
-                final io.papermc.paper.event.inventory.PaperPrepareHopperTransferEvent event = new io.papermc.paper.event.inventory.PaperPrepareHopperTransferEvent(getInventory(source), getInventory(destination), didSourceInitiate);
-                event.callEvent();
-                return event.getDisallowedSlots();
-            }
-
-            private static boolean isSlotDisallowed(final long disallowedSlots, final int slot) {
-                return (disallowedSlots & (1L << slot)) != 0;
-            }
-
-            private static org.bukkit.inventory.Inventory getInventory(final Container container) {
-                final org.bukkit.inventory.Inventory sourceInventory;
-                if (container instanceof net.minecraft.world.CompoundContainer compoundContainer) {
-                    // Have to special-case large chests as they work oddly
-                    sourceInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
-                // Paper start - Perf: Optimize Hoppers
-                } else if (container instanceof BlockEntity blockEntity) {
-                    sourceInventory = blockEntity.getOwner(false).getInventory();
-                // Paper end - Perf: Optimize Hoppers
-                } else if (container.getOwner() != null) {
-                    sourceInventory = container.getOwner().getInventory();
-                } else {
-                    sourceInventory = new org.bukkit.craftbukkit.inventory.CraftInventory(container);
-                }
-                return sourceInventory;
-        """);
-        *///?}
         source.insert("after HopperBlockEntity/ejectItems(Level, BlockPos, HopperBlockEntity)", "    // Paper end - Add PrepareHopperTransferEvent\n");
         source.insert("after HopperBlockEntity/suckInItems(Level, Hopper)/direction", """
                     skipPullModeEventFire = skipHopperEvents; // Paper - Perf: Optimize Hoppers

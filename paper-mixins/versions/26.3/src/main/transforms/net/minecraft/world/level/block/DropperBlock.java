@@ -17,15 +17,9 @@ public final class DropperBlock implements SourceMixin {
                                 // CraftBukkit start - Fire event when pushing items into other inventories
                                 org.bukkit.inventory.ItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack.copyWithCount(1));
 
-                                org.bukkit.inventory.Inventory destinationInventory;
-                                // Have to special case large chests as they work oddly
-                                if (into instanceof net.minecraft.world.CompoundContainer compoundContainer) {
-                                    destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
-                                } else {
-                                    destinationInventory = into.getOwner().getInventory();
-                                }
+                                org.bukkit.inventory.Inventory destinationInventory = HopperBlockEntity.getInventory(into);
 
-                                org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true);
+                                org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(HopperBlockEntity.getInventory(blockEntity), oitemstack, destinationInventory, true);
                                 if (!event.callEvent()) {
                                     return;
                                 }

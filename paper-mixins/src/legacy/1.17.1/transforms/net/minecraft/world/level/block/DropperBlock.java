@@ -10,5 +10,9 @@ public final class DropperBlock implements SourceMixin {
         source.insert("after DropperBlock/dispenseFrom(ServerLevel, BlockPos)/less_than", """
                     if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFailedDispenseEvent(world, pos)) // Paper - BlockFailedDispenseEvent is called here
         """);
+        source.replace("before DropperBlock/dispenseFrom(ServerLevel, BlockPos)/destinationInventory", "after DropperBlock/dispenseFrom(ServerLevel, BlockPos)/event", """
+                            org.bukkit.inventory.Inventory destinationInventory = HopperBlockEntity.getInventory(iinventory);
+                            InventoryMoveItemEvent event = new InventoryMoveItemEvent(HopperBlockEntity.getInventory(tileentitydispenser), oitemstack.clone(), destinationInventory, true);
+        """);
     }
 }

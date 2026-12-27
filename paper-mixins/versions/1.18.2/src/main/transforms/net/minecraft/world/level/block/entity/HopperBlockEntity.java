@@ -142,7 +142,7 @@ public final class HopperBlockEntity implements SourceMixin {
                 }
             }
 
-            private static Inventory getInventory(Container iinventory) {
+            public static Inventory getInventory(Container iinventory) {
                 Inventory sourceInventory;// Have to special case large chests as they work oddly
                 if (iinventory instanceof CompoundContainer) {
                     sourceInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest((CompoundContainer) iinventory);
